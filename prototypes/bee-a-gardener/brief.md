@@ -16,6 +16,8 @@ Núcleo: Idle de jardim (o que existe no Unity e na imagem). Caminho: protótipo
 
 A ideia é ser um cozzy game
 
+After play: Aquele modal sempre aberto incomodou, queria que so aparecesse quando clicar em algum menu, além disso, o png das cercas estão posicionados de forma errada, poderia remover eles por enquanto.
+
 **Pitch:** Um jardim aconchegante visto de cima, onde você planta flores e suas abelhas operárias voam sozinhas para buscar néctar e pólen, enquanto a colmeia transforma tudo em mel e cresce devagar. *(inferred (strong))*
 
 **Genre:** idle / incremental cozy de jardim
@@ -29,7 +31,7 @@ A ideia é ser um cozzy game
 **Intent:** soft or no failure *(you said)*
 
 ## Look and references
-- Look: o da imagem de referência, construído com os sprites do Unity: uma ilha isométrica de grama com borda de terra, uma colmeia amarela de palha em cima de um deck de madeira, canteiros de terra em grade, canteiros trancados de madeira clara com cadeado, cercas brancas e arbustos nas bordas, e abelhas fofas e redondas deixando rotas tracejadas brancas. Paleta: fundo azul-gelo bem claro, verde-grama, amarelo-mel nos destaques, painéis creme com botões verdes para comprar. Detalhe-assinatura: a rota tracejada de cada abelha entre a colmeia e a flor. Fonte Fredoka. Toda figura é desenhada, sem emoji e sem círculos simples.
+- Look: o da imagem de referência, construído com os sprites do Unity: uma ilha isométrica de grama com borda de terra, uma colmeia amarela de palha em cima de um deck de madeira, canteiros de terra em grade, canteiros trancados de madeira clara com cadeado, árvores e arbustos nas bordas, e abelhas fofas e redondas deixando rotas tracejadas brancas. Paleta: fundo azul-gelo bem claro, verde-grama, amarelo-mel nos destaques, painéis creme com botões verdes para comprar. Detalhe-assinatura: a rota tracejada de cada abelha entre a colmeia e a flor. Fonte Fredoka. Toda figura é desenhada, sem emoji e sem círculos simples.
 - References: a imagem colada (layout, HUD, card e abas); os sprites e a fonte do projeto Unity (`Assets/Art/Sprites`, `Assets/BeeAGardener/UI`).
 - View: 2.5D isométrico · Camera: fixa, a ilha inteira na tela, sem pan nem zoom *(inferred (strong))*
 
@@ -50,7 +52,7 @@ Não há como perder. Por volta do minuto 3, o armazém de néctar enche e a con
 - Não há como perder: o pior que acontece é o jardim crescer devagar. *(you said)*
 
 ## Features
-- [x] Ilha isométrica com colmeia, 12 canteiros (2 abertos e 10 trancados, desbloqueados com mel por um preço crescente), cercas e arbustos
+- [x] Ilha isométrica com colmeia, 12 canteiros (2 abertos e 10 trancados, desbloqueados com mel por um preço crescente), árvores e arbustos
 - [x] Plantar flores: Margarida, Campânula, Lavanda, Girassol e Zínia, com néctar, pólen, custo e recarga vindos do Unity; flor coletada fica em recarga
 - [x] Operárias com ciclo completo: sair da colmeia, voar pela rota tracejada até uma flor livre, coletar, voltar e descarregar
 - [x] Colmeia: armazém de néctar com limite e conversão em mel; upgrades de velocidade e de eficiência com +1, +10 e MAX
@@ -81,6 +83,8 @@ Não há como perder. Por volta do minuto 3, o armazém de néctar enche e a con
 - batalhas nesse primeiro momento *(you said)*
 - perder ou game over *(you said)*
 - qualquer coisa estressante: timers punitivos, pop-ups insistentes *(you said: cozzy game)*
+- aquele modal sempre aberto: o painel lateral só aparece quando clicar em algum menu *(you said)*
+- as cercas mal posicionadas: removidas por enquanto *(you said)*
 
 ## Out of scope
 - Câmaras da colmeia, castas, cera, própolis, moral e integridade do doc.md: grow it

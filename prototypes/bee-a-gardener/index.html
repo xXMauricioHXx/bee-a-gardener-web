@@ -130,10 +130,9 @@ const FLOWERS = [
 const FL = id => FLOWERS.find(f => f.id === id);
 const fv = (id, k) => tune[id + k]; // flower value from config: fv('daisy','Nectar')
 const DECOR = [ // fixed scenery: [sprite, i, j, width, flip]
-  ['tree-b', -0.05, 0.35, 118], ['fence-long', -0.2, 2.2, 130], ['fence-long', -0.2, 3.5, 130],
+  ['tree-b', -0.05, 0.35, 118],
   ['bush-c', 0.2, 2.85, 92], ['tree-a', 0.45, 4.05, 120], ['bush-a', 1.35, 4.25, 84],
-  ['fence-long', 2.4, -0.25, 130, true], ['fence-long', 3.8, -0.25, 130, true], ['bush-d', 5.85, 0.1, 96],
-  ['fence-short', 1.95, -0.05, 60, true], ['bush-b', 0.95, 2.05, 70],
+  ['bush-d', 5.85, 0.1, 96], ['bush-b', 0.95, 2.05, 70],
 ];
 const WILD = [[0.6, 2.0, 'w'], [1.2, 3.1, 'p'], [0.9, 3.6, 'w'], [2.3, 4.2, 'p'], [3.6, 4.3, 'w'], [4.7, 4.2, 'p'],
   [5.9, 1.3, 'w'], [6.0, 3.2, 'p'], [1.8, 0.2, 'p'], [3.2, 0.25, 'w'], [4.8, 0.3, 'p'], [0.3, 1.6, 'p'], [1.7, 2.5, 'w']];
@@ -154,7 +153,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
 });
 addEventListener('keyup', e => down.delete(e.code));
-canvas.addEventListener('pointerdown', e => {
+addEventListener('pointerdown', e => {
   startAudio();
   const r = canvas.getBoundingClientRect();
   taps.push({ x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height });
@@ -244,7 +243,7 @@ function reset() {
     honey: tune.startHoney, nectar: 0, pollen: 0, jelly: 0, gardenHoney: 0, swarms: 0,
     xp: 0, level: 1, beesBought: 0, bees: [], convertT: 0,
     plots: PLOT_CELLS.map(([i, j], k) => ({ i, j, open: k < tune.startOpenPlots, flower: null, recharge: 0, reserved: false, tapCd: 0, pop: 0 })),
-    up: { speed: 1, eff: 1, store: 1 }, buyMode: 1, tab: 'bees', sel: -1,
+    up: { speed: 1, eff: 1, store: 1 }, buyMode: 1, tab: null, lastTab: 'bees', panelK: 0, sel: -1,
     floats: [], toasts: [], modal: null, goalDone: false, hiveCd: 0, hivePop: 0,
     disp: { honey: tune.startHoney, nectar: 0, pollen: 0, xp: 0 },
     win: { honey: 0, pollen: 0, t: 0 }, rateHoney: 0, ratePollen: 0, rateNectar: 0, saveT: 0,
@@ -438,6 +437,8 @@ function update(dt) {
     s.rateHoney += (s.win.honey / s.win.t - s.rateHoney) * a; s.ratePollen += (s.win.pollen / s.win.t - s.ratePollen) * a;
     s.win = { honey: 0, pollen: 0, t: 0 };
   }
+  if (s.tab) s.lastTab = s.tab;
+  s.panelK += ((s.tab ? 1 : 0) - s.panelK) * Math.min(1, dt * 14); if (Math.abs((s.tab ? 1 : 0) - s.panelK) < 0.005) s.panelK = s.tab ? 1 : 0;
   const k = Math.min(1, dt * 8);
   for (const r of ['honey', 'nectar', 'pollen', 'xp']) s.disp[r] += (s[r] - s.disp[r]) * k;
   for (const f of s.floats) f.t += dt; s.floats = s.floats.filter(f => f.t < 1.3);
@@ -470,7 +471,7 @@ function worldTap(x, y) {
     return;
   }
   if (x > h.x + h.w * 0.12 && x < h.x + h.w * 0.88 && y > h.y + h.h * 0.08 && y < h.y + h.h * 0.85) { tapHive(); return; }
-  state.sel = -1;
+  state.sel = -1; state.tab = null; // a tap on the grass closes the panel
 }
 
 // ---- Drawing: the island, beds, flowers, hive, bees ---------------------------------------
@@ -668,14 +669,26 @@ function drawTabs() {
     const lift = id === 'bees' && hintBee ? Math.abs(Math.sin(s.t * 5)) * 6 : 0;
     card(x, y - lift, w, h, 18, on ? '#ffcb3d' : '#fff7e6', on ? '#e8a512' : '#efd9ad');
     icon(ic, x + w / 2, y - lift + 30, 44); text(label, x + w / 2, y - lift + 64, 16, on ? '#5a3300' : '#5a3a1a');
-    ui.push({ x, y, w, h, fn: () => { s.tab = id; sfx.tap(); }, label });
+    ui.push({ x, y, w, h, fn: () => { s.tab = s.tab === id ? null : id; sfx.tap(); }, label });
   });
 }
 function panelTitle(t, y = 132) { text(t, 1126, y, 24, '#5a3a1a'); }
-function drawPanel() {
+function drawPanel() { // the side panel: shown only while a tab is open, sliding in from the right
+  const k = state.panelK; if (k < 0.01) return;
+  const n0 = ui.length; ctx.save(); ctx.translate((1 - k) * 320, 0); ctx.globalAlpha = Math.min(1, k * 1.5);
+  drawPanelBody(state.tab || state.lastTab);
+  ctx.restore();
+  if (k < 0.95) ui.length = n0; // buttons answer once it has slid in
+}
+function drawPanelBody(tab) {
   const s = state, X = 992, Y = 96, PW = 268, PH = 524;
   card(X, Y, PW, PH, 24);
-  if (s.tab === 'bees') {
+  // close button
+  ctx.beginPath(); ctx.arc(1234, 122, 16, 0, Math.PI * 2); ctx.fillStyle = '#efe5d2'; ctx.fill();
+  ctx.strokeStyle = '#7a5a35'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(1228, 116); ctx.lineTo(1240, 128); ctx.moveTo(1240, 116); ctx.lineTo(1228, 128); ctx.stroke();
+  ui.push({ x: 1214, y: 102, w: 40, h: 40, fn: () => { s.tab = null; s.sel = -1; sfx.tap(); }, label: 'Fechar' });
+  if (tab === 'bees') {
     panelTitle('CRIAR ABELHA');
     const g = ctx.createRadialGradient(1126, 232, 10, 1126, 232, 92); g.addColorStop(0, 'rgba(255,214,90,0.75)'); g.addColorStop(1, 'rgba(255,214,90,0)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(1126, 232, 92, 0, Math.PI * 2); ctx.fill();
@@ -690,7 +703,7 @@ function drawPanel() {
     text(`voando ${cnt(['out', 'back'])} · na flor ${cnt(['collect'])} · em casa ${cnt(['idle', 'unload', 'wait'])}`, 1126, 512, 15, '#7a5a35', 'center', 600);
     if (s.bees.some(b => b.st === 'wait')) { text('A colmeia está cheia!', 1126, 548, 17, '#d26a00'); text('Melhore o Armazém.', 1126, 572, 16, '#d26a00', 'center', 600); }
     else if (!s.plots.some(p => p.flower)) { text('Plante uma flor para', 1126, 548, 16, '#2f7a12', 'center', 600); text('as abelhas trabalharem.', 1126, 570, 16, '#2f7a12', 'center', 600); }
-  } else if (s.tab === 'flowers') {
+  } else if (tab === 'flowers') {
     panelTitle('FLORES');
     const empty = s.plots.some(p => p.open && !p.flower);
     text(s.sel >= 0 && !s.plots[s.sel].flower ? 'Escolha a flor do canteiro' : empty ? 'Planta no próximo canteiro vazio' : 'Abra um canteiro no Jardim', 1126, 160, 15, '#7a5a35', 'center', 600);
@@ -704,7 +717,7 @@ function drawPanel() {
       if (unlocked) btn(1176, y + 20, 64, 40, { parts: [['icon-honey', fmt(cost)]], on: s.honey >= cost && empty, fn: () => plant(f.id), size: 16 });
       else { rr(1176, y + 20, 64, 40, 16); ctx.fillStyle = '#e2d9ca'; ctx.fill(); icon('icon-lock', 1194, y + 40, 22); text(`Nv${fv(f.id, 'Level')}`, 1222, y + 41, 15, '#6a5a45'); }
     });
-  } else if (s.tab === 'garden') {
+  } else if (tab === 'garden') {
     panelTitle('JARDIM');
     icon('icon-garden', 1126, 194, 70);
     text('Novo canteiro', 1126, 248, 22, '#4a2f14');
@@ -840,11 +853,11 @@ const scenes = {
   },
   play: {
     update(dt) {
+      if (pressed('Escape') && !state.modal && state.tab) { state.tab = null; state.sel = -1; hit.delete('Escape'); }
       if (pressed('KeyP') || pressed('Escape')) { if (state.modal) state.modal = null; else { scene = 'pause'; return; } }
       handleTaps();
       if (!state.modal) {
-        if (pressed('Digit1')) state.tab = 'bees'; if (pressed('Digit2')) state.tab = 'flowers';
-        if (pressed('Digit3')) state.tab = 'garden'; if (pressed('Digit4')) state.tab = 'upgrades';
+        [['Digit1', 'bees'], ['Digit2', 'flowers'], ['Digit3', 'garden'], ['Digit4', 'upgrades']].forEach(([c, t]) => { if (pressed(c)) state.tab = state.tab === t ? null : t; });
         if (pressed('KeyB')) buyBee();
         if (pressed('KeyG')) buyPlot();
         if (pressed('KeyF')) { const f = bestFlower(); if (f) plant(f); else { toast('Falta mel para uma flor'); sfx.no(); } }
