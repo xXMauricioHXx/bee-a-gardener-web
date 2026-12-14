@@ -76,6 +76,11 @@ function num(s, x, y, size, c, align = 'left', weight = 700) { // digits in fixe
   [...s].forEach((ch, i) => { ctx.fillText(ch, cx + ws[i] / 2, y); cx += ws[i]; });
 }
 function textW(s, size, weight = 700) { ctx.font = font(size, weight); return ctx.measureText(s).width; }
+function wrap(s, size, maxW, weight = 600) { // words into lines no wider than maxW
+  const out = []; let line = '';
+  for (const w of s.split(' ')) { const t = line ? line + ' ' + w : w; if (line && textW(t, size, weight) > maxW) { out.push(line); line = w; } else line = t; }
+  if (line) out.push(line); return out;
+}
 function rr(x, y, w, h, r) { // rounded-rect path
   r = Math.min(r, w / 2, h / 2);
   ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
@@ -151,6 +156,7 @@ const flowerPoint = p => { const c = plotCenter(p); return { x: c.x, y: c.y - 30
 
 // ---- Input: keys by position (event.code); pointer taps in logical pixels -----------------
 const down = new Set(), hit = new Set(), taps = [];
+let mouse = null; // the pointer in logical pixels while a mouse hovers the page
 const pressed = code => hit.has(code);
 addEventListener('keydown', e => {
   startAudio();
@@ -163,7 +169,13 @@ addEventListener('pointerdown', e => {
   const r = canvas.getBoundingClientRect();
   taps.push({ x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height });
 });
-addEventListener('blur', () => down.clear());
+addEventListener('pointermove', e => { // hover, for the explanation balloons; a finger has none
+  if (e.pointerType === 'touch') { mouse = null; return; }
+  const r = canvas.getBoundingClientRect();
+  mouse = { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+});
+document.addEventListener('mouseleave', () => { mouse = null; });
+addEventListener('blur', () => { down.clear(); mouse = null; });
 
 // ---- Audio: soft tones, started on first input, mute on M ---------------------------------
 let audio = null, muted = false;
@@ -223,6 +235,11 @@ const UPG = {
   speed: { name: 'Velocidade', icon: 'icon-clock', base: 'speedUpCost', growth: 'speedUpGrowth' },
   eff: { name: 'Eficiência', icon: 'icon-honey', base: 'effUpCost', growth: 'effUpGrowth' },
   store: { name: 'Armazém', icon: 'icon-nectar', base: 'storeUpCost', growth: 'storeUpGrowth' },
+};
+const UPG_TIP = { // what each hive upgrade does, with today's numbers
+  speed: () => `A cada ${interval().toFixed(2)}s a colmeia pega até ${fmt(batch())} néctar e transforma em mel. Cada nível deixa isso mais rápido e o lote um pouco maior.`,
+  eff: () => `Quanto néctar vira 1 mel: agora ${ratio().toFixed(2)}. Com menos néctar por mel, o mesmo néctar rende mais mel.`,
+  store: () => `A colmeia guarda até ${fmt(cap())} néctar. Quando enche, as abelhas esperam na porta até abrir espaço: nada se perde, mas o trabalho para.`,
 };
 const upCost = (k, lvl) => Math.ceil(tune[UPG[k].base] * Math.pow(tune[UPG[k].growth], lvl - 1));
 function quote(lvl0, maxLvl, costAt) { // how many levels the buy mode buys, and their total price
@@ -287,7 +304,7 @@ function reset() {
     floats: [], toasts: [], modal: null, goalDone: false, hiveCd: 0, hivePop: 0,
     disp: { honey: tune.startHoney, nectar: 0, pollen: 0, xp: 0 },
     win: { honey: 0, pollen: 0, t: 0 }, rateHoney: 0, ratePollen: 0, rateNectar: 0, saveT: 0,
-    res: Object.fromEntries(RES.map(r => [r.id, 0])), lab: null, labCat: 'flowers', labCd: 0, labPop: 0,
+    res: Object.fromEntries(RES.map(r => [r.id, 0])), lab: null, pinTip: null, labCat: 'flowers', labCd: 0, labPop: 0,
   };
   for (let k = 0; k < tune.startBees; k++) state.bees.push(newBee());
 }
@@ -504,6 +521,7 @@ function update(dt) {
   const s = state; s.t += dt; s.hiveCd = Math.max(0, s.hiveCd - dt); s.hivePop = Math.max(0, s.hivePop - dt * 4);
   for (const p of s.plots) { p.recharge = Math.max(0, p.recharge - dt); p.tapCd = Math.max(0, p.tapCd - dt); p.pop = Math.max(0, p.pop - dt * 2.5); }
   for (const b of s.bees) updateBee(b, dt);
+  if (s.pinTip) { s.pinTip.t -= dt; if (s.pinTip.t <= 0) s.pinTip = null; }
   s.labCd = Math.max(0, s.labCd - dt); s.labPop = Math.max(0, s.labPop - dt * 4);
   if (s.lab) { s.lab.left -= dt; if (s.lab.left <= 0) finishResearch(); }
   // The hive turns nectar into honey, a batch at a time.
@@ -756,6 +774,28 @@ function drawWorld() {
 
 // ---- UI: HUD, side panel, tabs, modals -----------------------------------------------
 let ui = []; // buttons drawn this frame: {x, y, w, h, fn}
+let tips = []; // explanation balloons drawn this frame: {id, x, y, w, h, title, body}; hover shows one, a tap pins it
+function tip(id, x, y, w, h, title, body) { tips.push({ id, x, y, w, h, title, body }); }
+const inBox = (p, b) => p && p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
+function drawTip() {
+  if (state.modal) return;
+  const hov = mouse && [...tips].reverse().find(b => inBox(mouse, b));
+  const b = hov || (state.pinTip && state.pinTip.t > 0 && tips.find(q => q.id === state.pinTip.id));
+  canvas.style.cursor = hov ? 'help' : '';
+  if (!b) return;
+  const tw = 290, lines = wrap(b.body, 15, tw - 28), th = 50 + lines.length * 20;
+  let x = Math.max(12, Math.min(W - tw - 12, b.x + b.w / 2 - tw / 2)), y = b.y + b.h + 10;
+  if (y + th > H - 8) y = b.y - th - 10;
+  if (x + tw > 992 && b.x >= 992) x = b.x - tw - 12; // panel cards: the balloon sits to their left
+  if (b.x >= 992) y = Math.max(8, Math.min(H - th - 8, b.y + b.h / 2 - th / 2));
+  card(x, y, tw, th, 16, '#fffdf6', '#e8a512');
+  text(b.title, x + 14, y + 22, 18, '#4a2f14', 'left');
+  lines.forEach((l, i) => text(l, x + 14, y + 48 + i * 20, 15, '#5a3a1a', 'left', 600));
+}
+function qmark(x, y) { // the small "?" that says a card explains itself
+  ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fillStyle = '#e9dcc0'; ctx.fill();
+  text('?', x, y + 1, 14, '#7a5a35');
+}
 function btn(x, y, w, h, opt) { // green when it can be bought, grey when not
   const on = opt.on !== false, hov = false;
   const top = on ? (opt.color || '#67c832') : '#d7d0c4', bot = on ? (opt.dark || '#3e9418') : '#b3aa9b';
@@ -800,6 +840,9 @@ function drawHUD() {
   pill(472, 24, 196, 'icon-nectar', fmt(s.disp.nectar), full ? `cheio · ${fmt(cap())}` : `de ${fmt(cap())}`, full);
   pill(684, 24, 196, 'icon-honey', fmt(s.disp.honey), `+${fmtRate(s.rateHoney)}/s`);
   pill(896, 24, 176, 'icon-pollen', fmt(s.disp.pollen), `+${fmtRate(s.ratePollen)}/s`);
+  tip('nectar', 472, 24, 196, 50, 'Néctar', `As abelhas trazem das flores. Fica guardado na colmeia, até ${fmt(cap())}, e vira mel aos poucos.`);
+  tip('honey', 684, 24, 196, 50, 'Mel', 'A colmeia faz mel com o néctar. O mel compra flores, canteiros, abelhas, melhorias e pesquisas.');
+  tip('pollen', 896, 24, 176, 50, 'Pólen', 'Vem junto com o néctar a cada visita das abelhas, sem limite. Serve para criar abelhas e para as pesquisas do Laboratório.');
   // settings
   card(1196, 24, 54, 54, 16); icon('icon-gear', 1223, 51, 32);
   ui.push({ x: 1196, y: 24, w: 54, h: 54, fn: () => { s.modal = { kind: 'settings' }; }, label: 'Ajustes' });
@@ -839,10 +882,10 @@ function buyModes(y) { // the +1 / +10 / MAX switch, shared by every upgrade
 function panelTitle(t, y = 132) { text(t, 1126, y, 24, '#5a3a1a'); }
 function drawPanel() { // the side panel: shown only while a tab is open, sliding in from the right
   const k = state.panelK; if (k < 0.01) return;
-  const n0 = ui.length; ctx.save(); ctx.translate((1 - k) * 320, 0); ctx.globalAlpha = Math.min(1, k * 1.5);
+  const n0 = ui.length, t0 = tips.length; ctx.save(); ctx.translate((1 - k) * 320, 0); ctx.globalAlpha = Math.min(1, k * 1.5);
   drawPanelBody(state.tab || state.lastTab);
   ctx.restore();
-  if (k < 0.95) ui.length = n0; // buttons answer once it has slid in
+  if (k < 0.95) { ui.length = n0; tips.length = t0; } // buttons answer once it has slid in
 }
 function drawPanelBody(tab) {
   const s = state, X = 992, Y = 96, PW = 268, PH = 524;
@@ -969,6 +1012,8 @@ function drawPanelBody(tab) {
       rr(1004, y, 244, 128, 14); ctx.fillStyle = '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#efd9ad'; ctx.stroke();
       icon(U.icon, 1032, y + 30, 40);
       text(U.name, 1060, y + 22, 19, '#4a2f14', 'left'); text(`Nv ${s.up[k]}`, 1238, y + 22, 15, '#8a6a45', 'right');
+      qmark(1060 + textW(U.name, 19) + 16, y + 22);
+      tip('up-' + k, 1004, y, 244, 76, U.name, UPG_TIP[k]());
       text(desc[k][0], 1060, y + 46, 15, '#5a3a1a', 'left', 600);
       text(maxed ? 'nível máximo' : desc[k][1](), 1060, y + 66, 14, '#2f7a12', 'left', 600);
       if (maxed) btn(1016, y + 80, 220, 38, { label: 'MÁX', on: false, fn: () => {}, size: 17 });
@@ -1024,8 +1069,8 @@ function drawModal() {
   }
 }
 function drawPlay() {
-  ui = [];
-  drawWorld(); drawHUD(); drawPanel(); drawTabs(); drawModal();
+  ui = []; tips = [];
+  drawWorld(); drawHUD(); drawPanel(); drawTabs(); drawTip(); drawModal();
 }
 
 // ---- Scenes ---------------------------------------------------------------------------
@@ -1034,6 +1079,8 @@ function handleTaps() {
     const t = taps.shift();
     const b = [...ui].reverse().find(u => t.x >= u.x && t.x <= u.x + u.w && t.y >= u.y && t.y <= u.y + u.h + 4);
     if (b) { b.fn(); continue; }
+    const tp = !state.modal && [...tips].reverse().find(q => inBox(t, q));
+    if (tp) { state.pinTip = { id: tp.id, t: 4 }; sfx.tap(); continue; } // a tap shows the balloon, for fingers
     if (!state.modal) worldTap(t.x, t.y);
   }
 }

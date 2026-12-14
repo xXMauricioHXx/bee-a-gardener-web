@@ -22,11 +22,13 @@ After play: Outro ponto que estava presente no unity era que ao clicar nas flore
 
 After play: Pensei em adicionar uma parte de "Laboratorio de pesquisa", onde novas flores podem ser pesquisadas, adubos ou algo que faça as plantas melhorarem
 
+After play: Ao colocar o mouse sobre Nectar, Mel e polem dar uma explicação breve do que se trata, o mesmo ao clicar sobre a comeia, quando colocado o mouse sobre "Velocidade", "Eficiência" e "Armazém" pois a pequena descição não deixa claro;
+
 **Pitch:** Um jardim aconchegante visto de cima, onde você planta flores e suas abelhas operárias voam sozinhas para buscar néctar e pólen, enquanto a colmeia transforma tudo em mel e cresce devagar. *(inferred (strong))*
 
 **Genre:** idle / incremental cozy de jardim
 
-**Controls:** toque ou clique: canteiro vazio abre as flores para plantar; flor abre a melhoria dela; colmeia abre as melhorias da colmeia; a estufa abre o Laboratório (e um toque nela adianta a pesquisa); abas Abelhas, Flores, Jardim e Melhorias abrem e fecham o painel.
+**Controls:** toque ou clique: canteiro vazio abre as flores para plantar; flor abre a melhoria dela; colmeia abre as melhorias da colmeia; a estufa abre o Laboratório (e um toque nela adianta a pesquisa); mouse em cima (ou toque) em néctar, mel, pólen e nas melhorias da colmeia mostra um balão explicando; abas Abelhas, Flores, Jardim e Melhorias abrem e fecham o painel.
 
 **Question:** dá vontade de voltar ao jardim para comprar o próximo upgrade e ver mais abelhas voando? *(guessed)*
 
@@ -67,6 +69,7 @@ Não há como perder. Por volta do minuto 3, o armazém de néctar enche e a con
 - [x] Pesquisa de flores novas: Camomila (muito pólen, recarga rápida) e Tulipa (muito néctar), com a arte do Unity
 - [x] Adubos (10 níveis): +néctar, recarga mais rápida e +pólen em todas as flores
 - [x] Técnicas das abelhas (10 níveis): asas mais rápidas, cestinha maior e coleta mais ágil
+- [x] Balões de explicação: néctar, mel e pólen no topo, e Velocidade, Eficiência e Armazém no painel da colmeia (com os números de agora); mouse em cima ou toque
 - [x] Toque em flor ou colmeia dá um pouco a mais, com número pulando
 - [x] HUD: nível/XP, néctar, mel, pólen e produção por segundo; números curtos (12.4K) que sobem suave
 - [ ] Ganhos offline: ao voltar, "Enquanto você estava fora: +X néctar, +Y mel"
