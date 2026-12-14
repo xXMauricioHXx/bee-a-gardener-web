@@ -1,0 +1,11 @@
+jardim isométrico	ilha isométrica 2.5D com grama, borda de terra e canteiros em grade (iso, TW 140 / TH 87)	evidence/play.png
+colmeia	sprite Colmeia.png do Unity no canto de trás da ilha; tocar dá mel	evidence/play.png
+canteiros	12 canteiros com os sprites Plantio do Unity: vazio, trancado com preço	evidence/play.png
+abelhas em rotas tracejadas	cada abelha em voo deixa uma rota tracejada branca animada (drawTrails)	evidence/play.png
+HUD de recursos	pílulas de néctar (com limite), mel e pólen (com /s), nível com barra de XP	evidence/play.png
+card "Create Bee"	painel direito CRIAR ABELHA com a abelha, +1 Abelha e botão de preço em mel + pólen	evidence/play.png
+abas Bees/Flowers/Garden/Upgrades	abas ABELHAS, FLORES, JARDIM, MELHORIAS com os ícones da imagem	evidence/play.png
+baú com timer	miss: fica para depois (Your systems: later; Out of scope: change it after play)	
+unity	sprites, ícones, fonte Fredoka e valores das flores copiados do projeto Unity (assets/, origin: you)	evidence/figures.png
+web	roda no navegador, uma pasta HTML, sem rede	evidence/play.png
+cozzy game	paleta clara azul-gelo, verde e mel; sons suaves; nada se perde; sem timers punitivos	evidence/play.png

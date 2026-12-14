@@ -1,0 +1,223 @@
+# Where each file in assets/ and vendor/ came from, one entry per file. The field names are the
+# provenance record's, so the entries carry over when the game grows.
+# - path: assets/hit.wav      # relative to this game's folder
+#   origin: ai                # ai | bought | cc0 | you | outsourced | template | plugin | licensed | code | unknown
+#   tool: "what made or fetched it: the generator, or the script for code"
+#   model: "the model ID, when a model made it or an AI wrote its code"
+#   source: {vendor: "who made or sold it", product: "its name", url: "where from"}   # a download
+#   licence: {id: CC0-1.0}    # a download: the SPDX id where one exists
+#   date: 2026-01-31
+#   ships: true               # false for a file only the build uses
+#   placeholder: true         # until it is replaced; leave the line out otherwise
+
+- path: assets\bee-strip.png
+  origin: you
+  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
+  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/Bee/Bee0060..0104 (12 frames)"}
+  date: 2026-12-14
+  ships: true
+- path: assets\bush-a.png
+  origin: you
+  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
+  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/Arbustos.png"}
+  date: 2026-12-14
+  ships: true
+- path: assets\bush-b.png
+  origin: you
+  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
+  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/Arbustos.png"}
+  date: 2026-12-14
+  ships: true
+- path: assets\bush-c.png
+  origin: you
+  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
+  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/Arbustos.png"}
+  date: 2026-12-14
+  ships: true
+- path: assets\bush-d.png
+  origin: you
+  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
+  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/Arbustos.png"}
+  date: 2026-12-14
+  ships: true
+- path: assets\fence-corner.png
+  origin: you
+  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
+  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/map-items.png"}
+  date: 2026-12-14
+  ships: true
+- path: assets\fence-long.png
+  origin: you
+  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
+  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/map-items.png"}
+  date: 2026-12-14
+  ships: true
+- path: assets\fence-short.png
+  origin: you
+  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
+  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/map-items.png"}
+  date: 2026-12-14
+  ships: true
+- path: assets\flower-bluebell.png
+  origin: you
+  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
+  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/Flores-removebg-preview.png"}
+  date: 2026-12-14
+  ships: true
+- path: assets\flower-daisy.png
+  origin: you
+  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
+  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/Flores-removebg-preview.png"}
+  date: 2026-12-14
+  ships: true
+- path: assets\flower-lavender.png
+  origin: you
+  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
+  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/Flores-removebg-preview.png"}
+  date: 2026-12-14
+  ships: true
+- path: assets\flower-sunflower.png
+  origin: you
+  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
+  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/Flores-removebg-preview.png"}
+  date: 2026-12-14
+  ships: true
+- path: assets\flower-zinnia.png
+  origin: you
+  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
+  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/Flores-removebg-preview.png"}
+  date: 2026-12-14
+  ships: true
+- path: assets\grass-tex.png
+  origin: you
+  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
+  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/Grass.png (centre crop)"}
+  date: 2026-12-14
+  ships: true
+- path: assets\hive.png
+  origin: you
+  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
+  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/Colmeia.png"}
+  date: 2026-12-14
+  ships: true
+- path: assets\icon-bee.png
+  origin: you
+  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
+  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/UI (1).png"}
+  date: 2026-12-14
+  ships: true
+- path: assets\icon-clock.png
+  origin: you
+  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
+  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/UI (1).png"}
+  date: 2026-12-14
+  ships: true
+- path: assets\icon-flower.png
+  origin: you
+  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
+  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/UI (1).png"}
+  date: 2026-12-14
+  ships: true
+- path: assets\icon-garden.png
+  origin: you
+  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
+  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/UI (1).png"}
+  date: 2026-12-14
+  ships: true
+- path: assets\icon-gear.png
+  origin: you
+  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
+  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/UI (1).png"}
+  date: 2026-12-14
+  ships: true
+- path: assets\icon-honey.png
+  origin: you
+  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
+  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/UI (1).png"}
+  date: 2026-12-14
+  ships: true
+- path: assets\icon-lock.png
+  origin: you
+  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
+  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/UI (1).png"}
+  date: 2026-12-14
+  ships: true
+- path: assets\icon-nectar.png
+  origin: you
+  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
+  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/UI (1).png"}
+  date: 2026-12-14
+  ships: true
+- path: assets\icon-plus.png
+  origin: you
+  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
+  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/UI (1).png"}
+  date: 2026-12-14
+  ships: true
+- path: assets\icon-pollen.png
+  origin: you
+  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
+  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/UI (1).png"}
+  date: 2026-12-14
+  ships: true
+- path: assets\icon-sparkle.png
+  origin: you
+  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
+  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/UI (1).png"}
+  date: 2026-12-14
+  ships: true
+- path: assets\icon-upgrade.png
+  origin: you
+  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
+  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/UI (1).png"}
+  date: 2026-12-14
+  ships: true
+- path: assets\plot-locked.png
+  origin: you
+  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
+  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/Plantio-removebg-preview.png (locked bed)"}
+  date: 2026-12-14
+  ships: true
+- path: assets\plot.png
+  origin: you
+  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
+  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/Plantio-removebg-preview.png (empty bed)"}
+  date: 2026-12-14
+  ships: true
+- path: assets\tree-a.png
+  origin: you
+  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
+  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/Threes.png"}
+  date: 2026-12-14
+  ships: true
+- path: assets\tree-b.png
+  origin: you
+  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
+  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/Threes.png"}
+  date: 2026-12-14
+  ships: true
+- path: assets\wild-pink.png
+  origin: you
+  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
+  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/map-items.png"}
+  date: 2026-12-14
+  ships: true
+- path: assets\wild-white.png
+  origin: you
+  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
+  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/map-items.png"}
+  date: 2026-12-14
+  ships: true
+- path: assets/sprites.js
+  origin: code
+  tool: "the PNGs above as base64 data URLs, packed by a Python step"
+  model: "claude-opus-5-5"
+  date: 2026-12-14
+  ships: true
+- path: assets/fonts.css
+  origin: you
+  tool: "Fredoka Condensed Bold and SemiBold TTFs from the Unity project, base64 in @font-face"
+  source: {vendor: "the person (Fredoka, SIL OFL)", product: "Projeto Abelha Mobile", url: "Assets/BeeAGardener/UI/Fonts/Sources"}
+  licence: {id: OFL-1.1}
+  date: 2026-12-14
+  ships: true

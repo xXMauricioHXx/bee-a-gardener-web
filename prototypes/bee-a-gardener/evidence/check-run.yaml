@@ -1,0 +1,180 @@
+# The one-shot's small check (check-run/1).
+# Written by one-shot-check.sh --record: the results are /prototype's reading of
+# evidence/self-check.tsv; never edited by hand.
+kind: check-run/1
+engine: web
+browser: "HeadlessChrome/158.0.0.0"
+time: "2026-12-14 17:11:04"
+checks:
+  - id: boots
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: shot
+    result: pass
+    evidence:
+      - "evidence/play.png"
+  - id: outlines
+    result: pass
+    evidence:
+      - "evidence/figures.png"
+  - id: brief-words
+    result: pass
+    evidence:
+      - "evidence/brief-words.tsv"
+  - id: emoji
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: nearest-game
+    result: pass
+    evidence:
+      - "evidence/nearest-game.txt"
+brief_checklist:
+  - id: L1
+    result: pass
+    evidence: "evidence/play.png"
+    item: "Look: o da imagem de referência, construído com os sprites do Unity: uma ilha isométrica de grama com borda de terra, uma colmeia amarela de palha em cima de um deck de madeira, canteiros de terra em grade, canteiros trancados de madeira clara com cadeado, cercas brancas e arbustos nas bordas, e abelhas fofas e redondas deixando rotas tracejadas brancas. Paleta: fundo azul-gelo bem claro, verde-grama, amarelo-mel nos destaques, painéis creme com botões verdes para comprar. Detalhe-assinatura: a rota tracejada de cada abelha entre a colmeia e a flor. Fonte Fredoka. Toda figura é desenhada, sem emoji e sem círculos simples."
+  - id: L2
+    result: pass
+    evidence: "evidence/figures.png"
+    item: "References: a imagem colada (layout, HUD, card e abas); os sprites e a fonte do projeto Unity (`Assets/Art/Sprites`, `Assets/BeeAGardener/UI`)."
+  - id: L3
+    result: pass
+    evidence: "evidence/play.png"
+    item: "View: 2.5D isométrico · Camera: fixa, a ilha inteira na tela, sem pan nem zoom *(inferred (strong))*"
+  - id: F1
+    result: pass
+    evidence: "evidence/play.png"
+    item: "Ilha isométrica com colmeia, 12 canteiros (2 abertos e 10 trancados, desbloqueados com mel por um preço crescente), cercas e arbustos"
+  - id: F2
+    result: pass
+    evidence: "evidence/play.png"
+    item: "Plantar flores: Margarida, Campânula, Lavanda, Girassol e Zínia, com néctar, pólen, custo e recarga vindos do Unity; flor coletada fica em recarga"
+  - id: F3
+    result: pass
+    evidence: "evidence/play.png"
+    item: "Operárias com ciclo completo: sair da colmeia, voar pela rota tracejada até uma flor livre, coletar, voltar e descarregar"
+  - id: F4
+    result: pass
+    evidence: "index.html:426"
+    item: "Colmeia: armazém de néctar com limite e conversão em mel; upgrades de velocidade e de eficiência com +1, +10 e MAX"
+  - id: F5
+    result: pass
+    evidence: "evidence/play.png"
+    item: "Criar Abelha por mel + pólen, com custo crescente"
+  - id: F6
+    result: pass
+    evidence: "index.html:309"
+    item: "Toque em flor ou colmeia dá um pouco a mais, com número pulando"
+  - id: F7
+    result: pass
+    evidence: "evidence/play.png"
+    item: "HUD: nível/XP, néctar, mel, pólen e produção por segundo; números curtos (12.4K) que sobem suave"
+  - id: F8
+    result: fail
+    why: broken
+    evidence: "index.html:752"
+    item: "Ganhos offline: ao voltar, \"Enquanto você estava fora: +X néctar, +Y mel\""
+  - id: F9
+    result: pass
+    evidence: "index.html:330"
+    item: "Enxameação: trocar a partida por Geleia Real, com +10% de produção permanente por unidade e o ganho mostrado no botão"
+  - id: S1
+    result: pass
+    evidence: "evidence/play.png"
+    item: "plantar flores nos canteiros · in the slice"
+  - id: S2
+    result: pass
+    evidence: "evidence/play.png"
+    item: "operárias coletando sozinhas · in the slice"
+  - id: S3
+    result: pass
+    evidence: "evidence/play.png"
+    item: "colmeia convertendo néctar em mel · in the slice"
+  - id: S4
+    result: pass
+    evidence: "evidence/play.png"
+    item: "criar abelha com mel e pólen · in the slice"
+  - id: S5
+    result: pass
+    evidence: "index.html:301"
+    item: "upgrades +1/+10/MAX · in the slice"
+  - id: S6
+    result: pass
+    evidence: "index.html:309"
+    item: "toque · in the slice"
+  - id: S7
+    result: pass
+    evidence: "index.html:399"
+    item: "progresso offline · in the slice"
+  - id: S8
+    result: pass
+    evidence: "index.html:330"
+    item: "reset (prestígio) · in the slice"
+  - id: S9
+    result: pass
+    evidence: "evidence/play.png"
+    item: "nível do jogador com barra de XP · thin stand-in *(guessed)*"
+  - id: M1
+    result: pass
+    evidence: "evidence/play.png"
+    item: "O jardim abre com a colmeia, 1 operária, 2 canteiros vazios e o resto trancado, além de 20 de mel."
+  - id: M2
+    result: pass
+    evidence: "index.html:539"
+    item: "Um pulso indica um canteiro vazio: você toca e escolhe a Margarida (12 de mel)."
+  - id: M3
+    result: pass
+    evidence: "evidence/play.png"
+    item: "Ela brota, e a operária sai da colmeia pela rota tracejada, fica um pouco na flor e volta."
+  - id: M4
+    result: pass
+    evidence: "index.html:309"
+    item: "Tocar na flor ou na colmeia dá uma gotinha extra de néctar ou mel, com o número subindo."
+  - id: M5
+    result: pass
+    evidence: "index.html:442"
+    item: "A colmeia transforma o néctar em mel, e o contador sobe suave."
+  - id: M6
+    result: not_run
+    mark: not assessed
+    why: "o card acende quando há mel 25 e pólen 10; o momento (perto de 45 s ou antes) depende de jogar e não foi medido"
+    evidence: "index.html:210"
+    item: "Por volta dos 45 segundos, o card \"Criar Abelha\" acende (mel + pólen)."
+  - id: M7
+    result: not_run
+    mark: not assessed
+    why: "a segunda abelha sai da porta ao comprar; se a produção por segundo dobra só se vê jogando"
+    evidence: "index.html:284"
+    item: "Você compra, a segunda abelha sai voando e a produção por segundo dobra na tela *(guessed)*."
+  - id: C1
+    result: pass
+    evidence: "index.html:240"
+    item: "Não há como perder."
+  - id: C2
+    result: not_run
+    mark: not assessed
+    why: "o armazém enche e mostra 'Cheia!' e as abelhas esperam; se isso chega perto do minuto 3 não foi medido"
+    evidence: "index.html:551"
+    item: "Por volta do minuto 3, o armazém de néctar enche e a conversão em mel vira o gargalo, então você escolhe entre melhorar a velocidade ou a eficiência da colmeia, abrir um canteiro novo ou criar outra abelha."
+  - id: C3
+    result: pass
+    evidence: "index.html:222"
+    item: "Os custos sobem a cada compra."
+  - id: C4
+    result: pass
+    evidence: "evidence/play.png"
+    item: "As flores melhores (Lavanda, Girassol, Zínia) custam mais e rendem mais."
+  - id: C5
+    result: not_run
+    mark: not assessed
+    why: "Geleia Real cresce com a raiz do mel feito; se a desaceleração chega e o reset vale a pena só se sabe jogando"
+    evidence: "index.html:216"
+    item: "Mais tarde a enchente de números desacelera, e aí a Enxameação passa a valer a pena *(provisional)*."
+measures:
+  - id: step-time
+    value: 1.400
+    unit: ms
+    by: browser
+    detail: "mean 0.016 ms, slowest 1.400 ms, 654 steps"

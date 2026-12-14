@@ -1,0 +1,106 @@
+# Game Brief: Bee a Gardener
+
+## In your words
+Tenho esse projeto no unity     C:\Users\Mauricio Henrique\Projeto Abelha Mobile e quero passar para web, utilizando as skills e agentes que o projeto atual contem.
+
+Tenho uma ideia geral de como o jogo deve ser. Além disso o jogo no unity contem alguns assets e scripts e em @doc.md  tenho a descrição de como vai funcionar, porém as batalhas vão ficar de fora nesse primeiro momento
+[imagem de referência: jardim isométrico com colmeia, canteiros, abelhas em rotas tracejadas, HUD de recursos, card "Create Bee", abas Bees/Flowers/Garden/Upgrades, baú com timer]
+
+Núcleo: Idle de jardim (o que existe no Unity e na imagem). Caminho: protótipo web primeiro.
+
+1. Toque: Toque
+2. Reset: Reset
+3. Sensação: Calmo e idle
+4. Pólen: Mel e polen
+5. Objetivo: Siga com o objetivo não ha como perder
+
+A ideia é ser um cozzy game
+
+**Pitch:** Um jardim aconchegante visto de cima, onde você planta flores e suas abelhas operárias voam sozinhas para buscar néctar e pólen, enquanto a colmeia transforma tudo em mel e cresce devagar. *(inferred (strong))*
+
+**Genre:** idle / incremental cozy de jardim
+
+**Controls:** toque ou clique: toque em canteiros, flores e colmeia; botões nas abas Bees, Flowers, Garden e Upgrades.
+
+**Question:** dá vontade de voltar ao jardim para comprar o próximo upgrade e ver mais abelhas voando? *(guessed)*
+
+**Hooks:** o jardim que você vê é a economia: cada flor plantada e cada abelha criada aparecem voando em rotas pela cena. *(inferred (strong))*
+
+**Intent:** soft or no failure *(you said)*
+
+## Look and references
+- Look: o da imagem de referência, construído com os sprites do Unity: uma ilha isométrica de grama com borda de terra, uma colmeia amarela de palha em cima de um deck de madeira, canteiros de terra em grade, canteiros trancados de madeira clara com cadeado, cercas brancas e arbustos nas bordas, e abelhas fofas e redondas deixando rotas tracejadas brancas. Paleta: fundo azul-gelo bem claro, verde-grama, amarelo-mel nos destaques, painéis creme com botões verdes para comprar. Detalhe-assinatura: a rota tracejada de cada abelha entre a colmeia e a flor. Fonte Fredoka. Toda figura é desenhada, sem emoji e sem círculos simples.
+- References: a imagem colada (layout, HUD, card e abas); os sprites e a fonte do projeto Unity (`Assets/Art/Sprites`, `Assets/BeeAGardener/UI`).
+- View: 2.5D isométrico · Camera: fixa, a ilha inteira na tela, sem pan nem zoom *(inferred (strong))*
+
+## First minute
+O jardim abre com a colmeia, 1 operária, 2 canteiros vazios e o resto trancado, além de 20 de mel. Um pulso indica um canteiro vazio: você toca e escolhe a Margarida (12 de mel). Ela brota, e a operária sai da colmeia pela rota tracejada, fica um pouco na flor e volta. Tocar na flor ou na colmeia dá uma gotinha extra de néctar ou mel, com o número subindo. A colmeia transforma o néctar em mel, e o contador sobe suave. Por volta dos 45 segundos, o card "Criar Abelha" acende (mel + pólen). Você compra, a segunda abelha sai voando e a produção por segundo dobra na tela *(guessed)*.
+
+## Challenge
+Não há como perder. Por volta do minuto 3, o armazém de néctar enche e a conversão em mel vira o gargalo, então você escolhe entre melhorar a velocidade ou a eficiência da colmeia, abrir um canteiro novo ou criar outra abelha. Os custos sobem a cada compra. As flores melhores (Lavanda, Girassol, Zínia) custam mais e rendem mais. Mais tarde a enchente de números desacelera, e aí a Enxameação passa a valer a pena *(provisional)*.
+
+## Core loop
+- As abelhas coletam néctar e pólen das flores plantadas sozinhas; tocar em algo dá um pouco a mais.
+- A colmeia converte néctar em mel, com um limite de armazenamento.
+- O mel compra canteiros, flores e upgrades da colmeia; mel + pólen compram abelhas.
+- Mais flores e abelhas fazem o jardim render mais, até o crescimento desacelerar e você enxamear por Geleia Real, que dá bônus permanente, e começar de novo, mais rápido.
+
+## Goal & fail state
+- Objetivo da fatia: desbloquear os 12 canteiros e plantar as 5 flores. Depois disso a Enxameação fica disponível. *(you said: siga com o objetivo)*
+- Não há como perder: o pior que acontece é o jardim crescer devagar. *(you said)*
+
+## Features
+- [x] Ilha isométrica com colmeia, 12 canteiros (2 abertos e 10 trancados, desbloqueados com mel por um preço crescente), cercas e arbustos
+- [x] Plantar flores: Margarida, Campânula, Lavanda, Girassol e Zínia, com néctar, pólen, custo e recarga vindos do Unity; flor coletada fica em recarga
+- [x] Operárias com ciclo completo: sair da colmeia, voar pela rota tracejada até uma flor livre, coletar, voltar e descarregar
+- [x] Colmeia: armazém de néctar com limite e conversão em mel; upgrades de velocidade e de eficiência com +1, +10 e MAX
+- [x] Criar Abelha por mel + pólen, com custo crescente
+- [x] Toque em flor ou colmeia dá um pouco a mais, com número pulando
+- [x] HUD: nível/XP, néctar, mel, pólen e produção por segundo; números curtos (12.4K) que sobem suave
+- [ ] Ganhos offline: ao voltar, "Enquanto você estava fora: +X néctar, +Y mel"
+- [x] Enxameação: trocar a partida por Geleia Real, com +10% de produção permanente por unidade e o ganho mostrado no botão
+
+## Your systems
+- plantar flores nos canteiros · in the slice
+- operárias coletando sozinhas · in the slice
+- colmeia convertendo néctar em mel · in the slice
+- criar abelha com mel e pólen · in the slice
+- upgrades +1/+10/MAX · in the slice
+- toque · in the slice
+- progresso offline · in the slice
+- reset (prestígio) · in the slice
+- nível do jogador com barra de XP · thin stand-in *(guessed)*
+- baú com timer · later *(guessed)*
+- câmaras, castas, cera, própolis, moral, integridade (doc.md) · later *(guessed)*
+- batalhas e inimigos · later
+
+## Keep
+-
+
+## Avoid
+- batalhas nesse primeiro momento *(you said)*
+- perder ou game over *(you said)*
+- qualquer coisa estressante: timers punitivos, pop-ups insistentes *(you said: cozzy game)*
+
+## Out of scope
+- Câmaras da colmeia, castas, cera, própolis, moral e integridade do doc.md: grow it
+- Pesquisas e upgrades que mudam as regras: grow it
+- Resets em cima de resets: add it as a feature
+- Conquistas: change it after play
+- Eventos temporários e o baú com timer: change it after play
+- Equilíbrio para horas e dias de jogo: grow it
+- Batalhas, inimigos e controle direto da abelha: grow it
+- Save entre dispositivos: needs a server. O save fica no navegador (localStorage).
+
+## Build order
+1. A fatia: a ilha, plantar a Margarida, uma operária fazendo o ciclo, néctar virando mel, criar abelha e desbloquear canteiros até os 12 com as 5 flores.
+2. Upgrades da colmeia com +1/+10/MAX e o limite do armazém.
+3. Toque, ganhos offline e save.
+4. Enxameação e Geleia Real.
+
+---
+**Kill condition:** se depois de duas rodadas de ajuste ver as abelhas voando não der vontade de comprar a próxima. *(guessed)*
+
+**Who it's for / what they feel:** quem gosta de jogo calmo de celular e quer cuidar de um jardinzinho que cresce sozinho entre uma tarefa e outra. *(guessed)*
+
+**Games you love / don't:**

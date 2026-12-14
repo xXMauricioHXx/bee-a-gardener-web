@@ -1,0 +1,33 @@
+L1	pass	evidence/play.png	ilha isométrica de grama com borda de terra, colmeia no deck, canteiros e trancados, cercas brancas, arbustos, abelha com rota tracejada, painéis creme com botões verdes, fonte Fredoka
+L2	pass	evidence/figures.png	todas as figuras são os sprites do Unity; layout de HUD, card e abas segue a imagem colada
+L3	pass	evidence/play.png	2.5D isométrico, câmera fixa com a ilha inteira na tela
+F1	pass	evidence/play.png	colmeia, 2 canteiros abertos, 10 trancados com o próximo mostrando o preço (40); plotCost cresce em index.html:212; cercas e arbustos
+F2	pass	evidence/play.png	aba Flores com as 5 flores e os valores do Unity; flor coletada mostra relógio de recarga (index.html:364)
+F3	pass	evidence/play.png	abelha na rota tracejada sobre a colmeia; ciclo idle/out/collect/back/unload em index.html:345
+F4	pass	index.html:426	conversão em lotes com limite cap() (index.html:206); upgrades Velocidade/Eficiência/Armazém com +1/+10/MAX na aba Melhorias (buyUp index.html:301)
+F5	pass	evidence/play.png	card Criar Abelha com preço mel + pólen; beeCost cresce (index.html:210)
+F6	pass	index.html:309	tapHive e tapFlower (index.html:316) dão mel/néctar com número flutuante; a run tocou 3x a colmeia e o mel subiu de 8 para 18
+F7	pass	evidence/play.png	nível 1 com barra 10/40, néctar de 200, mel +1.0/s, pólen +0.9/s; fmt dá 12.4K (index.html:193); números sobem suave (index.html:442)
+F8	broken	index.html:752	o aviso de volta existe, mas mostra +mel e +pólen, não +néctar e +mel como a linha diz
+F9	pass	index.html:330	Enxamear na aba Jardim com o ganho de Geleia Real no texto; +10% por unidade (jellyBonus); não jogado até lá
+S1	pass	evidence/play.png	Margarida plantada pela tecla F
+S2	pass	evidence/play.png	a operária saiu sozinha para a flor
+S3	pass	evidence/play.png	mel subindo +1.0/s a partir do néctar
+S4	pass	evidence/play.png	botão com mel 25 + pólen 10
+S5	pass	index.html:301	upQuote/buyUp com modos 1, 10 e max
+S6	pass	index.html:309	toque na colmeia e nas flores
+S7	pass	index.html:399	save no localStorage a cada 5 s e ao sair; load calcula o ganho do tempo fora
+S8	pass	index.html:330	swarm reinicia o jardim e mantém a Geleia Real
+S9	pass	evidence/play.png	selo de nível com barra de XP; o nível abre flores (index.html:261)
+M1	pass	evidence/play.png	colmeia, 1 operária, 2 canteiros abertos, resto trancado; mel inicial 20 (index.html:244)
+M2	pass	index.html:539	seta pulando com 'Toque para plantar' no primeiro canteiro vazio enquanto nada foi plantado; tocar abre a aba Flores; Margarida custa 12
+M3	pass	evidence/play.png	flor plantada, abelha na rota tracejada; coleta e volta no ciclo
+M4	pass	index.html:309	toque em flor dá néctar, na colmeia dá mel, com número subindo
+M5	pass	index.html:442	contadores do HUD deslizam até o valor
+M6	not_assessed	index.html:210	o card acende quando há mel 25 e pólen 10; o momento (perto de 45 s ou antes) depende de jogar e não foi medido
+M7	not_assessed	index.html:284	a segunda abelha sai da porta ao comprar; se a produção por segundo dobra só se vê jogando
+C1	pass	index.html:240	não há tela de derrota; recomeçar só pelos ajustes
+C2	not_assessed	index.html:551	o armazém enche e mostra 'Cheia!' e as abelhas esperam; se isso chega perto do minuto 3 não foi medido
+C3	pass	index.html:222	abelha, canteiro, upgrades: todos com crescimento geométrico
+C4	pass	evidence/play.png	Lavanda 25/28, Girassol 36/22, Zínia 50/40 contra Margarida 20/12; custos 90/250/700 e níveis 3/5/7
+C5	not_assessed	index.html:216	Geleia Real cresce com a raiz do mel feito; se a desaceleração chega e o reset vale a pena só se sabe jogando

@@ -1,0 +1,98 @@
+time	2026-12-14 17:11:04
+keep	lines	0	pinned	0
+checklist	L1	pass	evidence/play.png	Look: o da imagem de referência, construído com os sprites do Unity: uma ilha isométrica de grama com borda de terra, uma colmeia amarela de palha em cima de um deck de madeira, canteiros de terra em grade, canteiros trancados de madeira clara com cadeado, cercas brancas e arbustos nas bordas, e abelhas fofas e redondas deixando rotas tracejadas brancas. Paleta: fundo azul-gelo bem claro, verde-grama, amarelo-mel nos destaques, painéis creme com botões verdes para comprar. Detalhe-assinatura: a rota tracejada de cada abelha entre a colmeia e a flor. Fonte Fredoka. Toda figura é desenhada, sem emoji e sem círculos simples.	ilha isométrica de grama com borda de terra, colmeia no deck, canteiros e trancados, cercas brancas, arbustos, abelha com rota tracejada, painéis creme com botões verdes, fonte Fredoka
+checklist	L2	pass	evidence/figures.png	References: a imagem colada (layout, HUD, card e abas); os sprites e a fonte do projeto Unity (`Assets/Art/Sprites`, `Assets/BeeAGardener/UI`).	todas as figuras são os sprites do Unity; layout de HUD, card e abas segue a imagem colada
+checklist	L3	pass	evidence/play.png	View: 2.5D isométrico · Camera: fixa, a ilha inteira na tela, sem pan nem zoom *(inferred (strong))*	2.5D isométrico, câmera fixa com a ilha inteira na tela
+checklist	F1	pass	evidence/play.png	Ilha isométrica com colmeia, 12 canteiros (2 abertos e 10 trancados, desbloqueados com mel por um preço crescente), cercas e arbustos	colmeia, 2 canteiros abertos, 10 trancados com o próximo mostrando o preço (40); plotCost cresce em index.html:212; cercas e arbustos
+checklist	F2	pass	evidence/play.png	Plantar flores: Margarida, Campânula, Lavanda, Girassol e Zínia, com néctar, pólen, custo e recarga vindos do Unity; flor coletada fica em recarga	aba Flores com as 5 flores e os valores do Unity; flor coletada mostra relógio de recarga (index.html:364)
+checklist	F3	pass	evidence/play.png	Operárias com ciclo completo: sair da colmeia, voar pela rota tracejada até uma flor livre, coletar, voltar e descarregar	abelha na rota tracejada sobre a colmeia; ciclo idle/out/collect/back/unload em index.html:345
+checklist	F4	pass	index.html:426	Colmeia: armazém de néctar com limite e conversão em mel; upgrades de velocidade e de eficiência com +1, +10 e MAX	conversão em lotes com limite cap() (index.html:206); upgrades Velocidade/Eficiência/Armazém com +1/+10/MAX na aba Melhorias (buyUp index.html:301)
+checklist	F5	pass	evidence/play.png	Criar Abelha por mel + pólen, com custo crescente	card Criar Abelha com preço mel + pólen; beeCost cresce (index.html:210)
+checklist	F6	pass	index.html:309	Toque em flor ou colmeia dá um pouco a mais, com número pulando	tapHive e tapFlower (index.html:316) dão mel/néctar com número flutuante; a run tocou 3x a colmeia e o mel subiu de 8 para 18
+checklist	F7	pass	evidence/play.png	HUD: nível/XP, néctar, mel, pólen e produção por segundo; números curtos (12.4K) que sobem suave	nível 1 com barra 10/40, néctar de 200, mel +1.0/s, pólen +0.9/s; fmt dá 12.4K (index.html:193); números sobem suave (index.html:442)
+checklist	F8	broken	index.html:752	Ganhos offline: ao voltar, "Enquanto você estava fora: +X néctar, +Y mel"	o aviso de volta existe, mas mostra +mel e +pólen, não +néctar e +mel como a linha diz
+checklist	F9	pass	index.html:330	Enxameação: trocar a partida por Geleia Real, com +10% de produção permanente por unidade e o ganho mostrado no botão	Enxamear na aba Jardim com o ganho de Geleia Real no texto; +10% por unidade (jellyBonus); não jogado até lá
+checklist	S1	pass	evidence/play.png	plantar flores nos canteiros · in the slice	Margarida plantada pela tecla F
+checklist	S2	pass	evidence/play.png	operárias coletando sozinhas · in the slice	a operária saiu sozinha para a flor
+checklist	S3	pass	evidence/play.png	colmeia convertendo néctar em mel · in the slice	mel subindo +1.0/s a partir do néctar
+checklist	S4	pass	evidence/play.png	criar abelha com mel e pólen · in the slice	botão com mel 25 + pólen 10
+checklist	S5	pass	index.html:301	upgrades +1/+10/MAX · in the slice	upQuote/buyUp com modos 1, 10 e max
+checklist	S6	pass	index.html:309	toque · in the slice	toque na colmeia e nas flores
+checklist	S7	pass	index.html:399	progresso offline · in the slice	save no localStorage a cada 5 s e ao sair; load calcula o ganho do tempo fora
+checklist	S8	pass	index.html:330	reset (prestígio) · in the slice	swarm reinicia o jardim e mantém a Geleia Real
+checklist	S9	pass	evidence/play.png	nível do jogador com barra de XP · thin stand-in *(guessed)*	selo de nível com barra de XP; o nível abre flores (index.html:261)
+checklist	M1	pass	evidence/play.png	O jardim abre com a colmeia, 1 operária, 2 canteiros vazios e o resto trancado, além de 20 de mel.	colmeia, 1 operária, 2 canteiros abertos, resto trancado; mel inicial 20 (index.html:244)
+checklist	M2	pass	index.html:539	Um pulso indica um canteiro vazio: você toca e escolhe a Margarida (12 de mel).	seta pulando com 'Toque para plantar' no primeiro canteiro vazio enquanto nada foi plantado; tocar abre a aba Flores; Margarida custa 12
+checklist	M3	pass	evidence/play.png	Ela brota, e a operária sai da colmeia pela rota tracejada, fica um pouco na flor e volta.	flor plantada, abelha na rota tracejada; coleta e volta no ciclo
+checklist	M4	pass	index.html:309	Tocar na flor ou na colmeia dá uma gotinha extra de néctar ou mel, com o número subindo.	toque em flor dá néctar, na colmeia dá mel, com número subindo
+checklist	M5	pass	index.html:442	A colmeia transforma o néctar em mel, e o contador sobe suave.	contadores do HUD deslizam até o valor
+checklist	M6	not_assessed	index.html:210	Por volta dos 45 segundos, o card "Criar Abelha" acende (mel + pólen).	o card acende quando há mel 25 e pólen 10; o momento (perto de 45 s ou antes) depende de jogar e não foi medido
+checklist	M7	not_assessed	index.html:284	Você compra, a segunda abelha sai voando e a produção por segundo dobra na tela *(guessed)*.	a segunda abelha sai da porta ao comprar; se a produção por segundo dobra só se vê jogando
+checklist	C1	pass	index.html:240	Não há como perder.	não há tela de derrota; recomeçar só pelos ajustes
+checklist	C2	not_assessed	index.html:551	Por volta do minuto 3, o armazém de néctar enche e a conversão em mel vira o gargalo, então você escolhe entre melhorar a velocidade ou a eficiência da colmeia, abrir um canteiro novo ou criar outra abelha.	o armazém enche e mostra 'Cheia!' e as abelhas esperam; se isso chega perto do minuto 3 não foi medido
+checklist	C3	pass	index.html:222	Os custos sobem a cada compra.	abelha, canteiro, upgrades: todos com crescimento geométrico
+checklist	C4	pass	evidence/play.png	As flores melhores (Lavanda, Girassol, Zínia) custam mais e rendem mais.	Lavanda 25/28, Girassol 36/22, Zínia 50/40 contra Margarida 20/12; custos 90/250/700 e níveis 3/5/7
+checklist	C5	not_assessed	index.html:216	Mais tarde a enchente de números desacelera, e aí a Enxameação passa a valer a pena *(provisional)*.	Geleia Real cresce com a raiz do mel feito; se a desaceleração chega e o reset vale a pena só se sabe jogando
+browser	HeadlessChrome/158.0.0.0
+scene	play	0	title
+scene	play	1	play
+saved	play	301	localstorage	bee-a-gardener-save-v1
+digits	log	bold 18px Fredoka, "Trebuchet MS", sans-serif	tabular	0
+digits	log	600 18px Fredoka, "Trebuchet MS", sans-serif	tabular	0
+digits	log	bold 16px Fredoka, "Trebuchet MS", sans-serif	proportional	2.592
+digits	log	bold 26px Fredoka, "Trebuchet MS", sans-serif	proportional	4.212
+digits	log	bold 24px Fredoka, "Trebuchet MS", sans-serif	proportional	3.888
+digits	log	600 14px Fredoka, "Trebuchet MS", sans-serif	proportional	2.324
+digits	log	600 15px Fredoka, "Trebuchet MS", sans-serif	proportional	2.49
+digits	log	bold 22px Fredoka, "Trebuchet MS", sans-serif	proportional	3.564
+digits	log	bold 21px Fredoka, "Trebuchet MS", sans-serif	proportional	3.402
+digits	log	bold 20px Fredoka, "Trebuchet MS", sans-serif	proportional	3.24
+digits	log	bold 15px Fredoka, "Trebuchet MS", sans-serif	proportional	2.43
+measure	step-time	play	0.016	1.400	654
+lane	play	stop	10.9	378
+uncaught	play	0
+text	play	canvas	431,372,450,386	25.5	5.35	inside	40
+text	play	canvas	183,44,189,56	22.5	12.03	inside	1
+text	play	canvas	190,43,199,56	22.5	12.03	inside	0
+text	play	canvas	202,43,209,56	22.5	12.03	inside	/
+text	play	canvas	212,43,220,56	22.5	12.03	inside	4
+text	play	canvas	220,43,229,56	22.5	12.03	inside	0
+text	play	canvas	57,40,66,59	36.0	3.79	inside	1
+text	play	canvas	528,33,541,51	34.5	11.53	inside	0
+text	play	canvas	528,56,566,67	19.5	4.66	inside	de 200
+text	play	canvas	742,33,751,51	34.5	11.53	inside	1
+text	play	canvas	753,33,765,51	34.5	11.53	inside	8
+text	play	canvas	740,55,773,67	19.5	4.66	inside	+1.0/s
+text	play	canvas	954,33,963,51	34.5	11.53	inside	1
+text	play	canvas	967,33,976,51	34.5	11.53	inside	1
+text	play	canvas	952,55,987,67	19.5	4.66	inside	+0.9/s
+text	play	canvas	39,92,241,107	22.5	9.64	inside	Objetivo: canteiros 2/12 · flores 1/5
+text	play	canvas	1091,122,1163,140	34.5	9.59	inside	FLORES
+text	play	canvas	1032,154,1220,169	22.5	5.90	inside	Planta no próximo canteiro vazio
+text	play	canvas	1076,194,1159,213	28.5	12.08	inside	Margarida
+text	play	canvas	1096,225,1112,237	22.5	7.12	inside	20
+text	play	canvas	1144,225,1157,237	22.5	5.50	inside	12
+text	play	canvas	1214,214,1229,227	22.5	4.26	inside	12
+text	play	canvas	1076,280,1164,299	28.5	10.36	inside	Campânula
+text	play	canvas	1096,311,1109,323	22.5	6.10	inside	12
+text	play	canvas	1144,311,1152,323	22.5	4.72	inside	9
+text	play	canvas	1210,301,1235,313	22.5	4.75	inside	Nv2
+text	play	canvas	1076,366,1143,381	28.5	10.36	inside	Lavanda
+text	play	canvas	1096,397,1111,409	22.5	6.10	inside	25
+text	play	canvas	1144,397,1160,409	22.5	4.72	inside	28
+text	play	canvas	1210,387,1235,399	22.5	4.75	inside	Nv3
+text	play	canvas	1076,452,1140,467	28.5	10.36	inside	Girassol
+text	play	canvas	1096,483,1112,495	22.5	6.10	inside	36
+text	play	canvas	1144,483,1160,495	22.5	4.72	inside	22
+text	play	canvas	1210,473,1234,485	22.5	4.75	inside	Nv5
+text	play	canvas	1076,538,1116,553	28.5	10.36	inside	Zínia
+text	play	canvas	1096,569,1111,581	22.5	6.10	inside	50
+text	play	canvas	1144,569,1160,581	22.5	4.72	inside	40
+text	play	canvas	1210,559,1235,571	22.5	4.75	inside	Nv7
+text	play	canvas	265,687,324,700	22.5	9.59	inside	ABELHAS
+text	play	canvas	401,687,449,700	22.5	7.26	inside	FLORES
+text	play	canvas	530,688,580,700	22.5	9.59	inside	JARDIM
+text	play	canvas	648,687,723,700	22.5	9.59	inside	MELHORIAS
+screen	play	drawn
+shot	play	prototypes/bee-a-gardener/evidence/play.png
+responds	changed	64
