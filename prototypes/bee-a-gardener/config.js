@@ -25,6 +25,7 @@ window.CONFIG = {
   // ---- Flower beds ----
   plotCost: { value: 40, min: 1, max: 1000, step: 1 },           // honey for the first locked bed
   plotCostGrowth: { value: 1.6, min: 1.05, max: 3, step: 0.05 }, // each bed costs this many times the last
+  removeRefund: { value: 0.5, min: 0, max: 1, step: 0.05 },      // share of the plant price back when a flower is removed
 
   // ---- Hive: nectar storage and honey making ----
   storeBase: { value: 200, min: 20, max: 5000, step: 10 },       // nectar the hive holds at level 1

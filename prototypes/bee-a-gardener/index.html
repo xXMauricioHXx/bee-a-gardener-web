@@ -300,7 +300,7 @@ function reset() {
     honey: tune.startHoney, nectar: 0, pollen: 0, jelly: 0, gardenHoney: 0, swarms: 0,
     xp: 0, level: 1, beesBought: 0, bees: [], convertT: 0,
     plots: PLOT_CELLS.map(([i, j], k) => ({ i, j, open: k < tune.startOpenPlots, flower: null, recharge: 0, reserved: false, tapCd: 0, pop: 0 })),
-    up: { speed: 1, eff: 1, store: 1 }, flowerLv: Object.fromEntries(FLOWERS.map(f => [f.id, 1])), flowerSel: 'daisy', buyMode: 1, tab: null, lastTab: 'bees', panelK: 0, sel: -1,
+    up: { speed: 1, eff: 1, store: 1 }, flowerLv: Object.fromEntries(FLOWERS.map(f => [f.id, 1])), flowerSel: 'daisy', flowerPlot: -1, buyMode: 1, tab: null, lastTab: 'bees', panelK: 0, sel: -1,
     floats: [], toasts: [], modal: null, goalDone: false, hiveCd: 0, hivePop: 0,
     disp: { honey: tune.startHoney, nectar: 0, pollen: 0, xp: 0 },
     win: { honey: 0, pollen: 0, t: 0 }, rateHoney: 0, ratePollen: 0, rateNectar: 0, saveT: 0,
@@ -334,6 +334,16 @@ function plant(fid, idx = state.sel) {
   const fp = flowerPoint(p); float(fp.x, fp.y - 40, FL(fid).name, '#2f7a12');
   sfx.plant(); events.push({ type: 'plant', flower: fid, plot: idx });
   checkGoal(); return true;
+}
+function removeFlower(k) { // empties a bed; part of the plant price comes back
+  const p = state.plots[k]; if (!p || !p.flower) return false;
+  const fid = p.flower, back = Math.floor(fv(fid, 'Cost') * tune.removeRefund), h = hiveBox();
+  state.bees.forEach(b => { if (b.p === k && (b.st === 'out' || b.st === 'collect')) { b.p = -1; b.cargoN = 0; b.cargoP = 0; fly(b, h.door, 'back'); } });
+  p.flower = null; p.recharge = 0; p.reserved = false; p.pop = 1;
+  state.honey += back; // a refund, not honey made: no xp
+  const pc = plotCenter(p); float(pc.x, pc.y - 30, back > 0 ? `+${fmt(back)}` : 'Canteiro livre', '#b86a00', back > 0 ? 'icon-honey' : null);
+  state.flowerPlot = -1; state.sel = k; state.tab = 'flowers'; // ready to plant something else
+  sfx.plant(); events.push({ type: 'remove', flower: fid, plot: k, refund: back }); return true;
 }
 function bestFlower() { // the dearest flower the player can plant now
   const can = FLOWERS.filter(f => flowerOpen(f.id) && state.honey >= fv(f.id, 'Cost'));
@@ -565,7 +575,7 @@ function worldTap(x, y) {
   const k = plotAt(x, y);
   if (k >= 0) {
     const p = state.plots[k];
-    if (p.flower) { tapFlower(p); state.sel = -1; state.flowerSel = p.flower; state.tab = 'flower'; return; } // the flower's own upgrade panel
+    if (p.flower) { tapFlower(p); state.sel = -1; state.flowerSel = p.flower; state.flowerPlot = k; state.tab = 'flower'; return; } // the flower's own upgrade panel
     if (p.open) { state.sel = k; state.tab = 'flowers'; sfx.tap(); return; }
     const next = state.plots.findIndex(q => !q.open);
     state.tab = 'garden';
@@ -802,7 +812,7 @@ function btn(x, y, w, h, opt) { // green when it can be bought, grey when not
   ctx.save(); rr(x, y + 4, w, h, h / 2.6); ctx.fillStyle = bot; ctx.fill();
   const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, top); g.addColorStop(1, on ? (opt.mid || '#4fae22') : '#c7bfb1');
   rr(x, y, w, h, h / 2.6); ctx.fillStyle = g; ctx.fill(); ctx.restore();
-  const fg = on ? '#fff' : '#574f44', sz = opt.size || 20;
+  const fg = on ? (opt.fg || '#fff') : '#574f44', sz = opt.size || 20;
   if (opt.parts) { // [icon, text] pairs centred as one row
     const gap = 8, isz = sz + 6;
     const widths = opt.parts.map(([ic, t]) => (ic ? isz + 4 : 0) + textW(t, sz));
@@ -965,8 +975,9 @@ function drawPanelBody(tab) {
     if (maxed) btn(1012, 480, 228, 54, { label: 'MÁX', on: false, fn: () => {}, size: 19 });
     else btn(1012, 480, 228, 54, { parts: [[null, `+${q.n}`], ['icon-honey', fmt(q.cost)]], on: s.honey >= q.cost, fn: () => buyFlowerUp(id), size: 21 });
     const planted = s.plots.filter(p => p.flower === id).length;
-    text(planted === 1 ? 'Vale para 1 canteiro' : `Vale para os ${planted} canteiros`, 1126, 566, 16, '#5a3a1a', 'center', 600);
-    text('de ' + f.name + ' do jardim.', 1126, 588, 16, '#5a3a1a', 'center', 600);
+    text(planted === 1 ? `Vale para o 1 canteiro de ${f.name}` : `Vale para os ${planted} canteiros de ${f.name}`, 1126, 552, 14, '#5a3a1a', 'center', 600);
+    const fp = s.plots[s.flowerPlot];
+    if (fp && fp.flower === id) btn(1012, 568, 228, 40, { label: 'Remover deste canteiro', fn: () => { s.modal = { kind: 'remove', plot: s.flowerPlot }; sfx.tap(); }, size: 16, color: '#efe5d2', mid: '#e2d6bf', dark: '#c4b59a', fg: '#5a3a1a' });
   } else if (tab === 'lab') {
     panelTitle('LABORATÓRIO');
     // what is running now
@@ -1052,14 +1063,25 @@ function drawModal() {
     text('A rainha leva o enxame para um jardim novo.', cx, 328, 16, '#5a3a1a', 'center', 600);
     text(`Você ganha ${g} Geleia Real: +${Math.round(g * tune.jellyBonus * 100)}% de produção para sempre.`, cx, 354, 16, '#8a5a00', 'center', 600);
     text('Canteiros, flores, abelhas, mel e melhorias recomeçam.', cx, 380, 16, '#5a3a1a', 'center', 600);
-    btn(x + 40, 426, 210, 56, { label: 'Agora não', fn: () => { state.modal = null; }, size: 21, color: '#efe5d2', mid: '#e2d6bf', dark: '#c4b59a' });
+    btn(x + 40, 426, 210, 56, { label: 'Agora não', fn: () => { state.modal = null; }, size: 21, color: '#efe5d2', mid: '#e2d6bf', dark: '#c4b59a', fg: '#5a3a1a' });
     btn(x + w - 250, 426, 210, 56, { parts: [['icon-sparkle', 'Enxamear']], fn: () => { state.modal = null; swarm(); }, size: 21, color: '#ffc43a', mid: '#f5a512', dark: '#c97a00' });
   } else if (m.kind === 'settings') {
     card(x, 190, w, 320, 26);
     text('Ajustes', cx, 236, 28, '#4a2f14');
     btn(cx - 140, 276, 280, 54, { label: muted ? 'Som: desligado' : 'Som: ligado', fn: () => setMuted(!muted), size: 21 });
-    btn(cx - 140, 346, 280, 54, { label: 'Recomeçar o jardim', fn: () => { state.modal = { kind: 'restart' }; }, size: 21, color: '#efe5d2', mid: '#e2d6bf', dark: '#c4b59a' });
+    btn(cx - 140, 346, 280, 54, { label: 'Recomeçar o jardim', fn: () => { state.modal = { kind: 'restart' }; }, size: 21, color: '#efe5d2', mid: '#e2d6bf', dark: '#c4b59a', fg: '#5a3a1a' });
     btn(cx - 140, 416, 280, 54, { label: 'Fechar', fn: () => { state.modal = null; }, size: 21 });
+  } else if (m.kind === 'remove') {
+    const p = state.plots[m.plot];
+    if (!p || !p.flower) { state.modal = null; return; }
+    const f = FL(p.flower), back = Math.floor(fv(p.flower, 'Cost') * tune.removeRefund);
+    card(x, 200, w, 300, 26);
+    icon('flower-' + p.flower, cx, 256, 76);
+    text(`Remover a ${f.name} deste canteiro?`, cx, 316, 24, '#4a2f14');
+    text(back > 0 ? `Volta ${pct(tune.removeRefund)}% do preço: +${fmt(back)} de mel.` : 'O canteiro fica livre para outra flor.', cx, 350, 16, '#5a3a1a', 'center', 600);
+    text(`O nível da ${f.name} continua para os outros canteiros.`, cx, 374, 16, '#5a3a1a', 'center', 600);
+    btn(x + 40, 414, 210, 56, { label: 'Cancelar', fn: () => { state.modal = null; }, size: 21 });
+    btn(x + w - 250, 414, 210, 56, { label: 'Remover', fn: () => { state.modal = null; removeFlower(m.plot); }, size: 21, color: '#ff9f6a', mid: '#f07a40', dark: '#c4521f' });
   } else if (m.kind === 'restart') {
     card(x, 210, w, 280, 26);
     text('Recomeçar do zero?', cx, 258, 28, '#4a2f14');
