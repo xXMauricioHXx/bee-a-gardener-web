@@ -85,6 +85,12 @@ window.CONFIG = {
   zinniaCost: { value: 700, min: 0, max: 5000, step: 1 },
   zinniaLevel: { value: 7, min: 1, max: 30, step: 1 },
 
+  // ---- Flower upgrades (per flower kind, for every bed of that kind) ----
+  flowerUpCostMult: { value: 3, min: 0.5, max: 20, step: 0.5 },     // first upgrade costs this many times the plant cost
+  flowerUpGrowth: { value: 1.5, min: 1.05, max: 3, step: 0.05 },    // each level costs this many times the last
+  flowerYieldPerLevel: { value: 0.25, min: 0.05, max: 2, step: 0.05 }, // share of base nectar and pollen added per level
+  flowerMaxLevel: { value: 100, min: 5, max: 500, step: 1 },
+
   // ---- Swarming (the reset) ----
   jellyDivisor: { value: 400, min: 10, max: 100000, step: 10 },  // royal jelly = floor(sqrt(honey made this garden / this))
   jellyBonus: { value: 0.10, min: 0.01, max: 1, step: 0.01 },    // production bonus per royal jelly, kept forever

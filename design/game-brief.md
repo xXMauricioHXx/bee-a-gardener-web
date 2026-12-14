@@ -18,11 +18,13 @@ A ideia é ser um cozzy game
 
 After play: Aquele modal sempre aberto incomodou, queria que so aparecesse quando clicar em algum menu, além disso, o png das cercas estão posicionados de forma errada, poderia remover eles por enquanto.
 
+After play: Outro ponto que estava presente no unity era que ao clicar nas flores era aberto um painel onde era possivel melhrorar as flores, aumentando a quantidade de recurso gerado por elas. Assim como clicar na colmeia abria um modal para oque hoje esta em melhorias
+
 **Pitch:** Um jardim aconchegante visto de cima, onde você planta flores e suas abelhas operárias voam sozinhas para buscar néctar e pólen, enquanto a colmeia transforma tudo em mel e cresce devagar. *(inferred (strong))*
 
 **Genre:** idle / incremental cozy de jardim
 
-**Controls:** toque ou clique: toque em canteiros, flores e colmeia; botões nas abas Bees, Flowers, Garden e Upgrades.
+**Controls:** toque ou clique: canteiro vazio abre as flores para plantar; flor abre a melhoria dela; colmeia abre as melhorias da colmeia; abas Abelhas, Flores, Jardim e Melhorias abrem e fecham o painel.
 
 **Question:** dá vontade de voltar ao jardim para comprar o próximo upgrade e ver mais abelhas voando? *(guessed)*
 
@@ -57,6 +59,8 @@ Não há como perder. Por volta do minuto 3, o armazém de néctar enche e a con
 - [x] Operárias com ciclo completo: sair da colmeia, voar pela rota tracejada até uma flor livre, coletar, voltar e descarregar
 - [x] Colmeia: armazém de néctar com limite e conversão em mel; upgrades de velocidade e de eficiência com +1, +10 e MAX
 - [x] Criar Abelha por mel + pólen, com custo crescente
+- [x] Painel da flor: tocar numa flor abre a melhoria daquele tipo de flor (+néctar e +pólen por visita em todos os canteiros dela), com +1/+10/MAX
+- [x] Tocar na colmeia abre as melhorias da colmeia
 - [x] Toque em flor ou colmeia dá um pouco a mais, com número pulando
 - [x] HUD: nível/XP, néctar, mel, pólen e produção por segundo; números curtos (12.4K) que sobem suave
 - [ ] Ganhos offline: ao voltar, "Enquanto você estava fora: +X néctar, +Y mel"
@@ -68,6 +72,7 @@ Não há como perder. Por volta do minuto 3, o armazém de néctar enche e a con
 - colmeia convertendo néctar em mel · in the slice
 - criar abelha com mel e pólen · in the slice
 - upgrades +1/+10/MAX · in the slice
+- melhorar as flores ao clicar nelas · in the slice
 - toque · in the slice
 - progresso offline · in the slice
 - reset (prestígio) · in the slice

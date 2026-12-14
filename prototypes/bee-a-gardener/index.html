@@ -219,17 +219,24 @@ const UPG = {
   store: { name: 'Armazém', icon: 'icon-nectar', base: 'storeUpCost', growth: 'storeUpGrowth' },
 };
 const upCost = (k, lvl) => Math.ceil(tune[UPG[k].base] * Math.pow(tune[UPG[k].growth], lvl - 1));
-function upQuote(k) { // how many levels the buy mode buys, and their total price
+function quote(lvl0, maxLvl, costAt) { // how many levels the buy mode buys, and their total price
   const want = state.buyMode === 'max' ? Infinity : state.buyMode;
-  let lvl = state.up[k], n = 0, cost = 0;
-  while (n < want && lvl < tune.upgradeMaxLevel) {
-    const c = upCost(k, lvl);
+  let lvl = lvl0, n = 0, cost = 0;
+  while (n < want && lvl < maxLvl) {
+    const c = costAt(lvl);
     if (state.buyMode === 'max' && cost + c > state.honey) break;
     cost += c; lvl++; n++;
   }
-  if (state.buyMode === 'max' && n === 0 && state.up[k] < tune.upgradeMaxLevel) return { n: 1, cost: upCost(k, state.up[k]) };
+  if (state.buyMode === 'max' && n === 0 && lvl0 < maxLvl) return { n: 1, cost: costAt(lvl0) };
   return { n, cost };
 }
+const upQuote = k => quote(state.up[k], tune.upgradeMaxLevel, l => upCost(k, l));
+// Flower upgrades (the Unity flower management panel): each flower kind has a level; every
+// level adds a share of its base nectar and pollen per visit, for every bed of that kind.
+const flowerMult = id => 1 + tune.flowerYieldPerLevel * (state.flowerLv[id] - 1);
+const yieldOf = (id, k) => fv(id, k) * flowerMult(id) * mult(); // k: 'Nectar' or 'Pollen'
+const flowerUpCost = (id, lvl) => Math.ceil(Math.max(1, fv(id, 'Cost')) * tune.flowerUpCostMult * Math.pow(tune.flowerUpGrowth, lvl - 1));
+const flowerQuote = id => quote(state.flowerLv[id], tune.flowerMaxLevel, l => flowerUpCost(id, l));
 
 function newBee() {
   const h = hiveBox(), a = rng() * Math.PI * 2;
@@ -243,7 +250,7 @@ function reset() {
     honey: tune.startHoney, nectar: 0, pollen: 0, jelly: 0, gardenHoney: 0, swarms: 0,
     xp: 0, level: 1, beesBought: 0, bees: [], convertT: 0,
     plots: PLOT_CELLS.map(([i, j], k) => ({ i, j, open: k < tune.startOpenPlots, flower: null, recharge: 0, reserved: false, tapCd: 0, pop: 0 })),
-    up: { speed: 1, eff: 1, store: 1 }, buyMode: 1, tab: null, lastTab: 'bees', panelK: 0, sel: -1,
+    up: { speed: 1, eff: 1, store: 1 }, flowerLv: Object.fromEntries(FLOWERS.map(f => [f.id, 1])), flowerSel: 'daisy', buyMode: 1, tab: null, lastTab: 'bees', panelK: 0, sel: -1,
     floats: [], toasts: [], modal: null, goalDone: false, hiveCd: 0, hivePop: 0,
     disp: { honey: tune.startHoney, nectar: 0, pollen: 0, xp: 0 },
     win: { honey: 0, pollen: 0, t: 0 }, rateHoney: 0, ratePollen: 0, rateNectar: 0, saveT: 0,
@@ -305,6 +312,14 @@ function buyUp(k) {
   const h = hiveBox(); float(h.top.x, h.top.y - 20, `${UPG[k].name} +${q.n}`, '#2f7a12');
   sfx.buy(); events.push({ type: 'upgrade', kind: k, level: state.up[k] }); return true;
 }
+function buyFlowerUp(id) {
+  const q = flowerQuote(id);
+  if (q.n === 0) { toast('Nível máximo'); return false; }
+  if (state.honey < q.cost) { toast('Falta mel'); sfx.no(); return false; }
+  state.honey -= q.cost; state.flowerLv[id] += q.n;
+  state.plots.forEach(p => { if (p.flower === id) { p.pop = 1; const fp = flowerPoint(p); float(fp.x, fp.y - 40, `Nv ${state.flowerLv[id]}`, '#2f7a12'); } });
+  sfx.buy(); events.push({ type: 'flowerUp', flower: id, level: state.flowerLv[id] }); return true;
+}
 function tapHive() {
   if (state.hiveCd > 0) return false;
   state.hiveCd = tune.tapCooldown; state.hivePop = 1;
@@ -315,7 +330,7 @@ function tapHive() {
 function tapFlower(p) {
   if (!p.flower || p.recharge > 0 || p.tapCd > 0) return false;
   p.tapCd = tune.tapCooldown; p.pop = 0.6;
-  const n = tune.tapNectar * mult(), pl = tune.tapPollen * mult();
+  const n = tune.tapNectar * mult() * flowerMult(p.flower), pl = tune.tapPollen * mult() * flowerMult(p.flower);
   state.nectar = Math.min(cap(), state.nectar + n); state.pollen += pl; state.win.pollen += pl;
   const fp = flowerPoint(p); float(fp.x, fp.y - 30, `+${fmtRate(n)}`, '#a23cc8', 'icon-nectar');
   sfx.tap(); return true;
@@ -365,7 +380,7 @@ function updateBee(b, dt) {
     b.x = fp.x + Math.sin(b.t * 6) * 6; b.y = fp.y - 6 + Math.cos(b.t * 5) * 3;
     if (b.t >= tune.collectTime) {
       if (p.flower) {
-        b.cargoN = fv(p.flower, 'Nectar') * mult(); b.cargoP = fv(p.flower, 'Pollen') * mult();
+        b.cargoN = yieldOf(p.flower, 'Nectar'); b.cargoP = yieldOf(p.flower, 'Pollen');
         p.recharge = fv(p.flower, 'Recharge');
       }
       p.reserved = false; b.p = -1; fly(b, h.door, 'back');
@@ -389,7 +404,7 @@ function save() {
     const s = state;
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       at: Date.now(), honey: s.honey, nectar: s.nectar, pollen: s.pollen, jelly: s.jelly, gardenHoney: s.gardenHoney,
-      swarms: s.swarms, xp: s.xp, level: s.level, beesBought: s.beesBought, bees: s.bees.length, up: s.up,
+      swarms: s.swarms, xp: s.xp, level: s.level, beesBought: s.beesBought, bees: s.bees.length, up: s.up, flowerLv: s.flowerLv,
       plots: s.plots.map(p => [p.open ? 1 : 0, p.flower]), goalDone: s.goalDone,
       rateHoney: s.rateHoney, ratePollen: s.ratePollen, muted,
     }));
@@ -403,6 +418,7 @@ function load() {
   ['honey', 'nectar', 'pollen', 'jelly', 'gardenHoney', 'swarms', 'xp', 'level', 'beesBought', 'goalDone', 'rateHoney', 'ratePollen']
     .forEach(k => { if (d[k] != null && (typeof d[k] !== 'number' || isFinite(d[k]))) s[k] = d[k]; });
   if (d.up) Object.assign(s.up, d.up);
+  if (d.flowerLv) FLOWERS.forEach(f => { const v = d.flowerLv[f.id]; if (Number.isFinite(v) && v >= 1) s.flowerLv[f.id] = Math.floor(v); });
   if (Array.isArray(d.plots)) d.plots.forEach((v, k) => { if (s.plots[k]) { s.plots[k].open = !!v[0]; s.plots[k].flower = FL(v[1]) ? v[1] : null; } });
   s.bees = []; for (let k = 0; k < Math.max(1, d.bees | 0); k++) s.bees.push(newBee());
   setMuted(!!d.muted);
@@ -463,14 +479,14 @@ function worldTap(x, y) {
   const k = plotAt(x, y);
   if (k >= 0) {
     const p = state.plots[k];
-    if (p.flower) { if (!tapFlower(p)) { state.sel = -1; } return; }
+    if (p.flower) { tapFlower(p); state.sel = -1; state.flowerSel = p.flower; state.tab = 'flower'; return; } // the flower's own upgrade panel
     if (p.open) { state.sel = k; state.tab = 'flowers'; sfx.tap(); return; }
     const next = state.plots.findIndex(q => !q.open);
     state.tab = 'garden';
     if (k !== next) toast('Os canteiros abrem em ordem: comece pelo que tem preço');
     return;
   }
-  if (x > h.x + h.w * 0.12 && x < h.x + h.w * 0.88 && y > h.y + h.h * 0.08 && y < h.y + h.h * 0.85) { tapHive(); return; }
+  if (x > h.x + h.w * 0.12 && x < h.x + h.w * 0.88 && y > h.y + h.h * 0.08 && y < h.y + h.h * 0.85) { tapHive(); state.tab = 'upgrades'; return; } // the hive opens its upgrades
   state.sel = -1; state.tab = null; // a tap on the grass closes the panel
 }
 
@@ -672,6 +688,14 @@ function drawTabs() {
     ui.push({ x, y, w, h, fn: () => { s.tab = s.tab === id ? null : id; sfx.tap(); }, label });
   });
 }
+function buyModes(y) { // the +1 / +10 / MAX switch, shared by every upgrade
+  const s = state;
+  [[1, '+1'], [10, '+10'], ['max', 'MAX']].forEach(([m, l], k) => {
+    const x = 1012 + k * 78, on = s.buyMode === m;
+    rr(x, y, 72, 34, 17); ctx.fillStyle = on ? '#ffcb3d' : '#efe5d2'; ctx.fill(); text(l, x + 36, y + 18, 17, on ? '#5a3300' : '#7a5a35');
+    ui.push({ x, y, w: 72, h: 34, fn: () => { s.buyMode = m; sfx.tap(); }, label: l });
+  });
+}
 function panelTitle(t, y = 132) { text(t, 1126, y, 24, '#5a3a1a'); }
 function drawPanel() { // the side panel: shown only while a tab is open, sliding in from the right
   const k = state.panelK; if (k < 0.01) return;
@@ -712,8 +736,8 @@ function drawPanelBody(tab) {
       rr(1004, y, 244, 78, 14); ctx.fillStyle = unlocked ? '#fffdf6' : '#f1ebe0'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#efd9ad'; ctx.stroke();
       ctx.save(); if (!unlocked) ctx.globalAlpha = 0.45; icon('flower-' + f.id, 1040, y + 39, 62); ctx.restore();
       text(f.name, 1076, y + 22, 19, '#4a2f14', 'left');
-      icon('icon-nectar', 1084, y + 50, 18); text(fmt(fv(f.id, 'Nectar')), 1096, y + 51, 15, '#7a3a9a', 'left');
-      icon('icon-pollen', 1132, y + 50, 18); text(fmt(fv(f.id, 'Pollen')), 1144, y + 51, 15, '#8a6000', 'left');
+      icon('icon-nectar', 1084, y + 50, 18); text(fmt(yieldOf(f.id, 'Nectar')), 1096, y + 51, 15, '#7a3a9a', 'left');
+      icon('icon-pollen', 1132, y + 50, 18); text(fmt(yieldOf(f.id, 'Pollen')), 1144, y + 51, 15, '#8a6000', 'left');
       if (unlocked) btn(1176, y + 20, 64, 40, { parts: [['icon-honey', fmt(cost)]], on: s.honey >= cost && empty, fn: () => plant(f.id), size: 16 });
       else { rr(1176, y + 20, 64, 40, 16); ctx.fillStyle = '#e2d9ca'; ctx.fill(); icon('icon-lock', 1194, y + 40, 22); text(`Nv${fv(f.id, 'Level')}`, 1222, y + 41, 15, '#6a5a45'); }
     });
@@ -733,13 +757,32 @@ function drawPanelBody(tab) {
     const jg = jellyGain();
     text(s.goalDone ? `+${jg} Geleia Real · +${Math.round(jg * tune.jellyBonus * 100)}% para sempre` : 'Complete o jardim primeiro', 1126, 516, 14, '#8a5a00', 'center', 600);
     btn(1012, 538, 228, 54, { parts: [['icon-sparkle', 'Enxamear']], on: s.goalDone && jg >= 1, fn: () => { s.modal = { kind: 'swarm' }; }, size: 21, color: '#ffc43a', mid: '#f5a512', dark: '#c97a00' });
+  } else if (tab === 'flower') {
+    const id = s.flowerSel, f = FL(id), lv = s.flowerLv[id], q = flowerQuote(id), maxed = lv >= tune.flowerMaxLevel;
+    panelTitle(f.name.toUpperCase());
+    text(`Nível ${lv}`, 1126, 160, 16, '#8a6a45', 'center', 600);
+    const g = ctx.createRadialGradient(1126, 236, 10, 1126, 236, 80); g.addColorStop(0, 'rgba(255,214,90,0.6)'); g.addColorStop(1, 'rgba(255,214,90,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(1126, 236, 80, 0, Math.PI * 2); ctx.fill();
+    const im = IMG['flower-' + id], fh = 112, fw = ok(im) ? fh * im.naturalWidth / im.naturalHeight : fh;
+    img('flower-' + id, 1126 - fw / 2, 180, fw, fh);
+    const nextMult = 1 + tune.flowerYieldPerLevel * (lv - 1 + Math.max(1, q.n)), now = flowerMult(id);
+    const row = (y, ic, label, a, b, col) => {
+      rr(1004, y - 17, 244, 34, 12); ctx.fillStyle = '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#efd9ad'; ctx.stroke();
+      icon(ic, 1024, y, 22); text(label, 1042, y, 15, '#5a3a1a', 'left', 600);
+      text(b == null ? a : `${a} → ${b}`, 1238, y + 1, 16, col, 'right');
+    };
+    row(318, 'icon-nectar', 'Néctar/visita', fmt(yieldOf(id, 'Nectar')), maxed ? null : fmt(yieldOf(id, 'Nectar') * nextMult / now), '#7a3a9a');
+    row(358, 'icon-pollen', 'Pólen/visita', fmt(yieldOf(id, 'Pollen')), maxed ? null : fmt(yieldOf(id, 'Pollen') * nextMult / now), '#8a6000');
+    row(398, 'icon-clock', 'Recarga', `${fv(id, 'Recharge')}s`, null, '#5a3a1a');
+    buyModes(432);
+    if (maxed) btn(1012, 480, 228, 54, { label: 'MÁX', on: false, fn: () => {}, size: 19 });
+    else btn(1012, 480, 228, 54, { parts: [[null, `+${q.n}`], ['icon-honey', fmt(q.cost)]], on: s.honey >= q.cost, fn: () => buyFlowerUp(id), size: 21 });
+    const planted = s.plots.filter(p => p.flower === id).length;
+    text(planted === 1 ? 'Vale para 1 canteiro' : `Vale para os ${planted} canteiros`, 1126, 566, 16, '#5a3a1a', 'center', 600);
+    text('de ' + f.name + ' do jardim.', 1126, 588, 16, '#5a3a1a', 'center', 600);
   } else {
     panelTitle('COLMEIA');
-    [[1, '+1'], [10, '+10'], ['max', 'MAX']].forEach(([m, l], k) => {
-      const x = 1012 + k * 78, on = s.buyMode === m;
-      rr(x, 154, 72, 34, 17); ctx.fillStyle = on ? '#ffcb3d' : '#efe5d2'; ctx.fill(); text(l, x + 36, 172, 17, on ? '#5a3300' : '#7a5a35');
-      ui.push({ x, y: 154, w: 72, h: 34, fn: () => { s.buyMode = m; sfx.tap(); }, label: l });
-    });
+    buyModes(154);
     const desc = {
       speed: [`um lote a cada ${interval().toFixed(2)}s`, () => { s.up.speed++; const v = interval(); s.up.speed--; return `próximo: ${v.toFixed(2)}s`; }],
       eff: [`${ratio().toFixed(2)} néctar = 1 mel`, () => { s.up.eff++; const v = ratio(); s.up.eff--; return `próximo: ${v.toFixed(2)} néctar`; }],
