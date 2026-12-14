@@ -84,12 +84,63 @@ window.CONFIG = {
   zinniaRecharge: { value: 7, min: 0.5, max: 60, step: 0.5 },
   zinniaCost: { value: 700, min: 0, max: 5000, step: 1 },
   zinniaLevel: { value: 7, min: 1, max: 30, step: 1 },
+  // Flowers found in the Research Lab (Level 1: the research is their only gate)
+  chamomileNectar: { value: 18, min: 1, max: 500, step: 1 },     // small white daisies: lots of pollen, quick refill
+  chamomilePollen: { value: 45, min: 0, max: 500, step: 1 },
+  chamomileRecharge: { value: 4, min: 0.5, max: 60, step: 0.5 },
+  chamomileCost: { value: 400, min: 0, max: 5000, step: 1 },
+  chamomileLevel: { value: 1, min: 1, max: 30, step: 1 },
+  tulipNectar: { value: 80, min: 1, max: 500, step: 1 },         // the rare one: lots of nectar
+  tulipPollen: { value: 55, min: 0, max: 500, step: 1 },
+  tulipRecharge: { value: 9, min: 0.5, max: 60, step: 0.5 },
+  tulipCost: { value: 2000, min: 0, max: 20000, step: 10 },
+  tulipLevel: { value: 1, min: 1, max: 30, step: 1 },
 
   // ---- Flower upgrades (per flower kind, for every bed of that kind) ----
   flowerUpCostMult: { value: 3, min: 0.5, max: 20, step: 0.5 },     // first upgrade costs this many times the plant cost
   flowerUpGrowth: { value: 1.5, min: 1.05, max: 3, step: 0.05 },    // each level costs this many times the last
   flowerYieldPerLevel: { value: 0.25, min: 0.05, max: 2, step: 0.05 }, // share of base nectar and pollen added per level
   flowerMaxLevel: { value: 100, min: 5, max: 500, step: 1 },
+
+  // ---- Research Lab: one research at a time, paid in honey + pollen, takes real time ----
+  // Research is kept through a swarm. Each track: first price (honey, pollen), first time (s),
+  // then price and time grow per level; flower research has one level.
+  labTapSeconds: { value: 1, min: 0, max: 30, step: 0.5 },        // tapping the lab takes this off the running research
+  labMaxLevel: { value: 10, min: 1, max: 50, step: 1 },           // levels in each fertilizer and bee track
+  labCostGrowth: { value: 1.8, min: 1.05, max: 4, step: 0.05 },   // each level's price is this many times the last
+  labTimeGrowth: { value: 1.5, min: 1, max: 4, step: 0.05 },      // each level's time is this many times the last
+  resChamomileHoney: { value: 60, min: 0, max: 100000, step: 10 },
+  resChamomilePollen: { value: 40, min: 0, max: 100000, step: 10 },
+  resChamomileTime: { value: 60, min: 1, max: 86400, step: 5 },
+  resTulipHoney: { value: 800, min: 0, max: 100000, step: 10 },
+  resTulipPollen: { value: 300, min: 0, max: 100000, step: 10 },
+  resTulipTime: { value: 300, min: 1, max: 86400, step: 5 },
+  // Fertilizers
+  resNectarHoney: { value: 150, min: 0, max: 100000, step: 10 },
+  resNectarPollen: { value: 60, min: 0, max: 100000, step: 10 },
+  resNectarTime: { value: 45, min: 1, max: 86400, step: 5 },
+  fertNectar: { value: 0.10, min: 0, max: 1, step: 0.01 },        // +nectar per visit, every flower, per level
+  resRechargeHoney: { value: 200, min: 0, max: 100000, step: 10 },
+  resRechargePollen: { value: 80, min: 0, max: 100000, step: 10 },
+  resRechargeTime: { value: 60, min: 1, max: 86400, step: 5 },
+  fertRecharge: { value: 0.06, min: 0, max: 0.2, step: 0.01 },    // recharge time multiplier is (1 - this) per level
+  resPollenHoney: { value: 120, min: 0, max: 100000, step: 10 },
+  resPollenPollen: { value: 40, min: 0, max: 100000, step: 10 },
+  resPollenTime: { value: 45, min: 1, max: 86400, step: 5 },
+  fertPollen: { value: 0.12, min: 0, max: 1, step: 0.01 },        // +pollen per visit, every flower, per level
+  // Bee techniques
+  resWingsHoney: { value: 180, min: 0, max: 100000, step: 10 },
+  resWingsPollen: { value: 70, min: 0, max: 100000, step: 10 },
+  resWingsTime: { value: 50, min: 1, max: 86400, step: 5 },
+  techWings: { value: 0.08, min: 0, max: 1, step: 0.01 },         // +flight speed per level
+  resBasketHoney: { value: 250, min: 0, max: 100000, step: 10 },
+  resBasketPollen: { value: 100, min: 0, max: 100000, step: 10 },
+  resBasketTime: { value: 70, min: 1, max: 86400, step: 5 },
+  techBasket: { value: 0.10, min: 0, max: 1, step: 0.01 },        // +cargo (nectar and pollen) per level
+  resGatherHoney: { value: 160, min: 0, max: 100000, step: 10 },
+  resGatherPollen: { value: 60, min: 0, max: 100000, step: 10 },
+  resGatherTime: { value: 50, min: 1, max: 86400, step: 5 },
+  techGather: { value: 0.07, min: 0, max: 0.2, step: 0.01 },      // time on a flower multiplier is (1 - this) per level
 
   // ---- Swarming (the reset) ----
   jellyDivisor: { value: 400, min: 10, max: 100000, step: 10 },  // royal jelly = floor(sqrt(honey made this garden / this))

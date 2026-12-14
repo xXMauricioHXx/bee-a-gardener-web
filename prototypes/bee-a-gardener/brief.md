@@ -20,11 +20,13 @@ After play: Aquele modal sempre aberto incomodou, queria que so aparecesse quand
 
 After play: Outro ponto que estava presente no unity era que ao clicar nas flores era aberto um painel onde era possivel melhrorar as flores, aumentando a quantidade de recurso gerado por elas. Assim como clicar na colmeia abria um modal para oque hoje esta em melhorias
 
+After play: Pensei em adicionar uma parte de "Laboratorio de pesquisa", onde novas flores podem ser pesquisadas, adubos ou algo que faça as plantas melhorarem
+
 **Pitch:** Um jardim aconchegante visto de cima, onde você planta flores e suas abelhas operárias voam sozinhas para buscar néctar e pólen, enquanto a colmeia transforma tudo em mel e cresce devagar. *(inferred (strong))*
 
 **Genre:** idle / incremental cozy de jardim
 
-**Controls:** toque ou clique: canteiro vazio abre as flores para plantar; flor abre a melhoria dela; colmeia abre as melhorias da colmeia; abas Abelhas, Flores, Jardim e Melhorias abrem e fecham o painel.
+**Controls:** toque ou clique: canteiro vazio abre as flores para plantar; flor abre a melhoria dela; colmeia abre as melhorias da colmeia; a estufa abre o Laboratório (e um toque nela adianta a pesquisa); abas Abelhas, Flores, Jardim e Melhorias abrem e fecham o painel.
 
 **Question:** dá vontade de voltar ao jardim para comprar o próximo upgrade e ver mais abelhas voando? *(guessed)*
 
@@ -33,7 +35,7 @@ After play: Outro ponto que estava presente no unity era que ao clicar nas flore
 **Intent:** soft or no failure *(you said)*
 
 ## Look and references
-- Look: o da imagem de referência, construído com os sprites do Unity: uma ilha isométrica de grama com borda de terra, uma colmeia amarela de palha em cima de um deck de madeira, canteiros de terra em grade, canteiros trancados de madeira clara com cadeado, árvores e arbustos nas bordas, e abelhas fofas e redondas deixando rotas tracejadas brancas. Paleta: fundo azul-gelo bem claro, verde-grama, amarelo-mel nos destaques, painéis creme com botões verdes para comprar. Detalhe-assinatura: a rota tracejada de cada abelha entre a colmeia e a flor. Fonte Fredoka. Toda figura é desenhada, sem emoji e sem círculos simples.
+- Look: o da imagem de referência, construído com os sprites do Unity: uma ilha isométrica de grama com borda de terra, uma colmeia amarela de palha em cima de um deck de madeira, canteiros de terra em grade, canteiros trancados de madeira clara com cadeado, uma estufinha de vidro (o Laboratório) no canto da frente, árvores e arbustos nas bordas, e abelhas fofas e redondas deixando rotas tracejadas brancas. Paleta: fundo azul-gelo bem claro, verde-grama, amarelo-mel nos destaques, painéis creme com botões verdes para comprar. Detalhe-assinatura: a rota tracejada de cada abelha entre a colmeia e a flor. Fonte Fredoka. Toda figura é desenhada, sem emoji e sem círculos simples.
 - References: a imagem colada (layout, HUD, card e abas); os sprites e a fonte do projeto Unity (`Assets/Art/Sprites`, `Assets/BeeAGardener/UI`).
 - View: 2.5D isométrico · Camera: fixa, a ilha inteira na tela, sem pan nem zoom *(inferred (strong))*
 
@@ -61,6 +63,10 @@ Não há como perder. Por volta do minuto 3, o armazém de néctar enche e a con
 - [x] Criar Abelha por mel + pólen, com custo crescente
 - [x] Painel da flor: tocar numa flor abre a melhoria daquele tipo de flor (+néctar e +pólen por visita em todos os canteiros dela), com +1/+10/MAX
 - [x] Tocar na colmeia abre as melhorias da colmeia
+- [x] Laboratório de pesquisa numa estufinha do jardim: uma pesquisa por vez, paga com mel + pólen, que leva tempo (e continua com o jogo fechado) e fica mesmo depois da Enxameação
+- [x] Pesquisa de flores novas: Camomila (muito pólen, recarga rápida) e Tulipa (muito néctar), com a arte do Unity
+- [x] Adubos (10 níveis): +néctar, recarga mais rápida e +pólen em todas as flores
+- [x] Técnicas das abelhas (10 níveis): asas mais rápidas, cestinha maior e coleta mais ágil
 - [x] Toque em flor ou colmeia dá um pouco a mais, com número pulando
 - [x] HUD: nível/XP, néctar, mel, pólen e produção por segundo; números curtos (12.4K) que sobem suave
 - [ ] Ganhos offline: ao voltar, "Enquanto você estava fora: +X néctar, +Y mel"
@@ -73,6 +79,7 @@ Não há como perder. Por volta do minuto 3, o armazém de néctar enche e a con
 - criar abelha com mel e pólen · in the slice
 - upgrades +1/+10/MAX · in the slice
 - melhorar as flores ao clicar nelas · in the slice
+- laboratório de pesquisa: flores novas, adubos e técnicas das abelhas · in the slice
 - toque · in the slice
 - progresso offline · in the slice
 - reset (prestígio) · in the slice
@@ -93,7 +100,6 @@ Não há como perder. Por volta do minuto 3, o armazém de néctar enche e a con
 
 ## Out of scope
 - Câmaras da colmeia, castas, cera, própolis, moral e integridade do doc.md: grow it
-- Pesquisas e upgrades que mudam as regras: grow it
 - Resets em cima de resets: add it as a feature
 - Conquistas: change it after play
 - Eventos temporários e o baú com timer: change it after play

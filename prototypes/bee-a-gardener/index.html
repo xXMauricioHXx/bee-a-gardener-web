@@ -35,7 +35,7 @@ const FONT = "'Fredoka', 'Trebuchet MS', sans-serif";
 const TITLE = 'Bee a Gardener';
 const CONTROLS = [
   'Toque ou clique nos canteiros, nas flores e na colmeia',
-  'Abas: 1 Abelhas · 2 Flores · 3 Jardim · 4 Melhorias',
+  'Abas: 1 Abelhas · 2 Flores · 3 Jardim · 4 Melhorias · 5 Laboratório',
   'Atalhos: F planta · B cria abelha · G abre canteiro · Espaço toca a colmeia',
   'P: pausa · M: som',
 ];
@@ -91,7 +91,7 @@ function card(x, y, w, h, r = 18, fill = '#fff7e6', edge = '#efd9ad') {
 // ---- Art: the Unity project's sprites (assets/, origin: you) ------------------------------
 const IMG = {};
 ['hive', 'plot', 'plot-locked', 'bee-strip', 'grass-tex', 'flower-daisy', 'flower-bluebell',
-  'flower-lavender', 'flower-sunflower', 'flower-zinnia', 'icon-bee', 'icon-flower', 'icon-garden',
+  'flower-lavender', 'flower-sunflower', 'flower-zinnia', 'flower-chamomile', 'flower-tulip', 'icon-bee', 'icon-flower', 'icon-garden',
   'icon-upgrade', 'icon-nectar', 'icon-honey', 'icon-pollen', 'icon-plus', 'icon-lock', 'icon-clock',
   'icon-sparkle', 'icon-gear', 'fence-long', 'fence-corner', 'fence-short', 'bush-a', 'bush-b',
   'bush-c', 'bush-d', 'tree-a', 'tree-b', 'wild-white', 'wild-pink'].forEach(n => {
@@ -123,24 +123,29 @@ const HIVE = { i: 1.15, j: 1.15, w: 196 };
 const PLOT_W = 118;
 // Beds in the order they open: nearest the hive first.
 const PLOT_CELLS = [[2, 1], [3, 1], [2, 2], [3, 2], [4, 1], [4, 2], [2, 3], [3, 3], [5, 1], [5, 2], [4, 3], [5, 3]];
-const FLOWERS = [
+const FLOWERS = [ // res: found in the Research Lab before it can be planted
   { id: 'daisy', name: 'Margarida' }, { id: 'bluebell', name: 'Campânula' },
-  { id: 'lavender', name: 'Lavanda' }, { id: 'sunflower', name: 'Girassol' }, { id: 'zinnia', name: 'Zínia' },
+  { id: 'lavender', name: 'Lavanda' }, { id: 'sunflower', name: 'Girassol' },
+  { id: 'chamomile', name: 'Camomila', res: true }, { id: 'zinnia', name: 'Zínia' }, { id: 'tulip', name: 'Tulipa', res: true },
 ];
+const GOAL_KINDS = FLOWERS.filter(f => !f.res).length; // the goal asks for the 5 garden flowers
 const FL = id => FLOWERS.find(f => f.id === id);
 const fv = (id, k) => tune[id + k]; // flower value from config: fv('daisy','Nectar')
 const DECOR = [ // fixed scenery: [sprite, i, j, width, flip]
   ['tree-b', -0.05, 0.35, 118],
-  ['bush-c', 0.2, 2.85, 92], ['tree-a', 0.45, 4.05, 120], ['bush-a', 1.35, 4.25, 84],
+  ['tree-a', 0.45, 4.05, 120],
   ['bush-d', 5.85, 0.1, 96], ['bush-b', 0.95, 2.05, 70],
 ];
-const WILD = [[0.6, 2.0, 'w'], [1.2, 3.1, 'p'], [0.9, 3.6, 'w'], [2.3, 4.2, 'p'], [3.6, 4.3, 'w'], [4.7, 4.2, 'p'],
+const WILD = [[0.6, 2.0, 'w'], [2.3, 4.2, 'p'], [3.6, 4.3, 'w'], [4.7, 4.2, 'p'],
   [5.9, 1.3, 'w'], [6.0, 3.2, 'p'], [1.8, 0.2, 'p'], [3.2, 0.25, 'w'], [4.8, 0.3, 'p'], [0.3, 1.6, 'p'], [1.7, 2.5, 'w']];
 function hiveBox() { // the hive sprite's box and its door
   const im = IMG.hive, w = HIVE.w, h = ok(im) ? w * im.naturalHeight / im.naturalWidth : w * 1.08;
   const b = iso(HIVE.i, HIVE.j), x = b.x - w / 2, y = b.y + 30 - h;
   return { x, y, w, h, door: { x: x + w * 0.72, y: y + h * 0.66 }, top: { x: x + w * 0.5, y: y + h * 0.18 } };
 }
+const LAB = { i: 1.25, j: 3.25 }; // the Research Lab greenhouse, front-left of the island
+const LAB_AX = 0.42 * TW, LAB_AY = 0.42 * TH, LAB_TALL = 12 + 48 + 40; // half footprint and full height
+function labBox() { const b = iso(LAB.i, LAB.j); return { x: b.x - LAB_AX, y: b.y - LAB_TALL - 8, w: LAB_AX * 2, h: LAB_TALL + 8 + LAB_AY, bx: b.x, by: b.y, top: b.y - LAB_TALL }; }
 const plotCenter = p => iso(p.i + 0.5, p.j + 0.5);
 const flowerPoint = p => { const c = plotCenter(p); return { x: c.x, y: c.y - 30 }; };
 
@@ -197,6 +202,7 @@ function fmt(n) {
   return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.floor(n).toString()) + u[i];
 }
 const fmtRate = n => (n < 10 ? n.toFixed(1) : fmt(n));
+function fmtClock(s) { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = s % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}` : `${m}:${String(r).padStart(2, '0')}`; }
 function fmtTime(s) { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h}h ${m}min` : m ? `${m}min` : `${s}s`; }
 
 // ---- Rules ------------------------------------------------------------------------------
@@ -210,8 +216,8 @@ const beeCost = () => ({ honey: Math.ceil(tune.beeCostHoney * Math.pow(tune.beeC
 const plotsOpen = () => state.plots.filter(p => p.open).length;
 const plotCost = () => Math.ceil(tune.plotCost * Math.pow(tune.plotCostGrowth, plotsOpen() - tune.startOpenPlots));
 const xpNeed = () => Math.ceil(tune.levelBase * Math.pow(tune.levelGrowth, state.level - 1));
-const kinds = () => new Set(state.plots.filter(p => p.flower).map(p => p.flower)).size;
-const goalMet = () => plotsOpen() >= PLOT_CELLS.length && kinds() >= FLOWERS.length;
+const kinds = () => Math.min(GOAL_KINDS, new Set(state.plots.filter(p => p.flower).map(p => p.flower)).size);
+const goalMet = () => plotsOpen() >= PLOT_CELLS.length && kinds() >= GOAL_KINDS;
 const jellyGain = () => Math.floor(Math.sqrt(state.gardenHoney / tune.jellyDivisor));
 const UPG = {
   speed: { name: 'Velocidade', icon: 'icon-clock', base: 'speedUpCost', growth: 'speedUpGrowth' },
@@ -234,9 +240,36 @@ const upQuote = k => quote(state.up[k], tune.upgradeMaxLevel, l => upCost(k, l))
 // Flower upgrades (the Unity flower management panel): each flower kind has a level; every
 // level adds a share of its base nectar and pollen per visit, for every bed of that kind.
 const flowerMult = id => 1 + tune.flowerYieldPerLevel * (state.flowerLv[id] - 1);
-const yieldOf = (id, k) => fv(id, k) * flowerMult(id) * mult(); // k: 'Nectar' or 'Pollen'
+const yieldOf = (id, k) => fv(id, k) * flowerMult(id) * mult() * (k === 'Nectar' ? fertN() : fertP()); // k: 'Nectar' or 'Pollen'
 const flowerUpCost = (id, lvl) => Math.ceil(Math.max(1, fv(id, 'Cost')) * tune.flowerUpCostMult * Math.pow(tune.flowerUpGrowth, lvl - 1));
 const flowerQuote = id => quote(state.flowerLv[id], tune.flowerMaxLevel, l => flowerUpCost(id, l));
+
+// Research Lab: one research at a time, paid in honey + pollen, running on real time (also while
+// away). Each entry reads res<key>Honey / Pollen / Time from config; levels are kept through a swarm.
+const pct = v => Math.round(v * 100);
+const RES = [
+  { id: 'chamomile', cat: 'flowers', key: 'Chamomile', name: 'Camomila', flower: 'chamomile', desc: () => 'Flor nova · muito pólen' },
+  { id: 'tulip', cat: 'flowers', key: 'Tulip', name: 'Tulipa', flower: 'tulip', desc: () => 'Flor nova · muito néctar' },
+  { id: 'nectar', cat: 'fert', key: 'Nectar', name: 'Adubo de néctar', icon: 'icon-nectar', desc: l => `+${pct(l * tune.fertNectar)}% néctar` },
+  { id: 'recharge', cat: 'fert', key: 'Recharge', name: 'Adubo de recarga', icon: 'icon-clock', desc: l => `recarga −${pct(1 - Math.pow(1 - tune.fertRecharge, l))}%` },
+  { id: 'pollen', cat: 'fert', key: 'Pollen', name: 'Adubo de pólen', icon: 'icon-pollen', desc: l => `+${pct(l * tune.fertPollen)}% pólen` },
+  { id: 'wings', cat: 'bees', key: 'Wings', name: 'Asas ligeiras', icon: 'icon-bee', desc: l => `+${pct(l * tune.techWings)}% velocidade` },
+  { id: 'basket', cat: 'bees', key: 'Basket', name: 'Cestinha maior', icon: 'icon-plus', desc: l => `+${pct(l * tune.techBasket)}% carga` },
+  { id: 'gather', cat: 'bees', key: 'Gather', name: 'Coleta ágil', icon: 'icon-sparkle', desc: l => `coleta −${pct(1 - Math.pow(1 - tune.techGather, l))}%` },
+];
+const RES_BY = Object.fromEntries(RES.map(r => [r.id, r]));
+const LAB_CATS = [['flowers', 'Flores'], ['fert', 'Adubos'], ['bees', 'Abelhas']];
+const rl = id => state.res[id];
+const resMax = r => r.flower ? 1 : tune.labMaxLevel;
+const resCost = r => { const g = Math.pow(tune.labCostGrowth, rl(r.id)); return { honey: Math.ceil(tune[`res${r.key}Honey`] * g), pollen: Math.ceil(tune[`res${r.key}Pollen`] * g) }; };
+const resTime = r => tune[`res${r.key}Time`] * Math.pow(tune.labTimeGrowth, rl(r.id));
+const fertN = () => 1 + tune.fertNectar * rl('nectar');
+const fertP = () => 1 + tune.fertPollen * rl('pollen');
+const rechargeOf = id => fv(id, 'Recharge') * Math.pow(1 - tune.fertRecharge, rl('recharge'));
+const beeSpeedNow = () => tune.beeSpeed * (1 + tune.techWings * rl('wings'));
+const cargoMult = () => 1 + tune.techBasket * rl('basket');
+const collectTimeNow = () => tune.collectTime * Math.pow(1 - tune.techGather, rl('gather'));
+const flowerOpen = id => state.level >= fv(id, 'Level') && (!FL(id).res || rl(id) >= 1);
 
 function newBee() {
   const h = hiveBox(), a = rng() * Math.PI * 2;
@@ -254,6 +287,7 @@ function reset() {
     floats: [], toasts: [], modal: null, goalDone: false, hiveCd: 0, hivePop: 0,
     disp: { honey: tune.startHoney, nectar: 0, pollen: 0, xp: 0 },
     win: { honey: 0, pollen: 0, t: 0 }, rateHoney: 0, ratePollen: 0, rateNectar: 0, saveT: 0,
+    res: Object.fromEntries(RES.map(r => [r.id, 0])), lab: null, labCat: 'flowers', labCd: 0, labPop: 0,
   };
   for (let k = 0; k < tune.startBees; k++) state.bees.push(newBee());
 }
@@ -274,6 +308,7 @@ function addHoney(h) {
 function plant(fid, idx = state.sel) {
   if (idx < 0 || !state.plots[idx] || !state.plots[idx].open || state.plots[idx].flower) idx = state.plots.findIndex(p => p.open && !p.flower);
   if (idx < 0) { toast('Nenhum canteiro vazio: abra um novo no Jardim'); sfx.no(); return false; }
+  if (FL(fid).res && rl(fid) < 1) { toast(`Pesquise a ${FL(fid).name} no Laboratório`); sfx.no(); return false; }
   if (state.level < fv(fid, 'Level')) { toast(`${FL(fid).name} abre no nível ${fv(fid, 'Level')}`); sfx.no(); return false; }
   const c = fv(fid, 'Cost');
   if (state.honey < c) { toast('Falta mel'); sfx.no(); return false; }
@@ -284,7 +319,8 @@ function plant(fid, idx = state.sel) {
   checkGoal(); return true;
 }
 function bestFlower() { // the dearest flower the player can plant now
-  const can = FLOWERS.filter(f => state.level >= fv(f.id, 'Level') && state.honey >= fv(f.id, 'Cost'));
+  const can = FLOWERS.filter(f => flowerOpen(f.id) && state.honey >= fv(f.id, 'Cost'));
+  can.sort((a, b) => fv(a.id, 'Cost') - fv(b.id, 'Cost'));
   return can.length ? can[can.length - 1].id : null;
 }
 function buyBee() {
@@ -330,10 +366,34 @@ function tapHive() {
 function tapFlower(p) {
   if (!p.flower || p.recharge > 0 || p.tapCd > 0) return false;
   p.tapCd = tune.tapCooldown; p.pop = 0.6;
-  const n = tune.tapNectar * mult() * flowerMult(p.flower), pl = tune.tapPollen * mult() * flowerMult(p.flower);
+  const n = tune.tapNectar * mult() * flowerMult(p.flower) * fertN(), pl = tune.tapPollen * mult() * flowerMult(p.flower) * fertP();
   state.nectar = Math.min(cap(), state.nectar + n); state.pollen += pl; state.win.pollen += pl;
   const fp = flowerPoint(p); float(fp.x, fp.y - 30, `+${fmtRate(n)}`, '#a23cc8', 'icon-nectar');
   sfx.tap(); return true;
+}
+function startResearch(id) {
+  const r = RES_BY[id];
+  if (state.lab) { toast('O laboratório já está pesquisando'); sfx.no(); return false; }
+  if (rl(id) >= resMax(r)) { toast('Pesquisa completa'); return false; }
+  const c = resCost(r);
+  if (state.honey < c.honey || state.pollen < c.pollen) { toast(state.honey < c.honey ? 'Falta mel' : 'Falta pólen'); sfx.no(); return false; }
+  state.honey -= c.honey; state.pollen -= c.pollen;
+  const t = resTime(r); state.lab = { id, left: t, total: t };
+  const lb = labBox(); float(lb.bx, lb.top - 20, 'Pesquisando...', '#2a6f8a');
+  sfx.buy(); events.push({ type: 'research', id, level: rl(id) + 1 }); return true;
+}
+function finishResearch() {
+  const r = RES_BY[state.lab.id]; state.res[r.id]++; state.lab = null; state.labPop = 1;
+  toast(r.flower ? `Pesquisa pronta: ${r.name} já pode ser plantada!` : `Pesquisa pronta: ${r.name} nível ${rl(r.id)}`, '#2f7a12');
+  const lb = labBox(); float(lb.bx, lb.top - 20, 'Pronto!', '#2f7a12', 'icon-sparkle');
+  sfx.level(); events.push({ type: 'researchDone', id: r.id, level: rl(r.id) }); return r.name;
+}
+function tapLab() { // a tap helps the running research along
+  state.labPop = 1; sfx.tap();
+  if (!state.lab || state.labCd > 0 || tune.labTapSeconds <= 0) return false;
+  state.labCd = tune.tapCooldown; state.lab.left -= tune.labTapSeconds;
+  const lb = labBox(); float(lb.bx + (rng() - 0.5) * 40, lb.top - 10, `-${tune.labTapSeconds}s`, '#2a6f8a', 'icon-clock');
+  return true;
 }
 function checkGoal() {
   if (!state.goalDone && goalMet()) {
@@ -343,7 +403,7 @@ function checkGoal() {
 }
 function swarm() {
   const g = jellyGain(); if (!state.goalDone || g < 1) return false;
-  const keep = { jelly: state.jelly + g, swarms: state.swarms + 1, level: state.level, xp: state.xp };
+  const keep = { jelly: state.jelly + g, swarms: state.swarms + 1, level: state.level, xp: state.xp, res: state.res, lab: state.lab, labCat: state.labCat }; // research stays
   reset(); Object.assign(state, keep); state.disp.honey = state.honey;
   toast(`Novo jardim! Geleia Real: ${state.jelly} (+${Math.round(state.jelly * tune.jellyBonus * 100)}% de produção)`, '#2f7a12');
   sfx.level(); events.push({ type: 'swarm', jelly: state.jelly }); save(); return true;
@@ -352,7 +412,7 @@ function swarm() {
 // ---- Bees: out to a flower, gather, home, unload ---------------------------------------
 function curve(a, b) {
   const d = Math.hypot(b.x - a.x, b.y - a.y);
-  return { from: { x: a.x, y: a.y }, to: { x: b.x, y: b.y }, ctl: { x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) - 40 - d * 0.18 }, dur: Math.max(0.3, d * 1.15 / tune.beeSpeed) };
+  return { from: { x: a.x, y: a.y }, to: { x: b.x, y: b.y }, ctl: { x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) - 40 - d * 0.18 }, dur: Math.max(0.3, d * 1.15 / beeSpeedNow()) };
 }
 const bez = (c, t) => { const u = 1 - t; return { x: u * u * c.from.x + 2 * u * t * c.ctl.x + t * t * c.to.x, y: u * u * c.from.y + 2 * u * t * c.ctl.y + t * t * c.to.y }; };
 function fly(b, to, st) { const c = curve(b, to); Object.assign(b, c); b.st = st; b.t = 0; }
@@ -378,10 +438,10 @@ function updateBee(b, dt) {
   } else if (b.st === 'collect') {
     const p = state.plots[b.p], fp = flowerPoint(p);
     b.x = fp.x + Math.sin(b.t * 6) * 6; b.y = fp.y - 6 + Math.cos(b.t * 5) * 3;
-    if (b.t >= tune.collectTime) {
+    if (b.t >= collectTimeNow()) {
       if (p.flower) {
-        b.cargoN = yieldOf(p.flower, 'Nectar'); b.cargoP = yieldOf(p.flower, 'Pollen');
-        p.recharge = fv(p.flower, 'Recharge');
+        b.cargoN = yieldOf(p.flower, 'Nectar') * cargoMult(); b.cargoP = yieldOf(p.flower, 'Pollen') * cargoMult();
+        p.recharge = rechargeOf(p.flower);
       }
       p.reserved = false; b.p = -1; fly(b, h.door, 'back');
     }
@@ -406,7 +466,7 @@ function save() {
       at: Date.now(), honey: s.honey, nectar: s.nectar, pollen: s.pollen, jelly: s.jelly, gardenHoney: s.gardenHoney,
       swarms: s.swarms, xp: s.xp, level: s.level, beesBought: s.beesBought, bees: s.bees.length, up: s.up, flowerLv: s.flowerLv,
       plots: s.plots.map(p => [p.open ? 1 : 0, p.flower]), goalDone: s.goalDone,
-      rateHoney: s.rateHoney, ratePollen: s.ratePollen, muted,
+      rateHoney: s.rateHoney, ratePollen: s.ratePollen, muted, res: s.res, lab: s.lab,
     }));
   } catch (e) { /* private mode: play on without saving */ }
 }
@@ -420,13 +480,19 @@ function load() {
   if (d.up) Object.assign(s.up, d.up);
   if (d.flowerLv) FLOWERS.forEach(f => { const v = d.flowerLv[f.id]; if (Number.isFinite(v) && v >= 1) s.flowerLv[f.id] = Math.floor(v); });
   if (Array.isArray(d.plots)) d.plots.forEach((v, k) => { if (s.plots[k]) { s.plots[k].open = !!v[0]; s.plots[k].flower = FL(v[1]) ? v[1] : null; } });
+  if (d.res) RES.forEach(r => { const v = d.res[r.id]; if (Number.isFinite(v) && v >= 0) s.res[r.id] = Math.min(resMax(r), Math.floor(v)); });
   s.bees = []; for (let k = 0; k < Math.max(1, d.bees | 0); k++) s.bees.push(newBee());
   setMuted(!!d.muted);
-  const away = (Date.now() - (d.at || Date.now())) / 1000;
+  const away = Math.max(0, (Date.now() - (d.at || Date.now())) / 1000);
+  let done = null; // research runs on real time, the whole time away
+  if (d.lab && RES_BY[d.lab.id] && Number.isFinite(d.lab.left) && rl(d.lab.id) < resMax(RES_BY[d.lab.id])) {
+    s.lab = { id: d.lab.id, left: d.lab.left - away, total: Number.isFinite(d.lab.total) ? d.lab.total : d.lab.left };
+    if (s.lab.left <= 0) done = finishResearch();
+  }
   if (away >= tune.offlineMinSeconds) {
     const secs = Math.min(away, tune.offlineMaxHours * 3600);
     const h = s.rateHoney * secs * tune.offlineRate, p = s.ratePollen * secs * tune.offlineRate;
-    if (h + p >= 1) s.modal = { kind: 'away', secs: away, honey: h, pollen: p };
+    if (h + p >= 1 || done) s.modal = { kind: 'away', secs: away, honey: h, pollen: p, res: done };
   }
   s.disp.honey = s.honey; s.disp.nectar = s.nectar; s.disp.pollen = s.pollen; s.disp.xp = s.xp;
 }
@@ -438,6 +504,8 @@ function update(dt) {
   const s = state; s.t += dt; s.hiveCd = Math.max(0, s.hiveCd - dt); s.hivePop = Math.max(0, s.hivePop - dt * 4);
   for (const p of s.plots) { p.recharge = Math.max(0, p.recharge - dt); p.tapCd = Math.max(0, p.tapCd - dt); p.pop = Math.max(0, p.pop - dt * 2.5); }
   for (const b of s.bees) updateBee(b, dt);
+  s.labCd = Math.max(0, s.labCd - dt); s.labPop = Math.max(0, s.labPop - dt * 4);
+  if (s.lab) { s.lab.left -= dt; if (s.lab.left <= 0) finishResearch(); }
   // The hive turns nectar into honey, a batch at a time.
   s.convertT += dt;
   const iv = interval();
@@ -487,6 +555,8 @@ function worldTap(x, y) {
     return;
   }
   if (x > h.x + h.w * 0.12 && x < h.x + h.w * 0.88 && y > h.y + h.h * 0.08 && y < h.y + h.h * 0.85) { tapHive(); state.tab = 'upgrades'; return; } // the hive opens its upgrades
+  const lb = labBox();
+  if (x > lb.x && x < lb.x + lb.w && y > lb.y && y < lb.y + lb.h) { tapLab(); state.sel = -1; state.tab = 'lab'; return; } // the greenhouse opens the Research Lab
   state.sel = -1; state.tab = null; // a tap on the grass closes the panel
 }
 
@@ -545,7 +615,7 @@ function drawPlot(p, k) {
     if (rech) ctx.globalAlpha = 0.6;
     img(f, -fw / 2, -fh, fw, fh); ctx.restore();
     if (rech) { // a small clock ring while the flower refills
-      const r = 1 - p.recharge / fv(p.flower, 'Recharge'), x = c.x + 30, y = c.y - 58;
+      const r = Math.max(0, 1 - p.recharge / rechargeOf(p.flower)), x = c.x + 30, y = c.y - 58;
       ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,247,230,0.95)'; ctx.fill();
       ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, 9, -Math.PI / 2, -Math.PI / 2 + r * Math.PI * 2); ctx.closePath(); ctx.fillStyle = '#7fc14a'; ctx.fill();
     }
@@ -568,6 +638,75 @@ function drawHive() {
   if (state.nectar >= cap() - 0.5) { // a full hive says so
     const x = h.x + h.w * 0.5, y = h.y + 10 + Math.sin(state.t * 4) * 3, tw = textW('Cheia!', 17) + 22;
     rr(x - tw / 2, y - 14, tw, 28, 14); ctx.fillStyle = '#ff9f1c'; ctx.fill(); text('Cheia!', x, y, 17, '#fff');
+  }
+}
+function flask(cx, cy, s, liquid = '#7fd14a') { // the lab's sign: a round-bottom flask, drawn
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(s / 40, s / 40);
+  ctx.beginPath(); ctx.moveTo(-6, -17); ctx.lineTo(-6, -6); ctx.lineTo(-17, 11); ctx.quadraticCurveTo(-20, 18, -12, 18);
+  ctx.lineTo(12, 18); ctx.quadraticCurveTo(20, 18, 17, 11); ctx.lineTo(6, -6); ctx.lineTo(6, -17); ctx.closePath();
+  ctx.fillStyle = '#eef9ff'; ctx.fill();
+  ctx.save(); ctx.clip(); ctx.fillStyle = liquid; ctx.fillRect(-20, 4, 40, 16); ctx.restore();
+  ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.strokeStyle = '#3f6f86'; ctx.stroke();
+  ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-9, -18); ctx.lineTo(9, -18); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-4, 11, 2.5, 0, Math.PI * 2); ctx.arc(5, 8, 2, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+function drawLabShape(bx, by, t) { // a little glass greenhouse on a wooden base; (bx, by) is its ground centre
+  const ax = LAB_AX, ay = LAB_AY, bh = 12, hw = 48, rh = 40;
+  const P = (dx, dy, h) => ({ x: bx + dx, y: by + dy - h });
+  const poly = (pts, fill, stroke, lw = 2) => { ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.stroke(); } };
+  const L = h => P(-ax, 0, h), F = h => P(0, ay, h), R = h => P(ax, 0, h), B = h => P(0, -ay, h);
+  ctx.save(); ctx.globalAlpha = 0.2; poly([P(-ax - 8, 4, 0), P(0, ay + 9, 0), P(ax + 8, 4, 0), P(0, -ay, 0)], '#1d3a10'); ctx.restore();
+  poly([L(0), F(0), F(bh), L(bh)], '#a0602e', '#7c441d'); poly([F(0), R(0), R(bh), F(bh)], '#8a4f24', '#7c441d');
+  poly([L(bh), F(bh), R(bh), B(bh)], '#7a5232');
+  // plants inside, seen through the glass
+  [[-30, -2, '#5a9e2a'], [-8, -12, '#74b83a'], [16, -4, '#5a9e2a'], [-14, 10, '#74b83a'], [10, 12, '#68ad33']].forEach(([dx, dy, c]) => {
+    ctx.beginPath(); ctx.arc(bx + dx, by + dy - bh - 12, 14, 0, Math.PI * 2); ctx.fillStyle = c; ctx.fill();
+  });
+  [[-26, -10, '#ff8fc8'], [-4, -22, '#ffd23f'], [20, -12, '#ffffff'], [-12, 0, '#ff8fc8'], [12, 4, '#ffd23f']].forEach(([dx, dy, c]) => {
+    ctx.beginPath(); ctx.arc(bx + dx, by + dy - bh - 12, 4, 0, Math.PI * 2); ctx.fillStyle = c; ctx.fill();
+  });
+  const glass = 'rgba(196,236,252,0.42)', frame = '#fbfdf8', A = P(0, 0, bh + hw + rh);
+  poly([B(bh), L(bh), L(bh + hw), B(bh + hw)], 'rgba(196,236,252,0.25)', 'rgba(255,255,255,0.7)');
+  poly([B(bh), R(bh), R(bh + hw), B(bh + hw)], 'rgba(196,236,252,0.25)', 'rgba(255,255,255,0.7)');
+  poly([B(bh + hw), L(bh + hw), A], 'rgba(210,242,255,0.35)', 'rgba(255,255,255,0.7)');
+  poly([B(bh + hw), R(bh + hw), A], 'rgba(210,242,255,0.35)', 'rgba(255,255,255,0.7)');
+  const wall = (p0, p1, fill) => {
+    poly([p0(bh), p1(bh), p1(bh + hw), p0(bh + hw)], fill, frame, 3.5);
+    ctx.strokeStyle = frame; ctx.lineWidth = 2.5; ctx.beginPath();
+    for (const f of [1 / 3, 2 / 3]) { const a = p0(bh), b = p1(bh); const x = a.x + (b.x - a.x) * f, y = a.y + (b.y - a.y) * f; ctx.moveTo(x, y); ctx.lineTo(x, y - hw); }
+    const a = p0(bh + hw / 2), b = p1(bh + hw / 2); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  };
+  wall(L, F, glass); wall(F, R, 'rgba(176,224,244,0.48)');
+  // a door in the right wall
+  const d0 = F(bh), d1 = R(bh), dx = (d1.x - d0.x), dy = (d1.y - d0.y);
+  poly([{ x: d0.x + dx * 0.38, y: d0.y + dy * 0.38 }, { x: d0.x + dx * 0.62, y: d0.y + dy * 0.62 }, { x: d0.x + dx * 0.62, y: d0.y + dy * 0.62 - 36 }, { x: d0.x + dx * 0.38, y: d0.y + dy * 0.38 - 36 }], 'rgba(90,150,120,0.55)', frame, 3);
+  poly([L(bh + hw), F(bh + hw), A], 'rgba(214,244,255,0.62)', frame, 3.5);
+  poly([F(bh + hw), R(bh + hw), A], 'rgba(190,232,250,0.66)', frame, 3.5);
+  ctx.strokeStyle = 'rgba(70,120,140,0.55)'; ctx.lineWidth = 1.5;
+  poly([L(bh), F(bh), R(bh), R(bh + hw), A, L(bh + hw)], null, 'rgba(60,110,130,0.6)', 1.5);
+  // the sign on top: a flask on a round badge, with bubbles while it researches
+  ctx.beginPath(); ctx.arc(A.x, A.y - 6, 17, 0, Math.PI * 2); ctx.fillStyle = '#fff7e6'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#5cbf2a'; ctx.stroke();
+  flask(A.x, A.y - 7, 24);
+  return A;
+}
+function drawLab() {
+  const lb = labBox(), pop = 1 + Math.sin(state.labPop * Math.PI) * 0.05;
+  ctx.save(); ctx.translate(lb.bx, lb.by); ctx.scale(pop, 2 - pop);
+  const A = drawLabShape(0, 0, state.t); ctx.restore();
+  const top = { x: lb.bx + A.x * pop, y: lb.by + A.y * (2 - pop) };
+  if (state.lab) {
+    for (let k = 0; k < 3; k++) { // bubbles rising from the sign
+      const f = (state.t * 0.7 + k / 3) % 1;
+      ctx.save(); ctx.globalAlpha = 1 - f; ctx.beginPath(); ctx.arc(top.x + Math.sin(f * 9 + k) * 8, top.y - 28 - f * 34, 3 + k, 0, Math.PI * 2);
+      ctx.fillStyle = '#9fe06a'; ctx.fill(); ctx.restore();
+    }
+    const r = RES_BY[state.lab.id], k = Math.min(1, 1 - state.lab.left / state.lab.total), w = 150, x = top.x - w / 2, y = top.y - 74;
+    card(x, y, w, 40, 14);
+    flask(x + 20, y + 20, 22);
+    text(r.name, x + 36, y + 13, 13, '#4a2f14', 'left');
+    rr(x + 36, y + 22, w - 46, 10, 5); ctx.fillStyle = '#e8dcc4'; ctx.fill();
+    if (k > 0.02) { rr(x + 36, y + 22, (w - 46) * k, 10, 5); ctx.fillStyle = '#7fc14a'; ctx.fill(); }
   }
 }
 function drawTrails() { // the signature: a dashed path behind every bee in flight
@@ -602,6 +741,7 @@ function drawWorld() {
   for (const [n, i, j, w, flip] of DECOR) items.push({ d: i + j, f: () => { const p = iso(i, j), im = IMG[n], h = ok(im) ? w * im.naturalHeight / im.naturalWidth : w; img(n, p.x - w / 2, p.y - h + 8, w, h, flip); } });
   state.plots.forEach((p, k) => items.push({ d: p.i + p.j + 1, f: () => drawPlot(p, k) }));
   items.push({ d: HIVE.i + HIVE.j + 0.2, f: drawHive });
+  items.push({ d: LAB.i + LAB.j, f: drawLab });
   items.sort((a, b) => a.d - b.d).forEach(it => it.f());
   drawTrails(); drawBees();
   for (const f of state.floats) {
@@ -664,7 +804,7 @@ function drawHUD() {
   card(1196, 24, 54, 54, 16); icon('icon-gear', 1223, 51, 32);
   ui.push({ x: 1196, y: 24, w: 54, h: 54, fn: () => { s.modal = { kind: 'settings' }; }, label: 'Ajustes' });
   // goal chip
-  const msg = s.goalDone ? 'Jardim completo! Veja Enxamear no Jardim' : `Objetivo: canteiros ${plotsOpen()}/12 · flores ${kinds()}/5`;
+  const msg = s.goalDone ? 'Jardim completo! Veja Enxamear no Jardim' : `Objetivo: canteiros ${plotsOpen()}/12 · flores ${kinds()}/${GOAL_KINDS}`;
   const tw = textW(msg, 15) + 26; rr(26, 84, tw, 28, 14); ctx.fillStyle = 'rgba(255,247,230,0.92)'; ctx.fill(); text(msg, 39, 98, 15, '#5a3a1a', 'left', 600);
   if (s.jelly > 0) {
     const jm = `Geleia Real ${s.jelly} · +${Math.round(s.jelly * tune.jellyBonus * 100)}%`, jw = textW(jm, 15) + 44;
@@ -732,14 +872,18 @@ function drawPanelBody(tab) {
     const empty = s.plots.some(p => p.open && !p.flower);
     text(s.sel >= 0 && !s.plots[s.sel].flower ? 'Escolha a flor do canteiro' : empty ? 'Planta no próximo canteiro vazio' : 'Abra um canteiro no Jardim', 1126, 160, 15, '#7a5a35', 'center', 600);
     FLOWERS.forEach((f, k) => {
-      const y = 180 + k * 86, unlocked = s.level >= fv(f.id, 'Level'), cost = fv(f.id, 'Cost');
-      rr(1004, y, 244, 78, 14); ctx.fillStyle = unlocked ? '#fffdf6' : '#f1ebe0'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#efd9ad'; ctx.stroke();
-      ctx.save(); if (!unlocked) ctx.globalAlpha = 0.45; icon('flower-' + f.id, 1040, y + 39, 62); ctx.restore();
-      text(f.name, 1076, y + 22, 19, '#4a2f14', 'left');
-      icon('icon-nectar', 1084, y + 50, 18); text(fmt(yieldOf(f.id, 'Nectar')), 1096, y + 51, 15, '#7a3a9a', 'left');
-      icon('icon-pollen', 1132, y + 50, 18); text(fmt(yieldOf(f.id, 'Pollen')), 1144, y + 51, 15, '#8a6000', 'left');
-      if (unlocked) btn(1176, y + 20, 64, 40, { parts: [['icon-honey', fmt(cost)]], on: s.honey >= cost && empty, fn: () => plant(f.id), size: 16 });
-      else { rr(1176, y + 20, 64, 40, 16); ctx.fillStyle = '#e2d9ca'; ctx.fill(); icon('icon-lock', 1194, y + 40, 22); text(`Nv${fv(f.id, 'Level')}`, 1222, y + 41, 15, '#6a5a45'); }
+      const y = 176 + k * 63, unlocked = flowerOpen(f.id), cost = fv(f.id, 'Cost'), needRes = f.res && rl(f.id) < 1;
+      rr(1004, y, 244, 58, 12); ctx.fillStyle = unlocked ? '#fffdf6' : '#f1ebe0'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#efd9ad'; ctx.stroke();
+      ctx.save(); if (!unlocked) ctx.globalAlpha = 0.45; icon('flower-' + f.id, 1033, y + 29, 48); ctx.restore();
+      text(f.name, 1062, y + 18, 17, '#4a2f14', 'left');
+      icon('icon-nectar', 1068, y + 41, 16); text(fmt(yieldOf(f.id, 'Nectar')), 1079, y + 42, 14, '#7a3a9a', 'left');
+      icon('icon-pollen', 1116, y + 41, 16); text(fmt(yieldOf(f.id, 'Pollen')), 1127, y + 42, 14, '#8a6000', 'left');
+      if (unlocked) btn(1166, y + 11, 76, 36, { parts: [['icon-honey', fmt(cost)]], on: s.honey >= cost && empty, fn: () => plant(f.id), size: 15 });
+      else if (needRes) { // found in the lab: the chip opens it
+        rr(1166, y + 11, 76, 36, 15); ctx.fillStyle = '#dff1fa'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#9fcfe2'; ctx.stroke();
+        flask(1184, y + 29, 22); text('Lab', 1220, y + 30, 15, '#2a6f8a');
+        ui.push({ x: 1166, y: y + 11, w: 76, h: 36, fn: () => { s.tab = 'lab'; s.labCat = 'flowers'; sfx.tap(); }, label: 'Pesquisar ' + f.name });
+      } else { rr(1166, y + 11, 76, 36, 15); ctx.fillStyle = '#e2d9ca'; ctx.fill(); icon('icon-lock', 1186, y + 29, 20); text(`Nv${fv(f.id, 'Level')}`, 1220, y + 30, 15, '#6a5a45'); }
     });
   } else if (tab === 'garden') {
     panelTitle('JARDIM');
@@ -751,7 +895,7 @@ function drawPanelBody(tab) {
     text('Objetivo', 1126, 384, 20, '#4a2f14');
     const line = (y, done, msg) => { ctx.beginPath(); ctx.arc(1030, y, 11, 0, Math.PI * 2); ctx.fillStyle = done ? '#5cbf2a' : '#e2d9ca'; ctx.fill(); if (done) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(1024, y); ctx.lineTo(1029, y + 5); ctx.lineTo(1037, y - 5); ctx.stroke(); } text(msg, 1050, y, 16, '#5a3a1a', 'left', 600); };
     line(414, plotsOpen() >= 12, `Abrir os canteiros: ${plotsOpen()}/12`);
-    line(442, kinds() >= 5, `Plantar as 5 flores: ${kinds()}/5`);
+    line(442, kinds() >= GOAL_KINDS, `Plantar ${GOAL_KINDS} flores: ${kinds()}/${GOAL_KINDS}`);
     ctx.fillStyle = '#efd9ad'; ctx.fillRect(1012, 466, 228, 2);
     text('ENXAMEAR', 1126, 490, 20, '#4a2f14');
     const jg = jellyGain();
@@ -773,13 +917,45 @@ function drawPanelBody(tab) {
     };
     row(318, 'icon-nectar', 'Néctar/visita', fmt(yieldOf(id, 'Nectar')), maxed ? null : fmt(yieldOf(id, 'Nectar') * nextMult / now), '#7a3a9a');
     row(358, 'icon-pollen', 'Pólen/visita', fmt(yieldOf(id, 'Pollen')), maxed ? null : fmt(yieldOf(id, 'Pollen') * nextMult / now), '#8a6000');
-    row(398, 'icon-clock', 'Recarga', `${fv(id, 'Recharge')}s`, null, '#5a3a1a');
+    row(398, 'icon-clock', 'Recarga', `${+rechargeOf(id).toFixed(1)}s`, null, '#5a3a1a');
     buyModes(432);
     if (maxed) btn(1012, 480, 228, 54, { label: 'MÁX', on: false, fn: () => {}, size: 19 });
     else btn(1012, 480, 228, 54, { parts: [[null, `+${q.n}`], ['icon-honey', fmt(q.cost)]], on: s.honey >= q.cost, fn: () => buyFlowerUp(id), size: 21 });
     const planted = s.plots.filter(p => p.flower === id).length;
     text(planted === 1 ? 'Vale para 1 canteiro' : `Vale para os ${planted} canteiros`, 1126, 566, 16, '#5a3a1a', 'center', 600);
     text('de ' + f.name + ' do jardim.', 1126, 588, 16, '#5a3a1a', 'center', 600);
+  } else if (tab === 'lab') {
+    panelTitle('LABORATÓRIO');
+    // what is running now
+    rr(1004, 152, 244, 62, 14); ctx.fillStyle = state.lab ? '#eaf7ee' : '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = state.lab ? '#9fd27a' : '#efd9ad'; ctx.stroke();
+    flask(1030, 183, 34, state.lab ? '#7fd14a' : '#cfe8f2');
+    if (s.lab) {
+      const r = RES_BY[s.lab.id], k = Math.min(1, 1 - s.lab.left / s.lab.total);
+      text(r.name, 1052, 168, 16, '#4a2f14', 'left'); text(fmtClock(s.lab.left), 1238, 168, 15, '#2f7a12', 'right');
+      rr(1052, 180, 184, 12, 6); ctx.fillStyle = '#d8e6cc'; ctx.fill();
+      if (k > 0.02) { rr(1052, 180, 184 * k, 12, 6); ctx.fillStyle = '#5cbf2a'; ctx.fill(); }
+      text('Toque na estufa para adiantar', 1052, 204, 12, '#5a7a45', 'left', 600);
+    } else { text('Nada pesquisando agora.', 1052, 174, 15, '#5a3a1a', 'left', 600); text('Escolha uma pesquisa:', 1052, 196, 15, '#7a5a35', 'left', 600); }
+    LAB_CATS.forEach(([id, label], k) => {
+      const x = 1008 + k * 80, on = s.labCat === id;
+      rr(x, 224, 76, 32, 16); ctx.fillStyle = on ? '#ffcb3d' : '#efe5d2'; ctx.fill(); text(label, x + 38, 241, 15, on ? '#5a3300' : '#7a5a35');
+      ui.push({ x, y: 224, w: 76, h: 32, fn: () => { s.labCat = id; sfx.tap(); }, label });
+    });
+    RES.filter(r => r.cat === s.labCat).forEach((r, n) => {
+      const y = 266 + n * 116, lv = rl(r.id), max = resMax(r), done = lv >= max, running = s.lab && s.lab.id === r.id;
+      rr(1004, y, 244, 108, 14); ctx.fillStyle = done ? '#f3f8ec' : '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#efd9ad'; ctx.stroke();
+      if (r.flower) icon('flower-' + r.flower, 1030, y + 28, 42); else icon(r.icon, 1030, y + 28, 34);
+      text(r.name, 1056, y + 18, 17, '#4a2f14', 'left');
+      if (!r.flower) text(`${lv}/${max}`, 1238, y + 18, 14, '#8a6a45', 'right');
+      text(r.flower && done ? 'Pronta: plante em Flores' : lv === 0 && !r.flower ? 'ainda sem efeito' : r.desc(lv), 1056, y + 40, 13, '#5a3a1a', 'left', 600);
+      if (!r.flower && !done) text(`próximo: ${r.desc(lv + 1)}`, 1056, y + 57, 13, '#2f7a12', 'left', 600);
+      if (done) btn(1016, y + 66, 220, 34, { label: r.flower ? 'Descoberta' : 'Completa', on: false, fn: () => {}, size: 16 });
+      else if (running) btn(1016, y + 66, 220, 34, { label: `Pesquisando · ${fmtClock(s.lab.left)}`, on: false, fn: () => {}, size: 15 });
+      else {
+        const c = resCost(r), can = !s.lab && s.honey >= c.honey && s.pollen >= c.pollen;
+        btn(1016, y + 66, 220, 34, { parts: [['icon-honey', fmt(c.honey)], ['icon-pollen', fmt(c.pollen)], ['icon-clock', fmtTime(resTime(r))]], on: can, fn: () => startResearch(r.id), size: 14 });
+      }
+    });
   } else {
     panelTitle('COLMEIA');
     buyModes(154);
@@ -812,7 +988,8 @@ function drawModal() {
     text(`${fmtTime(m.secs)} · as abelhas seguiram trabalhando`, cx, 328, 16, '#7a5a35', 'center', 600);
     icon('icon-honey', cx - 120, 374, 34); text(`+${fmt(m.honey)}`, cx - 96, 375, 26, '#b86a00', 'left');
     icon('icon-pollen', cx + 40, 374, 34); text(`+${fmt(m.pollen)}`, cx + 64, 375, 26, '#8a6000', 'left');
-    btn(cx - 110, 426, 220, 56, { label: 'Coletar', fn: () => { addHoney(m.honey); state.pollen += m.pollen; state.modal = null; sfx.buy(); }, size: 24 });
+    if (m.res) text(`Pesquisa pronta: ${m.res}`, cx, 410, 16, '#2f7a12', 'center', 600);
+    btn(cx - 110, m.res ? 434 : 426, 220, 56, { label: 'Coletar', fn: () => { addHoney(m.honey); state.pollen += m.pollen; state.modal = null; sfx.buy(); }, size: 24 });
   } else if (m.kind === 'goal') {
     card(x, 170, w, 360, 26);
     icon('icon-sparkle', cx, 226, 60);
@@ -870,9 +1047,10 @@ const scenes = {
         ['Colmeia', () => img('hive', -80, -86, 160)],
         ['Canteiro', () => img('plot', -70, -50, 140)],
         ['Canteiro trancado', () => img('plot-locked', -70, -50, 140)],
+        ['Laboratório', () => drawLabShape(0, 50, state.t)],
       ];
-      cols.forEach(([n, f], k) => { ctx.save(); ctx.translate(170 + k * 310, 200); f(); ctx.restore(); text(n, 170 + k * 310, 310, 20, '#4a2f14'); });
-      FLOWERS.forEach((f, k) => { const x = 170 + k * 235; img('flower-' + f.id, x - 55, 380, 110); text(f.name, x, 520, 20, '#4a2f14'); });
+      cols.forEach(([n, f], k) => { ctx.save(); ctx.translate(140 + k * 250, 200); f(); ctx.restore(); text(n, 140 + k * 250, 310, 20, '#4a2f14'); });
+      FLOWERS.forEach((f, k) => { const x = 110 + k * 177; img('flower-' + f.id, x - 50, 390, 100); text(f.name, x, 520, 19, '#4a2f14'); });
       const ics = [['icon-nectar', 'Néctar'], ['icon-honey', 'Mel'], ['icon-pollen', 'Pólen'], ['icon-sparkle', 'Geleia Real']];
       ics.forEach(([ic, n], k) => { const x = 330 + k * 210; icon(ic, x, 600, 52); text(n, x, 652, 18, '#4a2f14'); });
     },
@@ -900,7 +1078,7 @@ const scenes = {
       if (pressed('KeyP') || pressed('Escape')) { if (state.modal) state.modal = null; else { scene = 'pause'; return; } }
       handleTaps();
       if (!state.modal) {
-        [['Digit1', 'bees'], ['Digit2', 'flowers'], ['Digit3', 'garden'], ['Digit4', 'upgrades']].forEach(([c, t]) => { if (pressed(c)) state.tab = state.tab === t ? null : t; });
+        [['Digit1', 'bees'], ['Digit2', 'flowers'], ['Digit3', 'garden'], ['Digit4', 'upgrades'], ['Digit5', 'lab']].forEach(([c, t]) => { if (pressed(c)) state.tab = state.tab === t ? null : t; });
         if (pressed('KeyB')) buyBee();
         if (pressed('KeyG')) buyPlot();
         if (pressed('KeyF')) { const f = bestFlower(); if (f) plant(f); else { toast('Falta mel para uma flor'); sfx.no(); } }

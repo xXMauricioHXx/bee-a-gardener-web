@@ -88,6 +88,16 @@
   source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/Flores-removebg-preview.png"}
   date: 2026-12-14
   ships: true
+- path: assets\flower-tulip.png
+  origin: you
+  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
+  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/Flores-removebg-preview.png"}
+  date: 2026-12-14
+- path: assets\flower-chamomile.png
+  origin: you
+  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
+  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/Flores-removebg-preview.png"}
+  date: 2026-12-14
 - path: assets\grass-tex.png
   origin: you
   tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
