@@ -3,8 +3,9 @@
 // Date: 2026-12-14
 // Every tuning value lives here, each with value, min, max and step. The game reads them live
 // through tune.<name> (index.html); the tweak panel, an add-on, writes them back here.
-// Flower yields and recharge times are the Unity FlowerDefinition assets' values; plant costs
-// and unlock levels are new (the Unity costs were flat), provisional until played.
+// The first flowers started from the Unity FlowerDefinition values. Iteration 15 rebalanced the
+// flowers, the hive batch and lab flower research with a bot playing the real rules for 4 game
+// hours: a new flower every 5-15 minutes in the first hour, the lab's flowers through hour 3.
 window.CONFIG = {
   seed: 1, // every gameplay random call reads rng(), seeded from this (or ?seed= in the address)
   volume: { value: 0.5, min: 0, max: 1, step: 0.05 },
@@ -43,7 +44,7 @@ window.CONFIG = {
   minInterval: { value: 0.25, min: 0.05, max: 2, step: 0.05 },   // the fastest a batch can be, seconds
   effFactor: { value: 0.95, min: 0.5, max: 0.99, step: 0.01 },   // nectar-per-honey multiplier per efficiency level
   minRatio: { value: 0.6, min: 0.1, max: 2, step: 0.05 },        // the best nectar per honey
-  batchPerSpeed: { value: 1, min: 0, max: 20, step: 1 },         // extra nectar per batch per speed level
+  batchPerSpeed: { value: 6, min: 0, max: 20, step: 1 },         // extra nectar per batch per speed level
 
   // ---- Upgrade prices (honey) ----
   speedUpCost: { value: 30, min: 1, max: 1000, step: 1 },
@@ -65,43 +66,95 @@ window.CONFIG = {
   levelBase: { value: 40, min: 5, max: 1000, step: 5 },          // xp from level 1 to 2
   levelGrowth: { value: 1.55, min: 1.05, max: 3, step: 0.05 },   // each level needs this many times the last
 
-  // ---- Flowers (yield per visit, recharge seconds, plant cost in honey, level to unlock) ----
-  daisyNectar: { value: 20, min: 1, max: 500, step: 1 },
-  daisyPollen: { value: 12, min: 0, max: 500, step: 1 },
+  // ---- Flowers (yield per visit, recharge seconds, plant cost in honey, player level to unlock) ----
+  // Each one is worth more per bed than the one before; balanced with a bot playing the real rules.
+  daisyNectar: { value: 20, min: 1, max: 2000, step: 1 },   // the starter: cheap and steady
+  daisyPollen: { value: 12, min: 0, max: 2000, step: 1 },
   daisyRecharge: { value: 8, min: 0.5, max: 60, step: 0.5 },
   daisyCost: { value: 12, min: 0, max: 5000, step: 1 },
-  daisyLevel: { value: 1, min: 1, max: 30, step: 1 },
-  bluebellNectar: { value: 12, min: 1, max: 500, step: 1 },
-  bluebellPollen: { value: 9, min: 0, max: 500, step: 1 },
-  bluebellRecharge: { value: 5.5, min: 0.5, max: 60, step: 0.5 },
+  daisyLevel: { value: 1, min: 1, max: 40, step: 1 },
+  bluebellNectar: { value: 10, min: 1, max: 2000, step: 1 },   // the pollen flower: little nectar, lots of pollen, quick refill
+  bluebellPollen: { value: 20, min: 0, max: 2000, step: 1 },
+  bluebellRecharge: { value: 5, min: 0.5, max: 60, step: 0.5 },
   bluebellCost: { value: 30, min: 0, max: 5000, step: 1 },
-  bluebellLevel: { value: 1, min: 1, max: 30, step: 1 },
-  lavenderNectar: { value: 25, min: 1, max: 500, step: 1 },
-  lavenderPollen: { value: 28, min: 0, max: 500, step: 1 },
+  bluebellLevel: { value: 1, min: 1, max: 40, step: 1 },
+  lavenderNectar: { value: 25, min: 1, max: 2000, step: 1 },
+  lavenderPollen: { value: 28, min: 0, max: 2000, step: 1 },
   lavenderRecharge: { value: 6.5, min: 0.5, max: 60, step: 0.5 },
   lavenderCost: { value: 90, min: 0, max: 5000, step: 1 },
-  lavenderLevel: { value: 3, min: 1, max: 30, step: 1 },
-  sunflowerNectar: { value: 36, min: 1, max: 500, step: 1 },
-  sunflowerPollen: { value: 22, min: 0, max: 500, step: 1 },
-  sunflowerRecharge: { value: 10, min: 0.5, max: 60, step: 0.5 },
+  lavenderLevel: { value: 3, min: 1, max: 40, step: 1 },
+  sunflowerNectar: { value: 45, min: 1, max: 2000, step: 1 },
+  sunflowerPollen: { value: 25, min: 0, max: 2000, step: 1 },
+  sunflowerRecharge: { value: 9, min: 0.5, max: 60, step: 0.5 },
   sunflowerCost: { value: 250, min: 0, max: 5000, step: 1 },
-  sunflowerLevel: { value: 5, min: 1, max: 30, step: 1 },
-  zinniaNectar: { value: 50, min: 1, max: 500, step: 1 },
-  zinniaPollen: { value: 40, min: 0, max: 500, step: 1 },
+  sunflowerLevel: { value: 5, min: 1, max: 40, step: 1 },
+  zinniaNectar: { value: 55, min: 1, max: 2000, step: 1 },
+  zinniaPollen: { value: 40, min: 0, max: 2000, step: 1 },
   zinniaRecharge: { value: 7, min: 0.5, max: 60, step: 0.5 },
   zinniaCost: { value: 700, min: 0, max: 5000, step: 1 },
-  zinniaLevel: { value: 7, min: 1, max: 30, step: 1 },
+  zinniaLevel: { value: 7, min: 1, max: 40, step: 1 },
+  poppyNectar: { value: 75, min: 1, max: 2000, step: 1 },
+  poppyPollen: { value: 45, min: 0, max: 2000, step: 1 },
+  poppyRecharge: { value: 8, min: 0.5, max: 60, step: 0.5 },
+  poppyCost: { value: 1500, min: 0, max: 6000, step: 1 },
+  poppyLevel: { value: 9, min: 1, max: 40, step: 1 },
+  cosmosNectar: { value: 70, min: 1, max: 2000, step: 1 },   // pollen-heavy, quick refill
+  cosmosPollen: { value: 85, min: 0, max: 2000, step: 1 },
+  cosmosRecharge: { value: 6, min: 0.5, max: 60, step: 0.5 },
+  cosmosCost: { value: 3000, min: 0, max: 12000, step: 1 },
+  cosmosLevel: { value: 11, min: 1, max: 40, step: 1 },
+  marigoldNectar: { value: 140, min: 1, max: 2000, step: 1 },
+  marigoldPollen: { value: 70, min: 0, max: 2000, step: 1 },
+  marigoldRecharge: { value: 8, min: 0.5, max: 60, step: 0.5 },
+  marigoldCost: { value: 6000, min: 0, max: 24000, step: 1 },
+  marigoldLevel: { value: 13, min: 1, max: 40, step: 1 },
+  roseNectar: { value: 190, min: 1, max: 2000, step: 1 },
+  rosePollen: { value: 90, min: 0, max: 2000, step: 1 },
+  roseRecharge: { value: 9, min: 0.5, max: 60, step: 0.5 },
+  roseCost: { value: 10000, min: 0, max: 40000, step: 1 },
+  roseLevel: { value: 15, min: 1, max: 40, step: 1 },
+  dahliaNectar: { value: 200, min: 1, max: 2000, step: 1 },  // as much pollen as nectar
+  dahliaPollen: { value: 200, min: 0, max: 2000, step: 1 },
+  dahliaRecharge: { value: 8, min: 0.5, max: 60, step: 0.5 },
+  dahliaCost: { value: 16000, min: 0, max: 64000, step: 1 },
+  dahliaLevel: { value: 17, min: 1, max: 40, step: 1 },
+  hibiscusNectar: { value: 330, min: 1, max: 2000, step: 1 },  // the best garden flower
+  hibiscusPollen: { value: 140, min: 0, max: 2000, step: 1 },
+  hibiscusRecharge: { value: 10, min: 0.5, max: 60, step: 0.5 },
+  hibiscusCost: { value: 25000, min: 0, max: 100000, step: 1 },
+  hibiscusLevel: { value: 19, min: 1, max: 40, step: 1 },
   // Flowers found in the Research Lab (Level 1: the research is their only gate)
-  chamomileNectar: { value: 18, min: 1, max: 500, step: 1 },     // small white daisies: lots of pollen, quick refill
-  chamomilePollen: { value: 45, min: 0, max: 500, step: 1 },
+  chamomileNectar: { value: 18, min: 1, max: 2000, step: 1 },   // small white daisies: lots of pollen, quick refill
+  chamomilePollen: { value: 45, min: 0, max: 2000, step: 1 },
   chamomileRecharge: { value: 4, min: 0.5, max: 60, step: 0.5 },
   chamomileCost: { value: 400, min: 0, max: 5000, step: 1 },
-  chamomileLevel: { value: 1, min: 1, max: 30, step: 1 },
-  tulipNectar: { value: 80, min: 1, max: 500, step: 1 },         // the rare one: lots of nectar
-  tulipPollen: { value: 55, min: 0, max: 500, step: 1 },
-  tulipRecharge: { value: 9, min: 0.5, max: 60, step: 0.5 },
-  tulipCost: { value: 2000, min: 0, max: 20000, step: 10 },
-  tulipLevel: { value: 1, min: 1, max: 30, step: 1 },
+  chamomileLevel: { value: 1, min: 1, max: 40, step: 1 },
+  tulipNectar: { value: 140, min: 1, max: 2000, step: 1 },   // lots of nectar
+  tulipPollen: { value: 70, min: 0, max: 2000, step: 1 },
+  tulipRecharge: { value: 8, min: 0.5, max: 60, step: 0.5 },
+  tulipCost: { value: 4000, min: 0, max: 16000, step: 1 },
+  tulipLevel: { value: 1, min: 1, max: 40, step: 1 },
+  cloverNectar: { value: 80, min: 1, max: 2000, step: 1 },   // pollen above all
+  cloverPollen: { value: 240, min: 0, max: 2000, step: 1 },
+  cloverRecharge: { value: 5, min: 0.5, max: 60, step: 0.5 },
+  cloverCost: { value: 8000, min: 0, max: 32000, step: 1 },
+  cloverLevel: { value: 1, min: 1, max: 40, step: 1 },
+  lilyNectar: { value: 380, min: 1, max: 2000, step: 1 },
+  lilyPollen: { value: 200, min: 0, max: 2000, step: 1 },
+  lilyRecharge: { value: 9, min: 0.5, max: 60, step: 0.5 },
+  lilyCost: { value: 30000, min: 0, max: 120000, step: 1 },
+  lilyLevel: { value: 1, min: 1, max: 40, step: 1 },
+  foxgloveNectar: { value: 650, min: 1, max: 2000, step: 1 },  // nectar above all
+  foxglovePollen: { value: 160, min: 0, max: 2000, step: 1 },
+  foxgloveRecharge: { value: 10, min: 0.5, max: 60, step: 0.5 },
+  foxgloveCost: { value: 150000, min: 0, max: 600000, step: 1 },
+  foxgloveLevel: { value: 1, min: 1, max: 40, step: 1 },
+  orchidNectar: { value: 1000, min: 1, max: 2000, step: 1 },  // the rare one: the richest flower
+  orchidPollen: { value: 450, min: 0, max: 2000, step: 1 },
+  orchidRecharge: { value: 10, min: 0.5, max: 60, step: 0.5 },
+  orchidCost: { value: 400000, min: 0, max: 1600000, step: 1 },
+  orchidLevel: { value: 1, min: 1, max: 40, step: 1 },
+  goalKinds: { value: 5, min: 1, max: 12, step: 1 },              // kinds of flower planted at once for the garden goal
 
   // ---- Flower upgrades (per flower kind, for every bed of that kind) ----
   flowerUpCostMult: { value: 3, min: 0.5, max: 20, step: 0.5 },     // first upgrade costs this many times the plant cost
@@ -121,8 +174,20 @@ window.CONFIG = {
   resChamomilePollen: { value: 40, min: 0, max: 100000, step: 10 },
   resChamomileTime: { value: 60, min: 1, max: 86400, step: 5 },
   resTulipHoney: { value: 800, min: 0, max: 100000, step: 10 },
-  resTulipPollen: { value: 300, min: 0, max: 100000, step: 10 },
-  resTulipTime: { value: 300, min: 1, max: 86400, step: 5 },
+  resTulipPollen: { value: 200, min: 0, max: 100000, step: 10 },
+  resTulipTime: { value: 240, min: 1, max: 86400, step: 5 },
+  resCloverHoney: { value: 1500, min: 0, max: 1000000, step: 10 },
+  resCloverPollen: { value: 400, min: 0, max: 1000000, step: 10 },
+  resCloverTime: { value: 300, min: 1, max: 86400, step: 5 },
+  resLilyHoney: { value: 5000, min: 0, max: 1000000, step: 10 },
+  resLilyPollen: { value: 1200, min: 0, max: 1000000, step: 10 },
+  resLilyTime: { value: 600, min: 1, max: 86400, step: 5 },
+  resFoxgloveHoney: { value: 15000, min: 0, max: 1000000, step: 10 },
+  resFoxglovePollen: { value: 3000, min: 0, max: 1000000, step: 10 },
+  resFoxgloveTime: { value: 900, min: 1, max: 86400, step: 5 },
+  resOrchidHoney: { value: 30000, min: 0, max: 1000000, step: 10 },
+  resOrchidPollen: { value: 5000, min: 0, max: 1000000, step: 10 },
+  resOrchidTime: { value: 1200, min: 1, max: 86400, step: 5 },
   // Fertilizers
   resNectarHoney: { value: 150, min: 0, max: 100000, step: 10 },
   resNectarPollen: { value: 60, min: 0, max: 100000, step: 10 },

@@ -42,6 +42,8 @@ After play: Quero que quando a abelha colha o recurso dispare somente o primeiro
 
 After play: Depois que a abelha depositar toque o som dorp-item.mp3. Mova os sons para pasta correta
 
+After play: Adicione as novas flores e ja trabalhe no balanceamento (as 10 imagens geradas a partir do prompt: rosa, papoula, cosmos, dália, calêndula, lírio, hibisco, trevo, dedaleira e orquídea)
+
 **Pitch:** Um jardim aconchegante visto de cima, onde você planta flores e suas abelhas operárias voam sozinhas para buscar néctar e pólen, enquanto a colmeia transforma tudo em mel e cresce devagar. *(inferred (strong))*
 
 **Genre:** idle / incremental cozy de jardim
@@ -63,7 +65,7 @@ After play: Depois que a abelha depositar toque o som dorp-item.mp3. Mova os son
 O jardim abre com a colmeia, 1 operária, 2 canteiros vazios e o resto trancado, além de 20 de mel. Um pulso indica um canteiro vazio: você toca e escolhe a Margarida (12 de mel). Ela brota, e a operária sai da colmeia pela rota tracejada, fica um pouco na flor e volta. Tocar na flor ou na colmeia dá uma gotinha extra de néctar ou mel, com o número subindo. A colmeia transforma o néctar em mel, e o contador sobe suave. Por volta dos 45 segundos, o card "Criar Abelha" acende (mel + pólen). Você compra, a segunda abelha sai voando e a produção por segundo dobra na tela *(guessed)*.
 
 ## Challenge
-Não há como perder. Por volta do minuto 3, o armazém de néctar enche e a conversão em mel vira o gargalo, então você escolhe entre melhorar a velocidade ou a eficiência da colmeia, abrir um canteiro novo ou criar outra abelha. Os custos sobem a cada compra. As flores melhores (Lavanda, Girassol, Zínia) custam mais e rendem mais. Mais tarde a enchente de números desacelera, e aí a Enxameação passa a valer a pena *(provisional)*.
+Não há como perder. Por volta do minuto 3, o armazém de néctar enche e a conversão em mel vira o gargalo, então você escolhe entre melhorar a velocidade ou a eficiência da colmeia, abrir um canteiro novo ou criar outra abelha. Os custos sobem a cada compra. Cada flor nova custa mais e rende mais que a anterior, e as do Laboratório pedem pesquisa mas rendem mais que as do jardim da mesma época. Mais tarde a enchente de números desacelera, e aí a Enxameação passa a valer a pena *(provisional)*.
 
 ## Core loop
 - As abelhas coletam néctar e pólen das flores plantadas sozinhas; tocar em algo dá um pouco a mais.
@@ -72,12 +74,12 @@ Não há como perder. Por volta do minuto 3, o armazém de néctar enche e a con
 - Mais flores e abelhas fazem o jardim render mais, até o crescimento desacelerar e você enxamear por Geleia Real, que dá bônus permanente, e começar de novo, mais rápido.
 
 ## Goal & fail state
-- Objetivo da fatia: desbloquear os 12 canteiros e plantar as 5 flores. Depois disso a Enxameação fica disponível. *(you said: siga com o objetivo)*
+- Objetivo da fatia: desbloquear os 12 canteiros e ter 5 tipos de flor plantados ao mesmo tempo (goalKinds). Depois disso a Enxameação fica disponível. *(you said: siga com o objetivo)*
 - Não há como perder: o pior que acontece é o jardim crescer devagar. *(you said)*
 
 ## Features
 - [x] Ilha isométrica com colmeia, 12 canteiros (2 abertos e 10 trancados, desbloqueados com mel por um preço crescente), árvores e arbustos
-- [x] Plantar flores: Margarida, Campânula, Lavanda, Girassol e Zínia, com néctar, pólen, custo e recarga vindos do Unity; flor coletada fica em recarga
+- [x] Plantar flores: 11 no jardim, abertas por nível (Margarida e Campânula no 1, Lavanda 3, Girassol 5, Zínia 7, Papoula 9, Cosmos 11, Calêndula 13, Rosa 15, Dália 17, Hibisco 19); flor coletada fica em recarga
 - [x] Operárias com ciclo completo: sair da colmeia, voar pela rota tracejada até uma flor livre, coletar, voltar e descarregar
 - [x] Colmeia: armazém de néctar com limite e conversão em mel; upgrades de velocidade e de eficiência com +1, +10 e MAX
 - [x] Criar Abelha por mel + pólen, com custo crescente
@@ -86,7 +88,9 @@ Não há como perder. Por volta do minuto 3, o armazém de néctar enche e a con
 - [x] Tocar na colmeia abre as melhorias da colmeia
 - [x] Começo com 2 flores (Margarida e Campânula); as outras aparecem como "???" com silhueta e dizem onde abrem (nível ou Laboratório), e só se revelam ao abrir
 - [x] Laboratório de pesquisa numa estufinha do jardim, que fica cinza com a placa "Nv 4" até o nível 4 (labLevel): uma pesquisa por vez, paga com mel + pólen, que leva tempo (e continua com o jogo fechado) e fica mesmo depois da Enxameação
-- [x] Pesquisa de flores novas: Camomila (muito pólen, recarga rápida) e Tulipa (muito néctar), com a arte do Unity
+- [x] Pesquisa de flores novas: Camomila, Tulipa, Trevo (pólen de sobra), Lírio, Dedaleira (néctar de sobra) e Orquídea (a mais rica); cada uma rende mais que a melhor flor do jardim na hora em que costuma ficar pronta
+- [x] Aba Flores com páginas (6 por página, setas ◀ ▶) e Laboratório com páginas (3 por página)
+- [x] Balanceamento feito com um bot jogando as regras reais por 4 horas de jogo: uma flor nova a cada 5 a 15 min na primeira hora, as do Laboratório até a 3ª hora; o lote da colmeia cresce 6 por nível de Velocidade
 - [x] Adubos (10 níveis): +néctar, recarga mais rápida e +pólen em todas as flores
 - [x] Técnicas das abelhas (10 níveis): asas mais rápidas, cestinha maior e coleta mais ágil
 - [x] Balões de explicação: néctar, mel e pólen no topo, e Velocidade, Eficiência e Armazém no painel da colmeia (com os números de agora); mouse em cima ou toque

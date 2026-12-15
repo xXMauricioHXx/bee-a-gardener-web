@@ -261,3 +261,63 @@
   model: "claude-opus-5-5"
   date: 2026-12-15
   ships: true
+- path: assets/flower-rose.png
+  origin: you
+  tool: "an image the person generated (rosa.jpeg) from a prompt Claude wrote; magenta background keyed out, cropped and resized to 150 px high by a PIL step (Claude Code)"
+  source: {vendor: "the person", product: "rosa.jpeg", url: "rosa.jpeg (repo root)"}
+  date: 2026-12-15
+  ships: true
+- path: assets/flower-poppy.png
+  origin: you
+  tool: "an image the person generated (papoula.jpeg) from a prompt Claude wrote; magenta background keyed out, cropped and resized to 150 px high by a PIL step (Claude Code)"
+  source: {vendor: "the person", product: "papoula.jpeg", url: "papoula.jpeg (repo root)"}
+  date: 2026-12-15
+  ships: true
+- path: assets/flower-cosmos.png
+  origin: you
+  tool: "an image the person generated (cosmos.jpeg) from a prompt Claude wrote; magenta background keyed out, cropped and resized to 150 px high by a PIL step (Claude Code)"
+  source: {vendor: "the person", product: "cosmos.jpeg", url: "cosmos.jpeg (repo root)"}
+  date: 2026-12-15
+  ships: true
+- path: assets/flower-dahlia.png
+  origin: you
+  tool: "an image the person generated (dalia.jpeg) from a prompt Claude wrote; magenta background keyed out, cropped and resized to 150 px high by a PIL step (Claude Code)"
+  source: {vendor: "the person", product: "dalia.jpeg", url: "dalia.jpeg (repo root)"}
+  date: 2026-12-15
+  ships: true
+- path: assets/flower-marigold.png
+  origin: you
+  tool: "an image the person generated (calendula.jpeg) from a prompt Claude wrote; magenta background keyed out, cropped and resized to 150 px high by a PIL step (Claude Code)"
+  source: {vendor: "the person", product: "calendula.jpeg", url: "calendula.jpeg (repo root)"}
+  date: 2026-12-15
+  ships: true
+- path: assets/flower-lily.png
+  origin: you
+  tool: "an image the person generated (lirio.jpeg) from a prompt Claude wrote; magenta background keyed out, cropped and resized to 150 px high by a PIL step (Claude Code)"
+  source: {vendor: "the person", product: "lirio.jpeg", url: "lirio.jpeg (repo root)"}
+  date: 2026-12-15
+  ships: true
+- path: assets/flower-hibiscus.png
+  origin: you
+  tool: "an image the person generated (hibisco.jpeg) from a prompt Claude wrote; magenta background keyed out, cropped and resized to 150 px high by a PIL step (Claude Code)"
+  source: {vendor: "the person", product: "hibisco.jpeg", url: "hibisco.jpeg (repo root)"}
+  date: 2026-12-15
+  ships: true
+- path: assets/flower-clover.png
+  origin: you
+  tool: "an image the person generated (trevo.jpeg) from a prompt Claude wrote; magenta background keyed out, cropped and resized to 150 px high by a PIL step (Claude Code)"
+  source: {vendor: "the person", product: "trevo.jpeg", url: "trevo.jpeg (repo root)"}
+  date: 2026-12-15
+  ships: true
+- path: assets/flower-foxglove.png
+  origin: you
+  tool: "an image the person generated (dedaleira.jpeg) from a prompt Claude wrote; magenta background keyed out, cropped and resized to 150 px high by a PIL step (Claude Code)"
+  source: {vendor: "the person", product: "dedaleira.jpeg", url: "dedaleira.jpeg (repo root)"}
+  date: 2026-12-15
+  ships: true
+- path: assets/flower-orchid.png
+  origin: you
+  tool: "an image the person generated (orquidea.jpeg) from a prompt Claude wrote; magenta background keyed out, cropped and resized to 150 px high by a PIL step (Claude Code)"
+  source: {vendor: "the person", product: "orquidea.jpeg", url: "orquidea.jpeg (repo root)"}
+  date: 2026-12-15
+  ships: true
