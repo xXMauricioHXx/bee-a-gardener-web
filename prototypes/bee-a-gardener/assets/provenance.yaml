@@ -100,8 +100,8 @@
   date: 2026-12-14
 - path: assets\greenhouse.png
   origin: you
-  tool: "an image the person generated (estufa.jpeg); green background keyed out, cropped and resized to 360 px by a PIL step (Claude Code)"
-  source: {vendor: "the person", product: "estufa.jpeg", url: "estufa.jpeg (repo root)"}
+  tool: "an image the person generated (estufa2.jpeg); green background keyed out, cropped and resized to 360 px by a PIL step (Claude Code)"
+  source: {vendor: "the person", product: "estufa2.jpeg", url: "estufa2.jpeg (repo root)"}
   date: 2026-12-14
   ships: true
 - path: assets\grass-tex.png

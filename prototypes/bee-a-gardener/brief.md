@@ -32,6 +32,8 @@ After play: gerei essa imagem de estufa, ela esta com o fundo verde, quero que r
 
 After play: Aumente o tamanho do asset
 
+After play: Utilize o estufa2.jpeg
+
 **Pitch:** Um jardim aconchegante visto de cima, onde você planta flores e suas abelhas operárias voam sozinhas para buscar néctar e pólen, enquanto a colmeia transforma tudo em mel e cresce devagar. *(inferred (strong))*
 
 **Genre:** idle / incremental cozy de jardim
