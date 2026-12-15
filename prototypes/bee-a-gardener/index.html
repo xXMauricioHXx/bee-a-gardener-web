@@ -158,9 +158,9 @@ function hiveBox() { // the hive sprite's box and its door
   return { x, y, w, h, door: { x: x + w * 0.72, y: y + h * 0.66 }, top: { x: x + w * 0.5, y: y + h * 0.18 } };
 }
 const LAB = { i: 1.25, j: 3.25 }; // the Research Lab greenhouse, front-left of the island
-const GH = { w: 155, ax: 180, ay: 205, sw: 360, roof: 230 }; // greenhouse sprite: drawn width; its ground centre and roof top in sprite pixels
+const GH = { w: 200, ax: 180, ay: 205, sw: 360, roof: 230 }; // greenhouse sprite: drawn width; its ground centre and roof top in sprite pixels
 const GH_K = GH.w / GH.sw;
-const LAB_AX = 0.5 * TW, LAB_AY = 0.42 * TH, LAB_TALL = Math.round(GH.ay * GH_K); // half footprint and full height
+const LAB_AX = 0.65 * TW, LAB_AY = 0.46 * TH, LAB_TALL = Math.round(GH.ay * GH_K); // half footprint and full height
 function labBox() { const b = iso(LAB.i, LAB.j); return { x: b.x - LAB_AX, y: b.y - LAB_TALL - 8, w: LAB_AX * 2, h: LAB_TALL + 8 + LAB_AY, bx: b.x, by: b.y, top: b.y - LAB_TALL }; }
 const plotCenter = p => iso(p.i + 0.5, p.j + 0.5);
 const flowerPoint = p => { const c = plotCenter(p); return { x: c.x, y: c.y - 30 }; };

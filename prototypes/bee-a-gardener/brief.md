@@ -30,6 +30,8 @@ After play: Deixar inicialmente 2 flores habilitadas e outras com ? e habilitar 
 
 After play: gerei essa imagem de estufa, ela esta com o fundo verde, quero que remova o fundo verde e adeque para substituir a estufa presente
 
+After play: Aumente o tamanho do asset
+
 **Pitch:** Um jardim aconchegante visto de cima, onde você planta flores e suas abelhas operárias voam sozinhas para buscar néctar e pólen, enquanto a colmeia transforma tudo em mel e cresce devagar. *(inferred (strong))*
 
 **Genre:** idle / incremental cozy de jardim
