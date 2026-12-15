@@ -72,11 +72,10 @@ window.CONFIG = {
   storeGrowth: { value: 1.45, min: 1.05, max: 3, step: 0.05 },   // capacity multiplier per storage level
   convertInterval: { value: 2.0, min: 0.2, max: 10, step: 0.1 }, // seconds between honey batches at level 1
   convertBatch: { value: 10, min: 1, max: 200, step: 1 },        // nectar taken per batch
-  nectarPerHoney: { value: 2, min: 0.5, max: 10, step: 0.1 },    // nectar for one honey at level 1
+  honeyPerNectar: { value: 0.5, min: 0.1, max: 5, step: 0.05 },  // honey made from one nectar at efficiency level 1
   speedFactor: { value: 0.94, min: 0.5, max: 0.99, step: 0.01 }, // interval multiplier per speed level
   minInterval: { value: 0.25, min: 0.05, max: 2, step: 0.05 },   // the fastest a batch can be, seconds
-  effFactor: { value: 0.95, min: 0.5, max: 0.99, step: 0.01 },   // nectar-per-honey multiplier per efficiency level
-  minRatio: { value: 0.6, min: 0.1, max: 2, step: 0.05 },        // the best nectar per honey
+  effGrowth: { value: 1.05, min: 1.01, max: 1.5, step: 0.005 },  // honey-per-nectar multiplier per efficiency level, no ceiling
   batchPerSpeed: { value: 6, min: 0, max: 20, step: 1 },         // extra nectar per batch per speed level
 
   // ---- Upgrade prices (honey) ----

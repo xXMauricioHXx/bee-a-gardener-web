@@ -405,7 +405,7 @@ const mult = () => 1 + state.jelly * tune.jellyBonus;
 const cap = () => tune.storeBase * Math.pow(tune.storeGrowth, state.up.store - 1);
 const interval = () => Math.max(tune.minInterval, tune.convertInterval * Math.pow(tune.speedFactor, state.up.speed - 1));
 const batch = () => tune.convertBatch + tune.batchPerSpeed * (state.up.speed - 1);
-const ratio = () => Math.max(tune.minRatio, tune.nectarPerHoney * Math.pow(tune.effFactor, state.up.eff - 1));
+const ratio = () => tune.honeyPerNectar * Math.pow(tune.effGrowth, state.up.eff - 1); // honey made from 1 nectar
 const beeCost = () => ({ honey: Math.ceil(tune.beeCostHoney * Math.pow(tune.beeCostGrowth, state.beesBought)), pollen: Math.ceil(tune.beeCostPollen * Math.pow(tune.beeCostGrowth, state.beesBought)) });
 const plotsOpen = () => state.plots.filter(p => p.open).length;
 const plotCost = () => Math.ceil(tune.plotCost * Math.pow(tune.plotCostGrowth, plotsOpen() - tune.startOpenPlots));
@@ -442,7 +442,7 @@ const UPG = {
 };
 const UPG_TIP = { // what each hive upgrade does, with today's numbers
   speed: () => `A cada ${interval().toFixed(2)}s a colmeia pega até ${fmt(batch())} néctar e transforma em mel. Cada nível deixa isso mais rápido e o lote um pouco maior.`,
-  eff: () => `Quanto néctar vira 1 mel: agora ${ratio().toFixed(2)}. Com menos néctar por mel, o mesmo néctar rende mais mel.`,
+  eff: () => `Quanto mel sai de 1 néctar: agora ${ratio().toFixed(2)}. A colmeia gasta o mesmo néctar, mas cada nível tira mais mel dele.`,
   store: () => `A colmeia guarda até ${fmt(cap())} néctar. Quando enche, as abelhas esperam na porta até abrir espaço: nada se perde, mas o trabalho para.`,
 };
 const upCost = (k, lvl) => Math.ceil(tune[UPG[k].base] * Math.pow(tune[UPG[k].growth], lvl - 1));
@@ -483,6 +483,16 @@ const RES = [
   { id: 'gather', cat: 'bees', key: 'Gather', name: 'Coleta ágil', icon: 'icon-sparkle', desc: l => `coleta −${pct(1 - Math.pow(1 - tune.techGather, l))}%` },
 ];
 const RES_BY = Object.fromEntries(RES.map(r => [r.id, r]));
+const RES_TIP = { // what each research does, with today's numbers (the hover balloon of its card)
+  flower: r => rl(r.id) >= 1 ? `${r.name}: ${r.desc().split(' · ')[1]}. Já está liberada: escolha-a ao tocar num canteiro vazio.` : `Descobre uma flor nova (${r.desc().split(' · ')[1]}). Pesquisa única: quando termina, a flor aparece na lista dos canteiros.`,
+  nectar: () => `Todas as flores dão mais néctar por visita: +${pct(tune.fertNectar)}% a cada nível. Agora: +${pct(rl('nectar') * tune.fertNectar)}%.`,
+  recharge: () => `As flores se recuperam mais rápido depois que uma abelha colhe: cada nível corta ${pct(tune.fertRecharge)}% do tempo de recarga. Agora: −${pct(1 - Math.pow(1 - tune.fertRecharge, rl('recharge')))}%.`,
+  pollen: () => `Todas as flores dão mais pólen por visita: +${pct(tune.fertPollen)}% a cada nível. Agora: +${pct(rl('pollen') * tune.fertPollen)}%.`,
+  wings: () => `As abelhas voam mais rápido entre a colmeia e as flores: +${pct(tune.techWings)}% a cada nível. Agora: +${pct(rl('wings') * tune.techWings)}%.`,
+  basket: () => `Cada abelha traz mais néctar e pólen por viagem: +${pct(tune.techBasket)}% a cada nível. Agora: +${pct(rl('basket') * tune.techBasket)}%.`,
+  gather: () => `A abelha passa menos tempo colhendo em cada flor: cada nível corta ${pct(tune.techGather)}% do tempo. Agora: ${collectTimeNow().toFixed(2)}s por flor.`,
+};
+const resTip = r => r.flower ? RES_TIP.flower(r) : RES_TIP[r.id]();
 const LAB_CATS = [['flowers', 'Flores'], ['fert', 'Adubos'], ['bees', 'Abelhas']];
 const rl = id => state.res[id];
 const resMax = r => r.flower ? 1 : tune.labMaxLevel;
@@ -846,7 +856,7 @@ function update(dt) {
   while (s.convertT >= iv) {
     s.convertT -= iv;
     const n = Math.min(s.nectar, batch());
-    if (n > 0) { s.nectar -= n; addHoney(n / ratio()); }
+    if (n > 0) { s.nectar -= n; addHoney(n * ratio()); }
   }
   // Rates for the HUD and for away earnings: a 1-second window, smoothed.
   s.win.t += dt;
@@ -1337,12 +1347,20 @@ function drawPanelBody(tab) {
     panelTitle('FLORES');
     const empty = s.plots.some(p => p.open && !p.flower);
     text(s.sel >= 0 && !s.plots[s.sel].flower ? 'Escolha a flor do canteiro' : empty ? 'Planta no próximo canteiro vazio' : 'Abra um canteiro no Jardim', 1126, 160, 15, '#7a5a35', 'center', 600);
-    const per = 6, pg = pager('flowers', FLOWERS.length, per, 562);
+    const per = 6, pg = pager('flowers', FLOWERS.length, per, 562), planted = {};
+    s.plots.forEach(p => { if (p.flower) planted[p.flower] = (planted[p.flower] || 0) + 1; }); // how many beds hold each kind
     FLOWERS.slice(pg * per, pg * per + per).forEach((f, k) => {
       const y = 176 + k * 63, unlocked = flowerOpen(f.id), cost = fv(f.id, 'Cost'), needRes = f.res && rl(f.id) < 1;
       rr(1004, y, 244, 58, 12); ctx.fillStyle = unlocked ? '#fffdf6' : '#f1ebe0'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#efd9ad'; ctx.stroke();
       if (unlocked) {
         icon('flower-' + f.id, 1033, y + 29, 48);
+        const n = planted[f.id] || 0;
+        if (n) { // a green badge on the flower: how many of it grow in the garden
+          const label = n > 99 ? '99+' : String(n), bw = Math.max(22, textW(label, 13) + 10);
+          rr(1018 - bw / 2, y + 2, bw, 22, 11); ctx.fillStyle = '#5cbf2a'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fffdf6'; ctx.stroke();
+          text(label, 1018, y + 14, 13, '#fff');
+        }
+        tip('fl-' + f.id, 1004, y, 158, 58, f.name, n ? `Plantada em ${n} ${n === 1 ? 'canteiro' : 'canteiros'}. Cada uma dá ${fmt(yieldOf(f.id, 'Nectar'))} néctar e ${fmt(yieldOf(f.id, 'Pollen'))} pólen por visita.` : `Ainda não plantada. Cada uma dá ${fmt(yieldOf(f.id, 'Nectar'))} néctar e ${fmt(yieldOf(f.id, 'Pollen'))} pólen por visita.`);
         text(f.name, 1062, y + 18, 17, '#4a2f14', 'left');
         icon('icon-nectar', 1068, y + 41, 16); text(fmt(yieldOf(f.id, 'Nectar')), 1079, y + 42, 14, '#7a3a9a', 'left');
         icon('icon-pollen', 1116, y + 41, 16); text(fmt(yieldOf(f.id, 'Pollen')), 1127, y + 42, 14, '#8a6000', 'left');
@@ -1445,6 +1463,7 @@ function drawPanelBody(tab) {
     // what is running now
     rr(1004, 152, 244, 62, 14); ctx.fillStyle = state.lab ? '#eaf7ee' : '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = state.lab ? '#9fd27a' : '#efd9ad'; ctx.stroke();
     flask(1030, 183, 34, state.lab ? '#7fd14a' : '#cfe8f2');
+    tip('lab-now', 1004, 152, 244, 62, 'Laboratório', 'Pesquisa uma coisa de cada vez, pagando mel e pólen. O tempo corre mesmo com o jogo fechado, e o que foi pesquisado fica depois de Enxamear.');
     if (s.lab) {
       const r = RES_BY[s.lab.id], k = Math.min(1, 1 - s.lab.left / s.lab.total);
       text(r.name, 1052, 168, 16, '#4a2f14', 'left'); text(fmtClock(s.lab.left), 1238, 168, 15, '#2f7a12', 'right');
@@ -1463,7 +1482,10 @@ function drawPanelBody(tab) {
       rr(1004, y, 244, 98, 14); ctx.fillStyle = done ? '#f3f8ec' : '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#efd9ad'; ctx.stroke();
       if (r.flower && !done) mystery('flower-' + r.flower, 1030, y + 28, 42); else if (r.flower) icon('flower-' + r.flower, 1030, y + 28, 42); else icon(r.icon, 1030, y + 28, 34);
       // title, what it does now, what the next level does, then the button: each line clear of the next
-      text(r.flower && !done ? 'Flor misteriosa' : r.name, 1056, y + 16, 17, '#4a2f14', 'left');
+      const title = r.flower && !done ? 'Flor misteriosa' : r.name;
+      text(title, 1056, y + 16, 17, '#4a2f14', 'left');
+      qmark(1056 + textW(title, 17) + 14, y + 16);
+      tip('res-' + r.id, 1004, y, 244, 58, title, resTip(r));
       if (!r.flower) text(`${lv}/${max}`, 1238, y + 16, 14, '#8a6a45', 'right');
       text(r.flower && done ? 'Pronta: plante num canteiro' : lv === 0 && !r.flower ? 'ainda sem efeito' : r.desc(lv), 1056, y + 35, 13, '#5a3a1a', 'left', 600);
       if (!r.flower && !done) text(`próximo: ${r.desc(lv + 1)}`, 1056, y + 51, 13, '#2f7a12', 'left', 600);
@@ -1479,7 +1501,7 @@ function drawPanelBody(tab) {
     buyModes(154);
     const desc = {
       speed: [`um lote a cada ${interval().toFixed(2)}s`, () => { s.up.speed++; const v = interval(); s.up.speed--; return `próximo: ${v.toFixed(2)}s`; }],
-      eff: [`${ratio().toFixed(2)} néctar = 1 mel`, () => { s.up.eff++; const v = ratio(); s.up.eff--; return `próximo: ${v.toFixed(2)} néctar`; }],
+      eff: [`1 néctar = ${ratio().toFixed(2)} mel`, () => { s.up.eff++; const v = ratio(); s.up.eff--; return `próximo: ${v.toFixed(2)} mel`; }],
       store: [`guarda ${fmt(cap())} néctar`, () => { s.up.store++; const v = cap(); s.up.store--; return `próximo: ${fmt(v)} néctar`; }],
     };
     ['speed', 'eff', 'store'].forEach((k, n) => {
