@@ -237,3 +237,21 @@
   licence: {id: OFL-1.1}
   date: 2026-12-14
   ships: true
+- path: assets/music.mp3
+  origin: unknown             # TODO: fill in where it came from and its licence before sharing
+  tool: "supplied by the person as cotton-toys-soundroll-main-version-16753-01-17.mp3"
+  source: {vendor: "unknown", product: "Cotton Toys (main version)", url: "unknown"}
+  date: 2026-12-15
+  ships: true
+- path: assets/pickup.mp3
+  origin: unknown             # TODO: fill in where it came from and its licence before sharing
+  tool: "supplied by the person as pickup-item.mp3; its first 1.1 s kept by whole MP3 frames (no re-encode) by a Python step (Claude Code)"
+  source: {vendor: "unknown", product: "pickup-item.mp3", url: "unknown"}
+  date: 2026-12-15
+  ships: true
+- path: assets/sounds.js
+  origin: code
+  tool: "assets/pickup.mp3 as a base64 data URL, packed by a Python step"
+  model: "claude-opus-5-5"
+  date: 2026-12-15
+  ships: true

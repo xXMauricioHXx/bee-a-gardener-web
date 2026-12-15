@@ -8,6 +8,10 @@
 window.CONFIG = {
   seed: 1, // every gameplay random call reads rng(), seeded from this (or ?seed= in the address)
   volume: { value: 0.5, min: 0, max: 1, step: 0.05 },
+  musicVolume: { value: 0.5, min: 0, max: 1, step: 0.05 },       // background music, as a share of volume
+  pickupVolume: { value: 0.6, min: 0, max: 1, step: 0.05 },      // the bee's pickup sound, as a share of volume
+  pickupSeconds: { value: 1, min: 0.1, max: 1.1, step: 0.05 },   // how much of the start of pickup.mp3 plays
+  pickupGap: { value: 0.12, min: 0, max: 2, step: 0.01 },        // least time between two pickup sounds, so many bees don't pile up
 
   // ---- Start of a garden ----
   startHoney: { value: 20, min: 0, max: 500, step: 1 },          // honey at the start (and after a swarm)
