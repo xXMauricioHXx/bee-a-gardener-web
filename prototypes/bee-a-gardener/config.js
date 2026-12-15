@@ -55,6 +55,18 @@ window.CONFIG = {
   camWheel: { value: 0.0015, min: 0.0002, max: 0.01, step: 0.0001 }, // zoom per wheel unit
   camGlide: { value: 5, min: 1, max: 20, step: 0.5 },             // how fast the camera glides to a lot or to the centre
 
+  // ---- Decorations: bought with pollen in the Decorações tab, placed on free grass, kept after swarming ----
+  decoTreeCost: { value: 40, min: 1, max: 100000, step: 1 },      // pollen for the first tree of a kind
+  decoBushCost: { value: 20, min: 1, max: 100000, step: 1 },      // pollen for the first bush of a kind
+  decoFlowerCost: { value: 8, min: 1, max: 100000, step: 1 },     // pollen for the first flower patch of a kind
+  decoCostGrowth: { value: 1.25, min: 1, max: 3, step: 0.05 },    // each one of the same kind costs this many times the last
+  decoRefund: { value: 0.5, min: 0, max: 1, step: 0.05 },         // share of the pollen back when one is sold
+  decoBonusEvery: { value: 5, min: 1, max: 50, step: 1 },         // decorations for each step of the nectar bonus
+  decoBonusStep: { value: 0.01, min: 0, max: 0.2, step: 0.01 },   // extra nectar per step
+  decoBonusMax: { value: 0.2, min: 0, max: 2, step: 0.01 },       // the most extra nectar decorations give
+  decoGap: { value: 0.45, min: 0.1, max: 2, step: 0.05 },         // the closest two decorations may stand, in tiles
+  decoSceneryGap: { value: 0.8, min: 0.1, max: 3, step: 0.05 },   // the closest a decoration may stand to the hive, the lab and the fixed trees and bushes
+
   // ---- Hive: nectar storage and honey making ----
   storeBase: { value: 200, min: 20, max: 5000, step: 10 },       // nectar the hive holds at level 1
   storeGrowth: { value: 1.45, min: 1.05, max: 3, step: 0.05 },   // capacity multiplier per storage level

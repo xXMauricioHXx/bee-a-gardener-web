@@ -52,6 +52,10 @@ After play: bottle.jpeg substitua o icone da pesquisa por esse (um frasco novo, 
 
 After play: Penso em adicionar a opção de comprar mais terrenos, expandindo o espaço gramado possibilitando novas construções. A camera poderia se mover, fazer um arrasta e solta e dar zoom em determinados lugares
 
+After play: O chão ainda tem pequenas flores, algumas ficam embaixo dos sprites de cima; gerei o ground.jpeg (grama lisa), com a cor B (mais viva); tirar as florzinhas soltas do chão
+
+After play: Ao invés de "Flores" no botão de baixo (que repete o toque no canteiro vazio), ter "Decorações", que usa o pólen para comprar pedras, árvores, flores e até outras construções
+
 **Pitch:** Um jardim aconchegante visto de cima, onde você planta flores e suas abelhas operárias voam sozinhas para buscar néctar e pólen, enquanto a colmeia transforma tudo em mel e cresce devagar. *(inferred (strong))*
 
 **Genre:** idle / incremental cozy de jardim
@@ -109,8 +113,11 @@ Não há como perder. Por volta do minuto 3, o armazém de néctar enche e a con
 - [x] HUD: nível/XP, néctar, mel, pólen e produção por segundo; números curtos (12.4K) que sobem suave
 - [x] Terrenos (fase 1): 6 lotes de grama em volta da ilha, vendidos em ordem por mel e liberados por nível do jogador (placa no lote seguinte e cartão na aba Jardim); cada lote traz 4 canteiros trancados; o terreno fica depois de Enxamear, os canteiros dele voltam a fechar como os da ilha; a câmera desliza até o lote comprado
 - [x] Câmera: arrastar move o jardim (um toque rápido continua abrindo as coisas), pinça e roda do mouse dão zoom no ponto do dedo ou do mouse, limites de zoom e de distância da ilha, botão Centralizar
-- [ ] Terrenos (fase 2): um espaço de construção por lote, com Fonte (recarga das flores) e Apiário (pólen), arte gerada por você
-- [ ] Terrenos (fase 3): botão Decorar, um modo de edição para comprar e arrastar árvores, arbustos e caminhos, só estéticos
+- [ ] Terrenos (fase 2): Fonte (recarga das flores) e Apiário (pólen) como a categoria Construções da aba Decorações, uma de cada, arte gerada por você
+- [x] Decorações (no lugar da aba Flores; plantar segue pelo canteiro vazio): Árvores, Arbustos e Flores com a arte que já existe, pagas com pólen (cada compra do mesmo item um pouco mais cara); comprar põe o item no meio da tela para arrastar, vermelho onde não pode (fora do terreno, em cima de canteiro, colmeia, estufa ou colado em outra decoração), com Colocar e Cancelar; tocar numa decoração colocada abre Mover e Vender (metade do pólen de volta); +1% de néctar a cada 5 decorações, até +20%; ficam ao Enxamear
+- [x] Decorações: Pedras (8 recortadas da folha de pedras que você trouxe, preço pelo tamanho), listas com páginas de 4
+- [x] Decorações: 6 gramas (na categoria Plantas, antes Arbustos) e 8 flores (margaridas e rosinhas em 4 tamanhos) recortadas da folha que você trouxe; as cercas ficaram de fora
+- [ ] Decorações: o ícone próprio da aba, com arte gerada por você
 - [ ] Ganhos offline: ao voltar, "Enquanto você estava fora: +X néctar, +Y mel"
 - [x] Enxameação: trocar a partida por Geleia Real, com +10% de produção permanente por unidade e o ganho mostrado no botão; fica no fim da aba Missões e só abre com as 10 missões resgatadas
 - [x] Missões (aba no lugar de Melhorias, que já abre tocando na colmeia): 10 por jardim, contando só o jardim atual (flores, abelhas, canteiros, Velocidade, mel feito, nível de flor, tipos de flor), com barra de progresso, botão Resgatar que dá mel ou pólen, selo com quantas estão prontas e 4 por página; recomeçam a cada Enxamear com recompensas 2,5x maiores, metas de mel 2,5x maiores e metas de contagem um pouco maiores (+1 a +6). No bot: 1º jardim em 53 min, 2º em 43, 3º em 66

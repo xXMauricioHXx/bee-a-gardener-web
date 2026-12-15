@@ -37,7 +37,7 @@ const FONT = "'Fredoka', 'Trebuchet MS', sans-serif";
 const TITLE = 'Bee a Gardener';
 const CONTROLS = [
   'Toque ou clique nos canteiros, nas flores e na colmeia',
-  'Abas: 1 Abelhas · 2 Flores · 3 Jardim · 4 Melhorias · 5 Laboratório',
+  'Abas: 1 Abelhas · 2 Decorações · 3 Jardim · 4 Missões · 5 Laboratório',
   'Atalhos: F planta · B cria abelha · G abre canteiro · Espaço toca a colmeia',
   'Arraste para mover o jardim · pinça ou roda do mouse para zoom',
   'P: pausa · M: som',
@@ -104,7 +104,10 @@ const IMG = {};
   'flower-dahlia', 'flower-foxglove', 'flower-hibiscus', 'flower-orchid', 'icon-research', 'icon-bee', 'icon-flower', 'icon-garden',
   'icon-upgrade', 'icon-nectar', 'icon-honey', 'icon-pollen', 'icon-plus', 'icon-lock', 'icon-clock',
   'icon-sparkle', 'icon-gear', 'fence-long', 'fence-corner', 'fence-short', 'bush-a', 'bush-b',
-  'bush-c', 'bush-d', 'tree-a', 'tree-b', 'wild-white', 'wild-pink', 'greenhouse'].forEach(n => {
+  'bush-c', 'bush-d', 'tree-a', 'tree-b', 'wild-white', 'wild-pink', 'greenhouse',
+  'rock-pebbles', 'rock-pile', 'rock-stone', 'rock-pebbled', 'rock-slab', 'rock-cairn', 'rock-crag', 'rock-arch',
+  'deco-grass-tuft', 'deco-grass-clump', 'deco-grass-bunch', 'deco-grass-low', 'deco-grass-tall', 'deco-grass-reed',
+  'deco-daisy', 'deco-daisies', 'deco-daisy-bouquet', 'deco-daisy-bush', 'deco-pink', 'deco-pinks', 'deco-pink-bouquet', 'deco-pink-bush'].forEach(n => {
   const im = new Image(); im.src = (window.SPRITES && SPRITES[n]) || `assets/${n}.png`; IMG[n] = im;
 });
 const ok = im => im && im.complete && im.naturalWidth > 0;
@@ -152,12 +155,47 @@ const LOTS = [
   { i0: -0.25, i1: 6.25, j0: -3.25, j1: -0.25, beds: [[2, -2], [3, -2], [2, -3], [3, -3]] },
   { i0: -3.25, i1: -0.25, j0: -3.25, j1: -0.25, beds: [[-2, -2], [-2, -3], [-3, -2], [-3, -3]] },
 ];
-LOTS.forEach(L => { L.wild = [[L.i0 + 0.5, L.j1 - 0.4, 'p'], [L.i1 - 0.45, L.j0 + 0.6, 'w'], [L.i1 - 0.5, L.j1 - 0.5, 'p'], [L.i0 + 0.4, L.j0 + 0.5, 'w']]; });
 const BEDS = [...PLOT_CELLS.map(([i, j]) => [i, j, -1]), ...LOTS.flatMap((L, n) => L.beds.map(([i, j]) => [i, j, n]))]; // [i, j, lot]: the island's beds are lot -1
 const lotLevel = n => tune[`lot${n + 1}Level`], lotCost = n => tune[`lot${n + 1}Cost`];
 const lotCenter = L => iso((L.i0 + L.i1) / 2, (L.j0 + L.j1) / 2);
 const toIJ = (x, y) => ({ i: ((x - CX) / (TW / 2) + (y - CY) / (TH / 2)) / 2, j: ((y - CY) / (TH / 2) - (x - CX) / (TW / 2)) / 2 }); // a world point to tiles
 const inRect = (r, i, j) => i >= r.i0 && i <= r.i1 && j >= r.j0 && j <= r.j1;
+// Decorations: bought with pollen in the Decorações tab and placed on free grass. Price: deco<Key>Cost in config.js.
+const DECOS = [ // sprite, name, category, drawn width
+  { id: 'tree-a', name: 'Árvore florida', cat: 'trees', w: 112 },
+  { id: 'tree-b', name: 'Árvore alta', cat: 'trees', w: 112 },
+  { id: 'bush-a', name: 'Arbusto', cat: 'bushes', w: 76 },
+  { id: 'bush-b', name: 'Moita', cat: 'bushes', w: 76 },
+  { id: 'bush-c', name: 'Moita florida', cat: 'bushes', w: 80 },
+  { id: 'bush-d', name: 'Arbusto florido', cat: 'bushes', w: 80 },
+  { id: 'deco-grass-tuft', name: 'Tufinho', cat: 'bushes', w: 30, key: 'Flower' },
+  { id: 'deco-grass-clump', name: 'Tufo de grama', cat: 'bushes', w: 44, key: 'Flower' },
+  { id: 'deco-grass-bunch', name: 'Touceira', cat: 'bushes', w: 36, key: 'Flower' },
+  { id: 'deco-grass-low', name: 'Grama baixa', cat: 'bushes', w: 54, key: 'Flower' },
+  { id: 'deco-grass-tall', name: 'Capim alto', cat: 'bushes', w: 50, key: 'Flower' },
+  { id: 'deco-grass-reed', name: 'Capim', cat: 'bushes', w: 46, key: 'Flower' },
+  { id: 'deco-daisy', name: 'Margarida', cat: 'flowers', w: 36 },
+  { id: 'deco-daisies', name: 'Margaridas', cat: 'flowers', w: 50 },
+  { id: 'deco-daisy-bouquet', name: 'Buquê branco', cat: 'flowers', w: 60, key: 'Bush' },
+  { id: 'deco-daisy-bush', name: 'Moita branca', cat: 'flowers', w: 82, key: 'Bush' },
+  { id: 'deco-pink', name: 'Flor rosa', cat: 'flowers', w: 36 },
+  { id: 'deco-pinks', name: 'Rosinhas', cat: 'flowers', w: 50 },
+  { id: 'deco-pink-bouquet', name: 'Buquê rosa', cat: 'flowers', w: 60, key: 'Bush' },
+  { id: 'deco-pink-bush', name: 'Moita rosa', cat: 'flowers', w: 82, key: 'Bush' },
+  { id: 'wild-white', name: 'Florzinhas', cat: 'flowers', w: 34 },
+  { id: 'wild-pink', name: 'Florzinhas rosa', cat: 'flowers', w: 34 },
+  // rocks are priced by size: key names the price they share (a flower patch, a bush or a tree)
+  { id: 'rock-pebbles', name: 'Pedrinhas', cat: 'rocks', w: 38, key: 'Flower' },
+  { id: 'rock-pile', name: 'Monte de pedras', cat: 'rocks', w: 56, key: 'Flower' },
+  { id: 'rock-stone', name: 'Pedra', cat: 'rocks', w: 52, key: 'Bush' },
+  { id: 'rock-pebbled', name: 'Pedra com seixos', cat: 'rocks', w: 62, key: 'Bush' },
+  { id: 'rock-slab', name: 'Laje', cat: 'rocks', w: 54, key: 'Bush' },
+  { id: 'rock-cairn', name: 'Pilha de pedras', cat: 'rocks', w: 56, key: 'Bush' },
+  { id: 'rock-crag', name: 'Rochedo', cat: 'rocks', w: 84, key: 'Tree' },
+  { id: 'rock-arch', name: 'Portal de pedra', cat: 'rocks', w: 88, key: 'Tree' },
+];
+const DECO_BY = Object.fromEntries(DECOS.map(d => [d.id, d]));
+const DECO_CATS = [['trees', 'Árvores', 'Tree'], ['bushes', 'Plantas', 'Bush'], ['flowers', 'Flores', 'Flower'], ['rocks', 'Pedras', 'Bush']]; // id, name, config key
 const FLOWERS = [ // in the order the Flores tab lists them; res: found in the Research Lab before it can be planted
   { id: 'daisy', name: 'Margarida' }, { id: 'bluebell', name: 'Campânula' },
   { id: 'lavender', name: 'Lavanda' }, { id: 'sunflower', name: 'Girassol' },
@@ -177,8 +215,6 @@ function decorBox(n, key) { // where a scenery sprite is drawn: its box and its 
   const w = tune[key + 'Width'], p = iso(tune[key + 'I'], tune[key + 'J']), im = IMG[n], h = ok(im) ? w * im.naturalHeight / im.naturalWidth : w;
   return { x: p.x - w / 2, y: p.y - h + 8, w, h, d: tune[key + 'I'] + tune[key + 'J'] };
 }
-const WILD = [[0.6, 2.0, 'w'], [2.3, 4.2, 'p'], [3.6, 4.3, 'w'], [4.7, 4.2, 'p'],
-  [5.9, 1.3, 'w'], [6.0, 3.2, 'p'], [1.8, 0.2, 'p'], [3.2, 0.25, 'w'], [4.8, 0.3, 'p'], [0.3, 1.6, 'p'], [1.7, 2.5, 'w']];
 function hiveBox() { // the hive sprite's box and its door
   const im = IMG.hive, w = HIVE.w, h = ok(im) ? w * im.naturalHeight / im.naturalWidth : w * 1.08;
   const b = iso(HIVE.i, HIVE.j), x = b.x - w / 2, y = b.y + 30 - h;
@@ -253,7 +289,7 @@ const canMove = () => scene === 'play' && state && !state.modal;
 const overUI = p => ui.some(u => inBox(p, u)) || !!(state && state.tab && p.x >= 992 && p.y >= 90 && p.y <= 625); // a drag here is not the camera's
 addEventListener('pointerdown', e => {
   startAudio();
-  const p = logical(e); ptrs.set(e.pointerId, { ...p, sx: p.x, sy: p.y, moved: false, ui: overUI(p) });
+  const p = logical(e), grab = placeGrab(p); ptrs.set(e.pointerId, { ...p, sx: p.x, sy: p.y, moved: false, ui: overUI(p) || !!grab, grab });
   if (ptrs.size === 2) {
     const [a, b] = [...ptrs.values()];
     pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
@@ -271,6 +307,7 @@ addEventListener('pointermove', e => {
     pinch = { d, mid }; return;
   }
   if (!q.moved && Math.hypot(p.x - q.sx, p.y - q.sy) * viewScale > tune.camDragPx) q.moved = true; // camDragPx is in screen pixels
+  if (q.moved && q.grab && state.place) { const w = toWorld(p.x, p.y), ij = toIJ(w.x, w.y); state.place.i = ij.i + q.grab.di; state.place.j = ij.j + q.grab.dj; return; }
   if (q.moved && !q.ui && canMove()) panBy(dx, dy);
 });
 function pointerEnd(e, tap) {
@@ -425,7 +462,7 @@ const upQuote = k => quote(state.up[k], tune.upgradeMaxLevel, l => upCost(k, l))
 // Flower upgrades (the Unity flower management panel): each flower kind has a level; every
 // level adds a share of its base nectar and pollen per visit, for every bed of that kind.
 const flowerMult = id => 1 + tune.flowerYieldPerLevel * (state.flowerLv[id] - 1);
-const yieldOf = (id, k) => fv(id, k) * flowerMult(id) * mult() * (k === 'Nectar' ? fertN() : fertP()); // k: 'Nectar' or 'Pollen'
+const yieldOf = (id, k) => fv(id, k) * flowerMult(id) * mult() * (k === 'Nectar' ? fertN() * (1 + decoBonus()) : fertP()); // k: 'Nectar' or 'Pollen'
 const flowerUpCost = (id, lvl) => Math.ceil(Math.max(1, fv(id, 'Cost')) * tune.flowerUpCostMult * Math.pow(tune.flowerUpGrowth, lvl - 1));
 const flowerQuote = id => quote(state.flowerLv[id], tune.flowerMaxLevel, l => flowerUpCost(id, l));
 
@@ -476,7 +513,7 @@ function reset() {
     t: 0, score: 0, gained: '',
     honey: tune.startHoney, nectar: 0, pollen: 0, jelly: 0, gardenHoney: 0, swarms: 0,
     xp: 0, level: 1, beesBought: 0, bees: [], convertT: 0,
-    lots: 0, plots: BEDS.map(([i, j, lot], k) => ({ i, j, lot, open: k < tune.startOpenPlots, flower: null, recharge: 0, reserved: false, tapCd: 0, pop: 0 })),
+    lots: 0, decos: [], place: null, decoSel: -1, decoCat: 'trees', plots: BEDS.map(([i, j, lot], k) => ({ i, j, lot, open: k < tune.startOpenPlots, flower: null, recharge: 0, reserved: false, tapCd: 0, pop: 0 })),
     up: { speed: 1, eff: 1, store: 1 }, flowerLv: Object.fromEntries(FLOWERS.map(f => [f.id, 1])), flowerSel: 'daisy', flowerPlot: -1, buyMode: 1, tab: null, lastTab: 'bees', panelK: 0, sel: -1,
     floats: [], toasts: [], modal: null, goalDone: false, missions: MISSIONS.map(() => false), mNote: MISSIONS.map(() => false), hiveCd: 0, hivePop: 0,
     disp: { honey: tune.startHoney, nectar: 0, pollen: 0, xp: 0 },
@@ -488,6 +525,67 @@ function reset() {
 }
 const owned = p => p.lot < state.lots; // a bed on land you have
 const bedsOwned = () => state.plots.filter(owned).length;
+
+// ---- Decorations: buy, place by dragging, move, sell ----------------------------------
+const decoKey = id => DECO_BY[id].key || DECO_CATS.find(c => c[0] === DECO_BY[id].cat)[2];
+const decoCount = id => state.decos.filter(d => d.id === id).length;
+const decoCost = id => Math.ceil(tune[`deco${decoKey(id)}Cost`] * Math.pow(tune.decoCostGrowth, decoCount(id)));
+const decoBonus = () => Math.min(tune.decoBonusMax, Math.floor(state.decos.length / tune.decoBonusEvery) * tune.decoBonusStep); // extra share of nectar
+function decoBox(d) { // a decoration's sprite box in world points; (d.i, d.j) is the ground it stands on
+  const D = DECO_BY[d.id], im = IMG[d.id], p = iso(d.i, d.j), h = ok(im) ? D.w * im.naturalHeight / im.naturalWidth : D.w;
+  return { x: p.x - D.w / 2, y: p.y - h + 8, w: D.w, h };
+}
+function placeOk(i, j, skip = -1) { // free grass: on land you have, off the beds, the buildings, the scenery and other decorations
+  const m = 0.2, near = (a, b, r) => Math.hypot(i - a, j - b) < r;
+  if (!landRects().some(r => i > r.i0 + m && i < r.i1 - m && j > r.j0 + m && j < r.j1 - m)) return false;
+  if (state.plots.some(p => owned(p) && i > p.i - m && i < p.i + 1 + m && j > p.j - m && j < p.j + 1 + m)) return false;
+  if (near(HIVE.i, HIVE.j, 1 + tune.decoSceneryGap / 2) || near(LAB.i, LAB.j, 1 + tune.decoSceneryGap / 2)) return false;
+  if (DECOR.some(([, key]) => near(tune[key + 'I'], tune[key + 'J'], tune.decoSceneryGap))) return false;
+  return !state.decos.some((d, k) => k !== skip && near(d.i, d.j, tune.decoGap));
+}
+function startPlace(id) { // a new decoration shows up mid-screen, ready to drag; paid when it is put down
+  const c = decoCost(id);
+  if (state.pollen < c) { toast('Falta pólen'); sfx.no(); return false; }
+  const w = toWorld(W / 2, H / 2 + 60), ij = toIJ(w.x, w.y);
+  state.place = { id, i: ij.i, j: ij.j, from: -1 }; state.tab = null; state.sel = -1; state.decoSel = -1; sfx.tap(); return true;
+}
+function movePlace(k) { const d = state.decos[k]; if (!d) return; state.place = { id: d.id, i: d.i, j: d.j, from: k }; state.decoSel = -1; sfx.tap(); }
+function confirmPlace() {
+  const P = state.place; if (!P) return false;
+  if (!placeOk(P.i, P.j, P.from)) { toast('Escolha um lugar livre na grama'); sfx.no(); return false; }
+  if (P.from >= 0) Object.assign(state.decos[P.from], { i: P.i, j: P.j });
+  else {
+    const c = decoCost(P.id);
+    if (state.pollen < c) { toast('Falta pólen'); sfx.no(); return false; }
+    const before = decoBonus(); state.pollen -= c; state.decos.push({ id: P.id, i: P.i, j: P.j, paid: c });
+    if (decoBonus() > before) toast(`Decorações: néctar +${Math.round(decoBonus() * 100)}%`, '#2f7a12');
+  }
+  const p = iso(P.i, P.j); float(p.x, p.y - 50, P.from >= 0 ? 'No lugar novo!' : DECO_BY[P.id].name, '#2f7a12');
+  events.push({ type: 'deco', id: P.id, moved: P.from >= 0, count: state.decos.length });
+  state.place = null; sfx.plant(); return true;
+}
+function sellDeco(k) { // part of the pollen comes back
+  const d = state.decos[k]; if (!d) return false;
+  const back = Math.floor((d.paid || 0) * tune.decoRefund), p = iso(d.i, d.j);
+  state.decos.splice(k, 1); state.pollen += back; state.decoSel = -1;
+  float(p.x, p.y - 50, `+${fmt(back)}`, '#b07a00', 'icon-pollen');
+  sfx.plant(); events.push({ type: 'sell', id: d.id, refund: back }); return true;
+}
+function decoAt(x, y) { // the front-most decoration under a world point (the middle of its sprite)
+  let best = -1, bd = -Infinity;
+  state.decos.forEach((d, k) => {
+    const b = decoBox(d);
+    if (x > b.x + b.w * 0.15 && x < b.x + b.w * 0.85 && y > b.y + b.h * 0.1 && y < b.y + b.h && d.i + d.j > bd) { bd = d.i + d.j; best = k; }
+  });
+  return best;
+}
+function placeGrab(p) { // a press on the decoration being placed: the offset that keeps it under the finger
+  if (scene !== 'play' || !state || !state.place || state.modal) return null;
+  const P = state.place, b = scr(decoBox(P));
+  if (!inBox(p, { x: b.x - 10, y: b.y - 10, w: b.w + 20, h: b.h + 20 })) return null;
+  const w = toWorld(p.x, p.y), ij = toIJ(w.x, w.y);
+  return { di: P.i - ij.i, dj: P.j - ij.j };
+}
 function toast(msg, col = '#5a3a1a') { state.toasts.push({ msg, col, t: 0 }); if (state.toasts.length > 3) state.toasts.shift(); }
 function float(x, y, txt, col = '#7a4a10', ic = null) { state.floats.push({ x, y, txt, col, ic, t: 0 }); if (state.floats.length > 40) state.floats.shift(); }
 function addHoney(h) {
@@ -631,7 +729,7 @@ function checkGoal() {
 }
 function swarm() {
   const g = jellyGain(); if (!state.goalDone || g < 1) return false;
-  const keep = { jelly: state.jelly + g, swarms: state.swarms + 1, level: state.level, xp: state.xp, res: state.res, lab: state.lab, labCat: state.labCat, lots: state.lots }; // research and land stay
+  const keep = { jelly: state.jelly + g, swarms: state.swarms + 1, level: state.level, xp: state.xp, res: state.res, lab: state.lab, labCat: state.labCat, lots: state.lots, decos: state.decos }; // research, land and decorations stay
   reset(); Object.assign(state, keep); state.disp.honey = state.honey; camHome();
   toast(`Novo jardim! Geleia Real: ${state.jelly} (+${Math.round(state.jelly * tune.jellyBonus * 100)}% de produção)`, '#2f7a12');
   sfx.level(); events.push({ type: 'swarm', jelly: state.jelly }); save(); return true;
@@ -695,7 +793,7 @@ function save() {
       at: Date.now(), honey: s.honey, nectar: s.nectar, pollen: s.pollen, jelly: s.jelly, gardenHoney: s.gardenHoney,
       swarms: s.swarms, xp: s.xp, level: s.level, beesBought: s.beesBought, bees: s.bees.length, up: s.up, flowerLv: s.flowerLv,
       plots: s.plots.map(p => [p.open ? 1 : 0, p.flower]), goalDone: s.goalDone, missions: s.missions,
-      rateHoney: s.rateHoney, ratePollen: s.ratePollen, muted, res: s.res, lab: s.lab, lots: s.lots,
+      rateHoney: s.rateHoney, ratePollen: s.ratePollen, muted, res: s.res, lab: s.lab, lots: s.lots, decos: s.decos.map(d => [d.id, +d.i.toFixed(3), +d.j.toFixed(3), d.paid || 0]),
     }));
   } catch (e) { /* private mode: play on without saving */ }
 }
@@ -709,6 +807,8 @@ function load() {
   if (d.up) Object.assign(s.up, d.up);
   if (d.flowerLv) FLOWERS.forEach(f => { const v = d.flowerLv[f.id]; if (Number.isFinite(v) && v >= 1) s.flowerLv[f.id] = Math.floor(v); });
   if (Number.isFinite(d.lots)) s.lots = Math.max(0, Math.min(LOTS.length, Math.floor(d.lots)));
+  if (Array.isArray(d.decos)) s.decos = d.decos.filter(v => Array.isArray(v) && DECO_BY[v[0]] && Number.isFinite(v[1]) && Number.isFinite(v[2]))
+    .map(v => ({ id: v[0], i: v[1], j: v[2], paid: Number.isFinite(v[3]) ? v[3] : 0 }));
   if (Array.isArray(d.plots)) d.plots.forEach((v, k) => { if (s.plots[k]) { s.plots[k].open = !!v[0]; s.plots[k].flower = FL(v[1]) ? v[1] : null; } });
   if (Array.isArray(d.missions)) MISSIONS.forEach((m, k) => { s.missions[k] = !!d.missions[k]; s.mNote[k] = s.missions[k]; });
   s.goalDone = goalMet(); // a save from before missions starts its list now
@@ -779,6 +879,10 @@ function plotAt(x, y) {
   return -1;
 }
 function worldTap(x, y) {
+  if (state.place) { const ij = toIJ(x, y); state.place.i = ij.i; state.place.j = ij.j; return; } // placing: a tap moves the decoration there
+  const dk = decoAt(x, y);
+  if (dk >= 0 && dk !== state.decoSel) { state.decoSel = dk; state.tab = null; state.sel = -1; sfx.tap(); return; } // its Mover / Vender menu
+  if (state.decoSel >= 0) { state.decoSel = -1; return; } // a tap away closes the menu
   const h = hiveBox();
   const k = plotAt(x, y);
   if (k >= 0) {
@@ -854,8 +958,6 @@ function drawIsland() { // the island and the lots owned, drawn as one piece of 
     }
   }
   ctx.stroke();
-  const wild = [...WILD, ...LOTS.slice(0, state.lots).flatMap(L => L.wild)];
-  for (const [i, j, k] of wild) { const p = iso(i, j); img(k === 'w' ? 'wild-white' : 'wild-pink', p.x - 14, p.y - 22, 28); }
 }
 function drawLotForSale() { // the next lot: faint grass inside a dashed line
   const L = LOTS[state.lots]; if (!L) return;
@@ -873,6 +975,36 @@ function drawLotSign() { // a wooden post on the lot for sale: its level, or its
   icon(open ? 'icon-honey' : 'icon-lock', p.x - tw / 2 + 22, y + 20, 22); text(msg, p.x + 12, y + 21, 18, afford ? '#2f6a10' : '#5a3a1a');
   ctx.save(); ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.font = font(16); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.strokeText('Terreno à venda', p.x, y - 14); ctx.restore(); text('Terreno à venda', p.x, y - 14, 16, '#5a3a1a');
+}
+function drawDeco(d, sel) {
+  const b = decoBox(d), p = iso(d.i, d.j);
+  if (sel) { ctx.save(); ctx.lineWidth = 4; ctx.strokeStyle = `rgba(255,210,40,${0.6 + 0.4 * Math.sin(state.t * 6)})`; ctx.beginPath(); ctx.ellipse(p.x, p.y, b.w * 0.5, b.w * 0.25, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+  img(d.id, b.x, b.y, b.w, b.h);
+}
+function drawPlacing() { // the decoration being placed: a green ring where it can stand, red where it cannot
+  const P = state.place, b = decoBox(P), p = iso(P.i, P.j), good = placeOk(P.i, P.j, P.from);
+  ctx.save(); ctx.beginPath(); ctx.ellipse(p.x, p.y, Math.max(26, b.w * 0.5), Math.max(13, b.w * 0.25), 0, 0, Math.PI * 2);
+  ctx.fillStyle = good ? 'rgba(92,191,42,0.3)' : 'rgba(232,69,46,0.35)'; ctx.fill();
+  ctx.setLineDash([8, 6]); ctx.lineDashOffset = -state.t * 20; ctx.lineWidth = 3; ctx.strokeStyle = good ? '#5cbf2a' : '#e8452e'; ctx.stroke(); ctx.restore();
+  ctx.save(); ctx.globalAlpha = good ? 0.95 : 0.6; img(P.id, b.x, b.y - 6 - Math.abs(Math.sin(state.t * 4)) * 4, b.w, b.h); ctx.restore();
+}
+function drawPlaceBar() { // while placing, in place of the tabs: what it is, its price, Cancelar and Colocar
+  const P = state.place, D = DECO_BY[P.id], good = placeOk(P.i, P.j, P.from), c = P.from >= 0 ? 0 : decoCost(P.id);
+  card(296, 556, 388, 156, 22);
+  icon(P.id, 342, 598, 52);
+  text(D.name, 378, 586, 19, '#4a2f14', 'left');
+  text(good ? 'Arraste ou toque na grama' : 'Aqui não dá: escolha grama livre', 378, 612, 14, good ? '#7a5a35' : '#d2452e', 'left', 600);
+  btn(312, 640, 160, 54, { label: 'Cancelar', fn: () => { state.place = null; sfx.tap(); }, size: 19, color: '#ffb38a', mid: '#f08a5a', dark: '#c4521f' });
+  if (P.from >= 0) btn(488, 640, 180, 54, { label: 'Colocar', on: good, fn: confirmPlace, size: 19 });
+  else btn(488, 640, 180, 54, { parts: [[null, 'Colocar'], ['icon-pollen', fmt(c)]], on: good && state.pollen >= c, fn: confirmPlace, size: 18 });
+}
+function drawDecoMenu() { // a decoration you tapped: Mover and Vender, above it
+  const k = state.decoSel, d = state.decos[k]; if (!d || state.place) return;
+  const b = decoBox(d), top = toScreen(b.x + b.w / 2, b.y), back = Math.floor((d.paid || 0) * tune.decoRefund);
+  const w = 244, x = Math.max(10, Math.min(W - w - 10, top.x - w / 2)), y = Math.max(90, top.y - 76);
+  card(x, y, w, 64, 18);
+  btn(x + 8, y + 8, 100, 46, { label: 'Mover', fn: () => movePlace(k), size: 17 });
+  btn(x + 116, y + 8, 120, 46, { parts: [[null, 'Vender'], ['icon-pollen', fmt(back)]], fn: () => sellDeco(k), size: 15, color: '#ffb38a', mid: '#f08a5a', dark: '#c4521f' });
 }
 function landIcon(cx, cy, s = 1) { // a small island: the Centralizar button and the Jardim tab's land card
   const a = 15 * s, b = 9 * s, t = 6 * s;
@@ -1024,9 +1156,11 @@ function drawWorld() {
   for (const [n, key] of DECOR) { const b = decorBox(n, key); items.push({ d: b.d, f: () => img(n, b.x, b.y, b.w, b.h) }); }
   state.plots.forEach((p, k) => { if (owned(p)) items.push({ d: p.i + p.j + 1, f: () => drawPlot(p, k) }); });
   const L = LOTS[state.lots]; if (L) items.push({ d: (L.i0 + L.i1 + L.j0 + L.j1) / 2, f: drawLotSign });
+  state.decos.forEach((d, k) => { if (!state.place || state.place.from !== k) items.push({ d: d.i + d.j, f: () => drawDeco(d, k === state.decoSel) }); });
   items.push({ d: HIVE.i + HIVE.j + 0.2, f: drawHive });
   items.push({ d: LAB.i + LAB.j, f: drawLab });
   items.sort((a, b) => a.d - b.d).forEach(it => it.f());
+  if (state.place) drawPlacing(); // the decoration being placed is drawn over everything, so it never hides
   drawTrails(); drawBees();
   for (const f of state.floats) {
     const a = Math.min(1, 2.2 - f.t * 1.7), y = f.y - f.t * 38;
@@ -1131,8 +1265,9 @@ function drawHUD() {
     ctx.save(); ctx.globalAlpha = a; card(490 - tw2 / 2, y - 17, tw2, 34, 17); text(t.msg, 490, y, 18, t.col); ctx.restore();
   });
 }
-const TABS = [['bees', 'ABELHAS', 'icon-bee'], ['flowers', 'FLORES', 'icon-flower'], ['garden', 'JARDIM', 'icon-garden'], ['missions', 'MISSÕES', 'icon-sparkle']];
+const TABS = [['bees', 'ABELHAS', 'icon-bee'], ['deco', 'DECORAÇÕES', 'bush-c'], ['garden', 'JARDIM', 'icon-garden'], ['missions', 'MISSÕES', 'icon-sparkle']]; // the flower list opens from an empty bed
 function drawTabs() {
+  if (state.place) { drawPlaceBar(); return; }
   const s = state, w = 118, h = 80, gap = 12, x0 = 490 - (w * 4 + gap * 3) / 2, y = 630;
   const bc = beeCost(), hintBee = s.beesBought === 0 && s.honey >= bc.honey && s.pollen >= bc.pollen && s.tab !== 'bees';
   TABS.forEach(([id, label, ic], k) => {
@@ -1142,7 +1277,7 @@ function drawTabs() {
     icon(ic, x + w / 2, y - lift + 30, 44); text(label, x + w / 2, y - lift + 64, 16, on ? '#5a3300' : '#5a3a1a');
     const badge = id === 'missions' ? MISSIONS.filter((m, i) => missionReady(i)).length : 0;
     if (badge) { ctx.beginPath(); ctx.arc(x + w - 12, y - lift + 12, 13, 0, Math.PI * 2); ctx.fillStyle = '#e8452e'; ctx.fill(); text(String(badge), x + w - 12, y - lift + 13, 15, '#fff'); }
-    ui.push({ x, y, w, h, fn: () => { s.tab = s.tab === id ? null : id; sfx.tap(); }, label });
+    ui.push({ x, y, w, h, fn: () => { s.tab = s.tab === id ? null : id; s.decoSel = -1; sfx.tap(); }, label });
   });
 }
 function buyModes(y) { // the +1 / +10 / MAX switch, shared by every upgrade
@@ -1224,6 +1359,28 @@ function drawPanelBody(tab) {
         ui.push({ x: 1166, y: y + 11, w: 76, h: 36, fn: () => openLab('flowers'), label: 'Pesquisar flor nova' });
       } else { rr(1166, y + 11, 76, 36, 15); ctx.fillStyle = '#e2d9ca'; ctx.fill(); icon('icon-lock', 1186, y + 29, 20); text(`Nv${fv(f.id, 'Level')}`, 1220, y + 30, 15, '#6a5a45'); }
     });
+  } else if (tab === 'deco') {
+    panelTitle('DECORAÇÕES');
+    const n = s.decos.length, b = decoBonus(), every = tune.decoBonusEvery;
+    text(`Néctar +${Math.round(b * 100)}% · ${n} no jardim`, 1126, 160, 16, '#2f7a12', 'center', 600);
+    text(b >= tune.decoBonusMax ? 'Bônus no máximo' : `+1% de néctar a cada ${every} · faltam ${every - n % every}`, 1126, 182, 13, '#7a5a35', 'center', 600);
+    DECO_CATS.forEach(([id, name], k) => {
+      const x = 1004 + k * 62, on = s.decoCat === id;
+      rr(x, 198, 59, 32, 16); ctx.fillStyle = on ? '#ffcb3d' : '#fff7e6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = on ? '#e8a512' : '#efd9ad'; ctx.stroke();
+      text(name, x + 29.5, 215, 13, on ? '#5a3300' : '#5a3a1a');
+      ui.push({ x, y: 198, w: 59, h: 32, fn: () => { s.decoCat = id; sfx.tap(); }, label: name });
+    });
+    const list = DECOS.filter(d => d.cat === s.decoCat), per = 4, pg = pager('deco-' + s.decoCat, list.length, per, 512);
+    list.slice(pg * per, pg * per + per).forEach((d, k) => {
+      const y = 242 + k * 66, c = decoCost(d.id), cnt = decoCount(d.id), size = textW(d.name, 15) > 100 ? (textW(d.name, 13) > 104 ? 12 : 13) : 15;
+      rr(1004, y, 244, 60, 12); ctx.fillStyle = '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#efd9ad'; ctx.stroke();
+      icon(d.id, 1032, y + 30, 48);
+      text(d.name, 1060, y + 21, size, '#4a2f14', 'left');
+      text(cnt ? `${cnt} no jardim` : 'nenhuma ainda', 1060, y + 42, 13, '#7a5a35', 'left', 600);
+      btn(1168, y + 12, 74, 36, { parts: [['icon-pollen', fmt(c)]], on: s.pollen >= c, fn: () => startPlace(d.id), size: 15 });
+    });
+    text('Toque numa decoração no jardim', 1126, 568, 14, '#7a5a35', 'center', 600);
+    text('para mover ou vender', 1126, 588, 14, '#7a5a35', 'center', 600);
   } else if (tab === 'garden') {
     panelTitle('JARDIM');
     icon('icon-garden', 1126, 194, 70);
@@ -1306,15 +1463,16 @@ function drawPanelBody(tab) {
       const y = 266 + n * 104, lv = rl(r.id), max = resMax(r), done = lv >= max, running = s.lab && s.lab.id === r.id;
       rr(1004, y, 244, 98, 14); ctx.fillStyle = done ? '#f3f8ec' : '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#efd9ad'; ctx.stroke();
       if (r.flower && !done) mystery('flower-' + r.flower, 1030, y + 28, 42); else if (r.flower) icon('flower-' + r.flower, 1030, y + 28, 42); else icon(r.icon, 1030, y + 28, 34);
-      text(r.flower && !done ? 'Flor misteriosa' : r.name, 1056, y + 18, 17, '#4a2f14', 'left');
-      if (!r.flower) text(`${lv}/${max}`, 1238, y + 18, 14, '#8a6a45', 'right');
-      text(r.flower && done ? 'Pronta: plante em Flores' : lv === 0 && !r.flower ? 'ainda sem efeito' : r.desc(lv), 1056, y + 40, 13, '#5a3a1a', 'left', 600);
-      if (!r.flower && !done) text(`próximo: ${r.desc(lv + 1)}`, 1056, y + 57, 13, '#2f7a12', 'left', 600);
-      if (done) btn(1016, y + 60, 220, 32, { label: r.flower ? 'Descoberta' : 'Completa', on: false, fn: () => {}, size: 16 });
-      else if (running) btn(1016, y + 60, 220, 32, { label: `Pesquisando · ${fmtClock(s.lab.left)}`, on: false, fn: () => {}, size: 15 });
+      // title, what it does now, what the next level does, then the button: each line clear of the next
+      text(r.flower && !done ? 'Flor misteriosa' : r.name, 1056, y + 16, 17, '#4a2f14', 'left');
+      if (!r.flower) text(`${lv}/${max}`, 1238, y + 16, 14, '#8a6a45', 'right');
+      text(r.flower && done ? 'Pronta: plante num canteiro' : lv === 0 && !r.flower ? 'ainda sem efeito' : r.desc(lv), 1056, y + 35, 13, '#5a3a1a', 'left', 600);
+      if (!r.flower && !done) text(`próximo: ${r.desc(lv + 1)}`, 1056, y + 51, 13, '#2f7a12', 'left', 600);
+      if (done) btn(1016, y + 62, 220, 30, { label: r.flower ? 'Descoberta' : 'Completa', on: false, fn: () => {}, size: 16 });
+      else if (running) btn(1016, y + 62, 220, 30, { label: `Pesquisando · ${fmtClock(s.lab.left)}`, on: false, fn: () => {}, size: 15 });
       else {
         const c = resCost(r), can = !s.lab && s.honey >= c.honey && s.pollen >= c.pollen;
-        btn(1016, y + 60, 220, 32, { parts: [['icon-honey', fmt(c.honey)], ['icon-pollen', fmt(c.pollen)], ['icon-clock', fmtTime(resTime(r))]], on: can, fn: () => startResearch(r.id), size: 14 });
+        btn(1016, y + 62, 220, 30, { parts: [['icon-honey', fmt(c.honey)], ['icon-pollen', fmt(c.pollen)], ['icon-clock', fmtTime(resTime(r))]], on: can, fn: () => startResearch(r.id), size: 14 });
       }
     });
   } else {
@@ -1399,7 +1557,7 @@ function drawModal() {
 }
 function drawPlay() {
   ui = []; tips = [];
-  drawWorld(); drawHUD(); drawPanel(); drawTabs(); drawTip(); drawModal();
+  drawWorld(); drawDecoMenu(); drawHUD(); drawPanel(); drawTabs(); drawTip(); drawModal();
 }
 
 // ---- Scenes ---------------------------------------------------------------------------
@@ -1450,11 +1608,12 @@ const scenes = {
   },
   play: {
     update(dt) {
+      if (pressed('Escape') && !state.modal && (state.place || state.decoSel >= 0)) { state.place = null; state.decoSel = -1; hit.delete('Escape'); }
       if (pressed('Escape') && !state.modal && state.tab) { state.tab = null; state.sel = -1; hit.delete('Escape'); }
       if (pressed('KeyP') || pressed('Escape')) { if (state.modal) state.modal = null; else { scene = 'pause'; return; } }
       handleTaps();
       if (!state.modal) {
-        [['Digit1', 'bees'], ['Digit2', 'flowers'], ['Digit3', 'garden'], ['Digit4', 'missions'], ['Digit5', 'lab']].forEach(([c, t]) => { if (pressed(c)) { if (t === 'lab' && state.tab !== 'lab') openLab(); else state.tab = state.tab === t ? null : t; } });
+        [['Digit1', 'bees'], ['Digit2', 'deco'], ['Digit3', 'garden'], ['Digit4', 'missions'], ['Digit5', 'lab']].forEach(([c, t]) => { if (pressed(c)) { if (t === 'lab' && state.tab !== 'lab') openLab(); else state.tab = state.tab === t ? null : t; } });
         if (pressed('KeyB')) buyBee();
         if (pressed('KeyG')) buyPlot();
         if (pressed('KeyF')) { const f = bestFlower(); if (f) plant(f); else { toast('Falta mel para uma flor'); sfx.no(); } }
