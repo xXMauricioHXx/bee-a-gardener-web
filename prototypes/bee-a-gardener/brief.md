@@ -28,6 +28,8 @@ After play: Adicionar opção de remover flor do canteiro onde está
 
 After play: Deixar inicialmente 2 flores habilitadas e outras com ? e habilitar essas flores baseado nos niveis ou na estufa; Habilitar a estufa dependendo do nível
 
+After play: gerei essa imagem de estufa, ela esta com o fundo verde, quero que remova o fundo verde e adeque para substituir a estufa presente
+
 **Pitch:** Um jardim aconchegante visto de cima, onde você planta flores e suas abelhas operárias voam sozinhas para buscar néctar e pólen, enquanto a colmeia transforma tudo em mel e cresce devagar. *(inferred (strong))*
 
 **Genre:** idle / incremental cozy de jardim
@@ -41,7 +43,7 @@ After play: Deixar inicialmente 2 flores habilitadas e outras com ? e habilitar 
 **Intent:** soft or no failure *(you said)*
 
 ## Look and references
-- Look: o da imagem de referência, construído com os sprites do Unity: uma ilha isométrica de grama com borda de terra, uma colmeia amarela de palha em cima de um deck de madeira, canteiros de terra em grade, canteiros trancados de madeira clara com cadeado, uma estufinha de vidro (o Laboratório) no canto da frente, árvores e arbustos nas bordas, e abelhas fofas e redondas deixando rotas tracejadas brancas. Paleta: fundo azul-gelo bem claro, verde-grama, amarelo-mel nos destaques, painéis creme com botões verdes para comprar. Detalhe-assinatura: a rota tracejada de cada abelha entre a colmeia e a flor. Fonte Fredoka. Toda figura é desenhada, sem emoji e sem círculos simples.
+- Look: o da imagem de referência, construído com os sprites do Unity: uma ilha isométrica de grama com borda de terra, uma colmeia amarela de palha em cima de um deck de madeira, canteiros de terra em grade, canteiros trancados de madeira clara com cadeado, uma estufa de vidro em arco sobre tijolos, cheia de vasos (o Laboratório, arte gerada por você), no canto da frente, árvores e arbustos nas bordas, e abelhas fofas e redondas deixando rotas tracejadas brancas. Paleta: fundo azul-gelo bem claro, verde-grama, amarelo-mel nos destaques, painéis creme com botões verdes para comprar. Detalhe-assinatura: a rota tracejada de cada abelha entre a colmeia e a flor. Fonte Fredoka. Toda figura é desenhada, sem emoji e sem círculos simples.
 - References: a imagem colada (layout, HUD, card e abas); os sprites e a fonte do projeto Unity (`Assets/Art/Sprites`, `Assets/BeeAGardener/UI`).
 - View: 2.5D isométrico · Camera: fixa, a ilha inteira na tela, sem pan nem zoom *(inferred (strong))*
 
@@ -71,7 +73,7 @@ Não há como perder. Por volta do minuto 3, o armazém de néctar enche e a con
 - [x] Remover uma flor do canteiro pelo painel dela, com confirmação; volta metade do preço de plantio em mel e o nível da flor continua
 - [x] Tocar na colmeia abre as melhorias da colmeia
 - [x] Começo com 2 flores (Margarida e Campânula); as outras aparecem como "???" com silhueta e dizem onde abrem (nível ou Laboratório), e só se revelam ao abrir
-- [x] Laboratório de pesquisa numa estufinha do jardim, que fica coberta por uma lona com a placa "Nv 4" até o nível 4 (labLevel): uma pesquisa por vez, paga com mel + pólen, que leva tempo (e continua com o jogo fechado) e fica mesmo depois da Enxameação
+- [x] Laboratório de pesquisa numa estufinha do jardim, que fica cinza com a placa "Nv 4" até o nível 4 (labLevel): uma pesquisa por vez, paga com mel + pólen, que leva tempo (e continua com o jogo fechado) e fica mesmo depois da Enxameação
 - [x] Pesquisa de flores novas: Camomila (muito pólen, recarga rápida) e Tulipa (muito néctar), com a arte do Unity
 - [x] Adubos (10 níveis): +néctar, recarga mais rápida e +pólen em todas as flores
 - [x] Técnicas das abelhas (10 níveis): asas mais rápidas, cestinha maior e coleta mais ágil

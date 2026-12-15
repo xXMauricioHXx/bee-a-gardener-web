@@ -99,7 +99,7 @@ const IMG = {};
   'flower-lavender', 'flower-sunflower', 'flower-zinnia', 'flower-chamomile', 'flower-tulip', 'icon-bee', 'icon-flower', 'icon-garden',
   'icon-upgrade', 'icon-nectar', 'icon-honey', 'icon-pollen', 'icon-plus', 'icon-lock', 'icon-clock',
   'icon-sparkle', 'icon-gear', 'fence-long', 'fence-corner', 'fence-short', 'bush-a', 'bush-b',
-  'bush-c', 'bush-d', 'tree-a', 'tree-b', 'wild-white', 'wild-pink'].forEach(n => {
+  'bush-c', 'bush-d', 'tree-a', 'tree-b', 'wild-white', 'wild-pink', 'greenhouse'].forEach(n => {
   const im = new Image(); im.src = (window.SPRITES && SPRITES[n]) || `assets/${n}.png`; IMG[n] = im;
 });
 const ok = im => im && im.complete && im.naturalWidth > 0;
@@ -158,7 +158,9 @@ function hiveBox() { // the hive sprite's box and its door
   return { x, y, w, h, door: { x: x + w * 0.72, y: y + h * 0.66 }, top: { x: x + w * 0.5, y: y + h * 0.18 } };
 }
 const LAB = { i: 1.25, j: 3.25 }; // the Research Lab greenhouse, front-left of the island
-const LAB_AX = 0.42 * TW, LAB_AY = 0.42 * TH, LAB_TALL = 12 + 48 + 40; // half footprint and full height
+const GH = { w: 155, ax: 180, ay: 205, sw: 360, roof: 230 }; // greenhouse sprite: drawn width; its ground centre and roof top in sprite pixels
+const GH_K = GH.w / GH.sw;
+const LAB_AX = 0.5 * TW, LAB_AY = 0.42 * TH, LAB_TALL = Math.round(GH.ay * GH_K); // half footprint and full height
 function labBox() { const b = iso(LAB.i, LAB.j); return { x: b.x - LAB_AX, y: b.y - LAB_TALL - 8, w: LAB_AX * 2, h: LAB_TALL + 8 + LAB_AY, bx: b.x, by: b.y, top: b.y - LAB_TALL }; }
 const plotCenter = p => iso(p.i + 0.5, p.j + 0.5);
 const flowerPoint = p => { const c = plotCenter(p); return { x: c.x, y: c.y - 30 }; };
@@ -694,50 +696,21 @@ function flask(cx, cy, s, liquid = '#7fd14a') { // the lab's sign: a round-botto
   ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-4, 11, 2.5, 0, Math.PI * 2); ctx.arc(5, 8, 2, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 }
-function drawLabShape(bx, by, t) { // a little glass greenhouse on a wooden base; (bx, by) is its ground centre
-  const ax = LAB_AX, ay = LAB_AY, bh = 12, hw = 48, rh = 40;
-  const P = (dx, dy, h) => ({ x: bx + dx, y: by + dy - h });
-  const poly = (pts, fill, stroke, lw = 2) => { ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.stroke(); } };
-  const L = h => P(-ax, 0, h), F = h => P(0, ay, h), R = h => P(ax, 0, h), B = h => P(0, -ay, h);
-  ctx.save(); ctx.globalAlpha = 0.2; poly([P(-ax - 8, 4, 0), P(0, ay + 9, 0), P(ax + 8, 4, 0), P(0, -ay, 0)], '#1d3a10'); ctx.restore();
-  poly([L(0), F(0), F(bh), L(bh)], '#a0602e', '#7c441d'); poly([F(0), R(0), R(bh), F(bh)], '#8a4f24', '#7c441d');
-  poly([L(bh), F(bh), R(bh), B(bh)], '#7a5232');
-  // plants inside, seen through the glass
-  [[-30, -2, '#5a9e2a'], [-8, -12, '#74b83a'], [16, -4, '#5a9e2a'], [-14, 10, '#74b83a'], [10, 12, '#68ad33']].forEach(([dx, dy, c]) => {
-    ctx.beginPath(); ctx.arc(bx + dx, by + dy - bh - 12, 14, 0, Math.PI * 2); ctx.fillStyle = c; ctx.fill();
-  });
-  [[-26, -10, '#ff8fc8'], [-4, -22, '#ffd23f'], [20, -12, '#ffffff'], [-12, 0, '#ff8fc8'], [12, 4, '#ffd23f']].forEach(([dx, dy, c]) => {
-    ctx.beginPath(); ctx.arc(bx + dx, by + dy - bh - 12, 4, 0, Math.PI * 2); ctx.fillStyle = c; ctx.fill();
-  });
-  const glass = 'rgba(196,236,252,0.42)', frame = '#fbfdf8', A = P(0, 0, bh + hw + rh);
-  poly([B(bh), L(bh), L(bh + hw), B(bh + hw)], 'rgba(196,236,252,0.25)', 'rgba(255,255,255,0.7)');
-  poly([B(bh), R(bh), R(bh + hw), B(bh + hw)], 'rgba(196,236,252,0.25)', 'rgba(255,255,255,0.7)');
-  poly([B(bh + hw), L(bh + hw), A], 'rgba(210,242,255,0.35)', 'rgba(255,255,255,0.7)');
-  poly([B(bh + hw), R(bh + hw), A], 'rgba(210,242,255,0.35)', 'rgba(255,255,255,0.7)');
-  const wall = (p0, p1, fill) => {
-    poly([p0(bh), p1(bh), p1(bh + hw), p0(bh + hw)], fill, frame, 3.5);
-    ctx.strokeStyle = frame; ctx.lineWidth = 2.5; ctx.beginPath();
-    for (const f of [1 / 3, 2 / 3]) { const a = p0(bh), b = p1(bh); const x = a.x + (b.x - a.x) * f, y = a.y + (b.y - a.y) * f; ctx.moveTo(x, y); ctx.lineTo(x, y - hw); }
-    const a = p0(bh + hw / 2), b = p1(bh + hw / 2); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-  };
-  wall(L, F, glass); wall(F, R, 'rgba(176,224,244,0.48)');
-  // a door in the right wall
-  const d0 = F(bh), d1 = R(bh), dx = (d1.x - d0.x), dy = (d1.y - d0.y);
-  poly([{ x: d0.x + dx * 0.38, y: d0.y + dy * 0.38 }, { x: d0.x + dx * 0.62, y: d0.y + dy * 0.62 }, { x: d0.x + dx * 0.62, y: d0.y + dy * 0.62 - 36 }, { x: d0.x + dx * 0.38, y: d0.y + dy * 0.38 - 36 }], 'rgba(90,150,120,0.55)', frame, 3);
-  poly([L(bh + hw), F(bh + hw), A], 'rgba(214,244,255,0.62)', frame, 3.5);
-  poly([F(bh + hw), R(bh + hw), A], 'rgba(190,232,250,0.66)', frame, 3.5);
-  ctx.strokeStyle = 'rgba(70,120,140,0.55)'; ctx.lineWidth = 1.5;
-  poly([L(bh), F(bh), R(bh), R(bh + hw), A, L(bh + hw)], null, 'rgba(60,110,130,0.6)', 1.5);
-  // the sign on top: a flask on a round badge, with bubbles while it researches
-  ctx.beginPath(); ctx.arc(A.x, A.y - 6, 17, 0, Math.PI * 2); ctx.fillStyle = '#fff7e6'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#5cbf2a'; ctx.stroke();
-  flask(A.x, A.y - 7, 24);
+function drawLabShape(bx, by, gray = false) { // the greenhouse sprite (art: you); (bx, by) is its ground centre. Returns the roof top
+  ctx.save(); if (gray) { ctx.filter = 'grayscale(0.85) brightness(0.92)'; ctx.globalAlpha = 0.9; }
+  img('greenhouse', bx - GH.ax * GH_K, by - GH.ay * GH_K, GH.w); ctx.restore();
+  const A = { x: bx + (GH.roof - GH.ax) * GH_K, y: by - GH.ay * GH_K + 4 };
+  if (!gray) { // the sign on the roof: a flask on a round badge
+    ctx.beginPath(); ctx.arc(A.x, A.y - 6, 17, 0, Math.PI * 2); ctx.fillStyle = '#fff7e6'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#5cbf2a'; ctx.stroke();
+    flask(A.x, A.y - 7, 24);
+  }
   return A;
 }
 function drawLab() {
   if (!labOpen()) { drawLabCovered(); return; }
   const lb = labBox(), pop = 1 + Math.sin(state.labPop * Math.PI) * 0.05;
   ctx.save(); ctx.translate(lb.bx, lb.by); ctx.scale(pop, 2 - pop);
-  const A = drawLabShape(0, 0, state.t); ctx.restore();
+  const A = drawLabShape(0, 0); ctx.restore();
   const top = { x: lb.bx + A.x * pop, y: lb.by + A.y * (2 - pop) };
   if (state.lab) {
     for (let k = 0; k < 3; k++) { // bubbles rising from the sign
@@ -753,24 +726,10 @@ function drawLab() {
     if (k > 0.02) { rr(x + 36, y + 22, (w - 46) * k, 10, 5); ctx.fillStyle = '#7fc14a'; ctx.fill(); }
   }
 }
-function drawLabCovered() { // before its level: the greenhouse under a tied canvas, with a level sign
-  const lb = labBox(), pop = 1 + Math.sin(state.labPop * Math.PI) * 0.05, ax = LAB_AX, ay = LAB_AY, bh = 12, hw = 48, rh = 40;
-  ctx.save(); ctx.translate(lb.bx, lb.by); ctx.scale(pop, 2 - pop);
-  const P = (dx, dy, h) => ({ x: dx, y: dy - h });
-  const poly = (pts, fill, stroke, lw = 2) => { ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.stroke(); } };
-  const L = h => P(-ax, 0, h), F = h => P(0, ay, h), R = h => P(ax, 0, h), A = P(0, 0, bh + hw + rh);
-  ctx.save(); ctx.globalAlpha = 0.2; poly([P(-ax - 8, 4, 0), P(0, ay + 9, 0), P(ax + 8, 4, 0), P(0, -ay, 0)], '#1d3a10'); ctx.restore();
-  poly([L(0), F(0), F(bh), L(bh)], '#a0602e', '#7c441d'); poly([F(0), R(0), R(bh), F(bh)], '#8a4f24', '#7c441d');
-  // the canvas: two walls and two roof faces, a little baggy at the hem
-  const hem = (a, b) => { const m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + 5 }; return m; };
-  poly([L(bh - 2), hem(L(bh - 2), F(bh - 2)), F(bh - 2), F(bh + hw), A, L(bh + hw)], '#d8c28f', '#9c8455', 2.5);
-  poly([F(bh - 2), hem(F(bh - 2), R(bh - 2)), R(bh - 2), R(bh + hw), A, F(bh + hw)], '#c2aa74', '#9c8455', 2.5);
-  poly([L(bh + hw), F(bh + hw), A], '#e3d09f', '#9c8455', 2.5); poly([F(bh + hw), R(bh + hw), A], '#cdb57f', '#9c8455', 2.5);
-  ctx.strokeStyle = '#8a5a2a'; ctx.lineWidth = 3; ctx.beginPath(); // ropes tying it down
-  for (const f of [0.3, 0.7]) { const a = L(bh + hw), b = F(bh + hw), c = R(bh + hw); ctx.moveTo(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f); ctx.lineTo(A.x, A.y); ctx.moveTo(b.x + (c.x - b.x) * f, b.y + (c.y - b.y) * f); ctx.lineTo(A.x, A.y); }
-  ctx.stroke(); ctx.restore();
-  // the sign in front: a lock and the level it opens at
-  const sx = lb.bx + 4, sy = lb.by + LAB_AY - 6;
+function drawLabCovered() { // before its level: the greenhouse in grey, with a level sign in front
+  const lb = labBox(), pop = 1 + Math.sin(state.labPop * Math.PI) * 0.05;
+  ctx.save(); ctx.translate(lb.bx, lb.by); ctx.scale(pop, 2 - pop); drawLabShape(0, 0, true); ctx.restore();
+  const sx = lb.bx - 6, sy = lb.by + LAB_AY - 2;
   ctx.fillStyle = '#7c441d'; ctx.fillRect(sx - 3, sy - 30, 6, 32);
   rr(sx - 38, sy - 58, 76, 32, 10); ctx.fillStyle = '#fff7e6'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#a0602e'; ctx.stroke();
   icon('icon-lock', sx - 20, sy - 42, 20); text(`Nv ${tune.labLevel}`, sx + 10, sy - 41, 16, '#5a3a1a');
@@ -1161,7 +1120,7 @@ const scenes = {
         ['Colmeia', () => img('hive', -80, -86, 160)],
         ['Canteiro', () => img('plot', -70, -50, 140)],
         ['Canteiro trancado', () => img('plot-locked', -70, -50, 140)],
-        ['Laboratório', () => drawLabShape(0, 50, state.t)],
+        ['Laboratório', () => drawLabShape(0, 50)],
       ];
       cols.forEach(([n, f], k) => { ctx.save(); ctx.translate(140 + k * 250, 200); f(); ctx.restore(); text(n, 140 + k * 250, 310, 20, '#4a2f14'); });
       FLOWERS.forEach((f, k) => { const x = 110 + k * 177; img('flower-' + f.id, x - 50, 390, 100); text(f.name, x, 520, 19, '#4a2f14'); });
