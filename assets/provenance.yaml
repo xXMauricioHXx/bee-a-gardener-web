@@ -106,9 +106,9 @@
   ships: true
 - path: assets\grass-tex.png
   origin: you
-  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
-  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/Grass.png (centre crop)"}
-  date: 2026-12-14
+  tool: "an image the person generated (ground.jpeg, plain grass with no flowers) from a prompt Claude wrote; edges blended with a half-offset copy so it tiles without a seam, resized from 2048 to 512 px, then made more vivid (saturation x1.4, hue 8 degrees toward yellow, brightness x1.06) by a PIL step (Claude Code)"
+  source: {vendor: "the person", product: "ground.jpeg", url: "references/ground.jpeg"}
+  date: 2026-12-15
   ships: true
 - path: assets\hive.png
   origin: you
@@ -323,7 +323,139 @@
   ships: true
 - path: assets/icon-research.png
   origin: you
-  tool: "an image the person generated (bottle.jpeg) from a prompt Claude wrote; magenta background keyed out, cropped and resized to 128 px high by a PIL step (Claude Code)"
-  source: {vendor: "the person", product: "bottle.jpeg", url: "references/bottle.jpeg"}
+  tool: "an image the person generated (bottle-2.jpeg, the flask without the floating bubbles) from a prompt Claude wrote; magenta background keyed out, cropped and resized to 128 px high by a PIL step (Claude Code)"
+  source: {vendor: "the person", product: "bottle-2.jpeg", url: "references/bottle-2.jpeg"}
+  date: 2026-12-15
+  ships: true
+- path: assets/rock-pebbles.png
+  origin: you
+  tool: "cut by a PIL step (Claude Code) from a rock sheet the person supplied (rocks.png, 39 rocks on a transparent background): rock no. 3 counting left to right, top to bottom, trimmed to its edges, not resized"
+  source: {vendor: "the person", product: "rocks.png", url: "references/rocks.png"}
+  date: 2026-12-15
+  ships: true
+- path: assets/rock-pile.png
+  origin: you
+  tool: "cut by a PIL step (Claude Code) from a rock sheet the person supplied (rocks.png, 39 rocks on a transparent background): rock no. 7 counting left to right, top to bottom, trimmed to its edges, not resized"
+  source: {vendor: "the person", product: "rocks.png", url: "references/rocks.png"}
+  date: 2026-12-15
+  ships: true
+- path: assets/rock-stone.png
+  origin: you
+  tool: "cut by a PIL step (Claude Code) from a rock sheet the person supplied (rocks.png, 39 rocks on a transparent background): rock no. 17 counting left to right, top to bottom, trimmed to its edges, not resized"
+  source: {vendor: "the person", product: "rocks.png", url: "references/rocks.png"}
+  date: 2026-12-15
+  ships: true
+- path: assets/rock-pebbled.png
+  origin: you
+  tool: "cut by a PIL step (Claude Code) from a rock sheet the person supplied (rocks.png, 39 rocks on a transparent background): rock no. 21 counting left to right, top to bottom, trimmed to its edges, not resized"
+  source: {vendor: "the person", product: "rocks.png", url: "references/rocks.png"}
+  date: 2026-12-15
+  ships: true
+- path: assets/rock-slab.png
+  origin: you
+  tool: "cut by a PIL step (Claude Code) from a rock sheet the person supplied (rocks.png, 39 rocks on a transparent background): rock no. 24 counting left to right, top to bottom, trimmed to its edges, not resized"
+  source: {vendor: "the person", product: "rocks.png", url: "references/rocks.png"}
+  date: 2026-12-15
+  ships: true
+- path: assets/rock-cairn.png
+  origin: you
+  tool: "cut by a PIL step (Claude Code) from a rock sheet the person supplied (rocks.png, 39 rocks on a transparent background): rock no. 33 counting left to right, top to bottom, trimmed to its edges, not resized"
+  source: {vendor: "the person", product: "rocks.png", url: "references/rocks.png"}
+  date: 2026-12-15
+  ships: true
+- path: assets/rock-crag.png
+  origin: you
+  tool: "cut by a PIL step (Claude Code) from a rock sheet the person supplied (rocks.png, 39 rocks on a transparent background): rock no. 36 counting left to right, top to bottom, trimmed to its edges, not resized"
+  source: {vendor: "the person", product: "rocks.png", url: "references/rocks.png"}
+  date: 2026-12-15
+  ships: true
+- path: assets/rock-arch.png
+  origin: you
+  tool: "cut by a PIL step (Claude Code) from a rock sheet the person supplied (rocks.png, 39 rocks on a transparent background): rock no. 38 counting left to right, top to bottom, trimmed to its edges, not resized"
+  source: {vendor: "the person", product: "rocks.png", url: "references/rocks.png"}
+  date: 2026-12-15
+  ships: true
+- path: assets/deco-grass-tuft.png
+  origin: you
+  tool: "cut by a PIL step (Claude Code) from a sheet the person supplied (grass-flowers.png, grass, fences and flowers on a painted checkerboard): the checkerboard keyed out (light grey joined to the edge, the pale fringe trimmed, stray specks removed), piece 0-1 (row-column among the grass and flower rows), trimmed, not resized"
+  source: {vendor: "the person", product: "grass-flowers.png", url: "references/grass-flowers.png"}
+  date: 2026-12-15
+  ships: true
+- path: assets/deco-grass-clump.png
+  origin: you
+  tool: "cut by a PIL step (Claude Code) from a sheet the person supplied (grass-flowers.png, grass, fences and flowers on a painted checkerboard): the checkerboard keyed out (light grey joined to the edge, the pale fringe trimmed, stray specks removed), piece 0-2 (row-column among the grass and flower rows), trimmed, not resized"
+  source: {vendor: "the person", product: "grass-flowers.png", url: "references/grass-flowers.png"}
+  date: 2026-12-15
+  ships: true
+- path: assets/deco-grass-tall.png
+  origin: you
+  tool: "cut by a PIL step (Claude Code) from a sheet the person supplied (grass-flowers.png, grass, fences and flowers on a painted checkerboard): the checkerboard keyed out (light grey joined to the edge, the pale fringe trimmed, stray specks removed), piece 0-4 (row-column among the grass and flower rows), trimmed, not resized"
+  source: {vendor: "the person", product: "grass-flowers.png", url: "references/grass-flowers.png"}
+  date: 2026-12-15
+  ships: true
+- path: assets/deco-grass-bunch.png
+  origin: you
+  tool: "cut by a PIL step (Claude Code) from a sheet the person supplied (grass-flowers.png, grass, fences and flowers on a painted checkerboard): the checkerboard keyed out (light grey joined to the edge, the pale fringe trimmed, stray specks removed), piece 0-5 (row-column among the grass and flower rows), trimmed, not resized"
+  source: {vendor: "the person", product: "grass-flowers.png", url: "references/grass-flowers.png"}
+  date: 2026-12-15
+  ships: true
+- path: assets/deco-grass-low.png
+  origin: you
+  tool: "cut by a PIL step (Claude Code) from a sheet the person supplied (grass-flowers.png, grass, fences and flowers on a painted checkerboard): the checkerboard keyed out (light grey joined to the edge, the pale fringe trimmed, stray specks removed), piece 1-3 (row-column among the grass and flower rows), trimmed, not resized"
+  source: {vendor: "the person", product: "grass-flowers.png", url: "references/grass-flowers.png"}
+  date: 2026-12-15
+  ships: true
+- path: assets/deco-grass-reed.png
+  origin: you
+  tool: "cut by a PIL step (Claude Code) from a sheet the person supplied (grass-flowers.png, grass, fences and flowers on a painted checkerboard): the checkerboard keyed out (light grey joined to the edge, the pale fringe trimmed, stray specks removed), piece 1-6 (row-column among the grass and flower rows), trimmed, not resized"
+  source: {vendor: "the person", product: "grass-flowers.png", url: "references/grass-flowers.png"}
+  date: 2026-12-15
+  ships: true
+- path: assets/deco-daisy.png
+  origin: you
+  tool: "cut by a PIL step (Claude Code) from a sheet the person supplied (grass-flowers.png, grass, fences and flowers on a painted checkerboard): the checkerboard keyed out (light grey joined to the edge, the pale fringe trimmed, stray specks removed), piece 2-0 (row-column among the grass and flower rows), trimmed, not resized"
+  source: {vendor: "the person", product: "grass-flowers.png", url: "references/grass-flowers.png"}
+  date: 2026-12-15
+  ships: true
+- path: assets/deco-daisies.png
+  origin: you
+  tool: "cut by a PIL step (Claude Code) from a sheet the person supplied (grass-flowers.png, grass, fences and flowers on a painted checkerboard): the checkerboard keyed out (light grey joined to the edge, the pale fringe trimmed, stray specks removed), piece 2-2 (row-column among the grass and flower rows), trimmed, not resized"
+  source: {vendor: "the person", product: "grass-flowers.png", url: "references/grass-flowers.png"}
+  date: 2026-12-15
+  ships: true
+- path: assets/deco-daisy-bouquet.png
+  origin: you
+  tool: "cut by a PIL step (Claude Code) from a sheet the person supplied (grass-flowers.png, grass, fences and flowers on a painted checkerboard): the checkerboard keyed out (light grey joined to the edge, the pale fringe trimmed, stray specks removed), piece 2-3 (row-column among the grass and flower rows), trimmed, not resized"
+  source: {vendor: "the person", product: "grass-flowers.png", url: "references/grass-flowers.png"}
+  date: 2026-12-15
+  ships: true
+- path: assets/deco-daisy-bush.png
+  origin: you
+  tool: "cut by a PIL step (Claude Code) from a sheet the person supplied (grass-flowers.png, grass, fences and flowers on a painted checkerboard): the checkerboard keyed out (light grey joined to the edge, the pale fringe trimmed, stray specks removed), piece 2-5 (row-column among the grass and flower rows), trimmed, not resized"
+  source: {vendor: "the person", product: "grass-flowers.png", url: "references/grass-flowers.png"}
+  date: 2026-12-15
+  ships: true
+- path: assets/deco-pink.png
+  origin: you
+  tool: "cut by a PIL step (Claude Code) from a sheet the person supplied (grass-flowers.png, grass, fences and flowers on a painted checkerboard): the checkerboard keyed out (light grey joined to the edge, the pale fringe trimmed, stray specks removed), piece 3-0 (row-column among the grass and flower rows), trimmed, not resized"
+  source: {vendor: "the person", product: "grass-flowers.png", url: "references/grass-flowers.png"}
+  date: 2026-12-15
+  ships: true
+- path: assets/deco-pinks.png
+  origin: you
+  tool: "cut by a PIL step (Claude Code) from a sheet the person supplied (grass-flowers.png, grass, fences and flowers on a painted checkerboard): the checkerboard keyed out (light grey joined to the edge, the pale fringe trimmed, stray specks removed), piece 3-2 (row-column among the grass and flower rows), trimmed, not resized"
+  source: {vendor: "the person", product: "grass-flowers.png", url: "references/grass-flowers.png"}
+  date: 2026-12-15
+  ships: true
+- path: assets/deco-pink-bouquet.png
+  origin: you
+  tool: "cut by a PIL step (Claude Code) from a sheet the person supplied (grass-flowers.png, grass, fences and flowers on a painted checkerboard): the checkerboard keyed out (light grey joined to the edge, the pale fringe trimmed, stray specks removed), piece 3-3 (row-column among the grass and flower rows), trimmed, not resized"
+  source: {vendor: "the person", product: "grass-flowers.png", url: "references/grass-flowers.png"}
+  date: 2026-12-15
+  ships: true
+- path: assets/deco-pink-bush.png
+  origin: you
+  tool: "cut by a PIL step (Claude Code) from a sheet the person supplied (grass-flowers.png, grass, fences and flowers on a painted checkerboard): the checkerboard keyed out (light grey joined to the edge, the pale fringe trimmed, stray specks removed), piece 3-5 (row-column among the grass and flower rows), trimmed, not resized"
+  source: {vendor: "the person", product: "grass-flowers.png", url: "references/grass-flowers.png"}
   date: 2026-12-15
   ships: true
