@@ -106,9 +106,9 @@
   ships: true
 - path: assets\grass-tex.png
   origin: you
-  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
-  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/Grass.png (centre crop)"}
-  date: 2026-12-14
+  tool: "an image the person generated (ground.jpeg, plain grass with no flowers) from a prompt Claude wrote; edges blended with a half-offset copy so it tiles without a seam, resized from 2048 to 512 px, then made more vivid (saturation x1.4, hue 8 degrees toward yellow, brightness x1.06) by a PIL step (Claude Code)"
+  source: {vendor: "the person", product: "ground.jpeg", url: "references/ground.jpeg"}
+  date: 2026-12-15
   ships: true
 - path: assets\hive.png
   origin: you
