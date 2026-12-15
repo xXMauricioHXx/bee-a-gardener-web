@@ -321,3 +321,9 @@
   source: {vendor: "the person", product: "orquidea.jpeg", url: "references/flores/orquidea.jpeg"}
   date: 2026-12-15
   ships: true
+- path: assets/icon-research.png
+  origin: you
+  tool: "an image the person generated (bottle.jpeg) from a prompt Claude wrote; magenta background keyed out, cropped and resized to 128 px high by a PIL step (Claude Code)"
+  source: {vendor: "the person", product: "bottle.jpeg", url: "references/bottle.jpeg"}
+  date: 2026-12-15
+  ships: true
