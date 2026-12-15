@@ -46,6 +46,8 @@ After play: Adicione as novas flores e ja trabalhe no balanceamento (as 10 image
 
 After play: Ao clicar na colmeia abre o modal "Colmeia" e ao clicar em "Melhorias" também, pensei de ao invez de "Melhorias" ser "Missões" que ali pode ter varias missões que vão dando mais recursos ao serem completadas e para "Enxamear" teria que atingir todas as missões, oque acha?
 
+After play: Gere um prompt para que o icone de pesquisa seja melhorado (veio o bottle.jpeg)
+
 **Pitch:** Um jardim aconchegante visto de cima, onde você planta flores e suas abelhas operárias voam sozinhas para buscar néctar e pólen, enquanto a colmeia transforma tudo em mel e cresce devagar. *(inferred (strong))*
 
 **Genre:** idle / incremental cozy de jardim
@@ -90,6 +92,7 @@ Não há como perder. Por volta do minuto 3, o armazém de néctar enche e a con
 - [x] Tocar na colmeia abre as melhorias da colmeia
 - [x] Começo com 2 flores (Margarida e Campânula); as outras aparecem como "???" com silhueta e dizem onde abrem (nível ou Laboratório), e só se revelam ao abrir
 - [x] Laboratório de pesquisa numa estufinha do jardim, que fica cinza com a placa "Nv 4" até o nível 4 (labLevel): uma pesquisa por vez, paga com mel + pólen, que leva tempo (e continua com o jogo fechado) e fica mesmo depois da Enxameação
+- [x] Ícone de pesquisa (frasco com líquido verde, arte gerada por você) no selo da estufa, no cartão de pesquisa, no botão Lab e no painel do Laboratório; desbotado quando nada está sendo pesquisado
 - [x] Pesquisa de flores novas: Camomila, Tulipa, Trevo (pólen de sobra), Lírio, Dedaleira (néctar de sobra) e Orquídea (a mais rica); cada uma rende mais que a melhor flor do jardim na hora em que costuma ficar pronta
 - [x] Aba Flores com páginas (6 por página, setas ◀ ▶) e Laboratório com páginas (3 por página)
 - [x] Balanceamento feito com um bot jogando as regras reais por 4 horas de jogo: uma flor nova a cada 5 a 15 min na primeira hora, as do Laboratório até a 3ª hora; o lote da colmeia cresce 6 por nível de Velocidade
