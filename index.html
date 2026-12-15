@@ -18,6 +18,7 @@
 <canvas id="game"></canvas>
 <script src="config.js"></script>
 <script src="assets/sprites.js"></script>
+<script src="assets/sounds.js"></script>
 <script>
 'use strict';
 // Bee a Gardener: a cozy idle garden. Plant flowers in isometric beds; worker bees fly out,
@@ -96,7 +97,9 @@ function card(x, y, w, h, r = 18, fill = '#fff7e6', edge = '#efd9ad') {
 // ---- Art: the Unity project's sprites (assets/, origin: you) ------------------------------
 const IMG = {};
 ['hive', 'plot', 'plot-locked', 'bee-strip', 'grass-tex', 'flower-daisy', 'flower-bluebell',
-  'flower-lavender', 'flower-sunflower', 'flower-zinnia', 'flower-chamomile', 'flower-tulip', 'icon-bee', 'icon-flower', 'icon-garden',
+  'flower-lavender', 'flower-sunflower', 'flower-zinnia', 'flower-chamomile', 'flower-tulip',
+  'flower-poppy', 'flower-clover', 'flower-cosmos', 'flower-marigold', 'flower-lily', 'flower-rose',
+  'flower-dahlia', 'flower-foxglove', 'flower-hibiscus', 'flower-orchid', 'icon-bee', 'icon-flower', 'icon-garden',
   'icon-upgrade', 'icon-nectar', 'icon-honey', 'icon-pollen', 'icon-plus', 'icon-lock', 'icon-clock',
   'icon-sparkle', 'icon-gear', 'fence-long', 'fence-corner', 'fence-short', 'bush-a', 'bush-b',
   'bush-c', 'bush-d', 'tree-a', 'tree-b', 'wild-white', 'wild-pink', 'greenhouse'].forEach(n => {
@@ -137,12 +140,16 @@ const HIVE = { get i() { return tune.hiveI; }, get j() { return tune.hiveJ; }, g
 const PLOT_W = 118;
 // Beds in the order they open: nearest the hive first.
 const PLOT_CELLS = [[2, 1], [3, 1], [2, 2], [3, 2], [4, 1], [4, 2], [2, 3], [3, 3], [5, 1], [5, 2], [4, 3], [5, 3]];
-const FLOWERS = [ // res: found in the Research Lab before it can be planted
+const FLOWERS = [ // in the order the Flores tab lists them; res: found in the Research Lab before it can be planted
   { id: 'daisy', name: 'Margarida' }, { id: 'bluebell', name: 'Campânula' },
   { id: 'lavender', name: 'Lavanda' }, { id: 'sunflower', name: 'Girassol' },
   { id: 'chamomile', name: 'Camomila', res: true }, { id: 'zinnia', name: 'Zínia' }, { id: 'tulip', name: 'Tulipa', res: true },
+  { id: 'poppy', name: 'Papoula' }, { id: 'clover', name: 'Trevo', res: true }, { id: 'cosmos', name: 'Cosmos' },
+  { id: 'marigold', name: 'Calêndula' }, { id: 'lily', name: 'Lírio', res: true }, { id: 'rose', name: 'Rosa' },
+  { id: 'dahlia', name: 'Dália' }, { id: 'foxglove', name: 'Dedaleira', res: true }, { id: 'hibiscus', name: 'Hibisco' },
+  { id: 'orchid', name: 'Orquídea', res: true },
 ];
-const GOAL_KINDS = FLOWERS.filter(f => !f.res).length; // the goal asks for the 5 garden flowers
+const goalKinds = () => tune.goalKinds; // the goal asks for this many kinds of flower planted at once
 const FL = id => FLOWERS.find(f => f.id === id);
 const fv = (id, k) => tune[id + k]; // flower value from config: fv('daisy','Nectar')
 const DECOR = [ // scenery: [sprite, config key, name]; position and width are <key>I, <key>J, <key>Width in config.js
@@ -199,11 +206,25 @@ function startAudio() {
   if (!audio) {
     const ac = window.GAME_AUDIO || new (window.AudioContext || window.webkitAudioContext)();
     const out = ac.createGain(); out.gain.value = muted ? 0 : tune.volume;
-    out.connect(ac.destination); audio = { ac, out };
+    out.connect(ac.destination); audio = { ac, out, buf: {}, last: {} };
+    loadSounds();
   }
   if (audio.ac.state === 'suspended') audio.ac.resume();
+  playMusic();
 }
-function setMuted(m) { muted = m; if (audio) audio.out.gain.value = m ? 0 : tune.volume; }
+// Background music: a looping <audio> element (works from file:// too), same mute as the tones.
+const music = new Audio('assets/audio/music.mp3');
+music.loop = true; music.preload = 'auto';
+function musicLevel() { return muted ? 0 : tune.volume * tune.musicVolume; }
+function playMusic() {
+  music.volume = musicLevel();
+  if (music.paused && !muted) music.play().catch(() => {}); // blocked until a gesture: retried on the next input
+}
+function setMuted(m) {
+  muted = m; if (audio) audio.out.gain.value = m ? 0 : tune.volume;
+  music.volume = musicLevel();
+  if (m) music.pause(); else if (audio) playMusic();
+}
 addEventListener('tune', () => setMuted(muted));
 function tone(freq, dur, type = 'sine', vol = 0.18, delay = 0) {
   if (!audio || muted) return;
@@ -213,6 +234,31 @@ function tone(freq, dur, type = 'sine', vol = 0.18, delay = 0) {
   g.gain.exponentialRampToValueAtTime(0.001, t + dur);
   o.connect(g).connect(audio.out); o.start(t); o.stop(t + dur + 0.02);
 }
+// Sampled sounds (assets/sounds.js): decoded once audio starts, played through the same volume and mute.
+function loadSounds() {
+  for (const [n, url] of Object.entries(window.SOUNDS || {})) {
+    try {
+      const bin = atob(url.split(',')[1]), bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      audio.ac.decodeAudioData(bytes.buffer).then(b => { audio.buf[n] = b; }, () => {});
+    } catch (e) { /* no sample: the game stays silent there */ }
+  }
+}
+function sample(n, secs, vol) { // the first secs of a sample, with a short fade so the cut doesn't click
+  if (!audio || muted || !audio.buf[n]) return;
+  const t = audio.ac.currentTime, src = audio.ac.createBufferSource(), g = audio.ac.createGain(), end = Math.min(secs, audio.buf[n].duration);
+  src.buffer = audio.buf[n];
+  g.gain.setValueAtTime(vol, t); g.gain.setValueAtTime(vol, t + Math.max(0, end - 0.08)); g.gain.linearRampToValueAtTime(0.0001, t + end);
+  src.connect(g).connect(audio.out); src.start(t, 0, end);
+}
+function spaced(n, gap, secs, vol) { // many bees at once share one sound every gap seconds
+  if (!audio) return;
+  const now = audio.ac.currentTime;
+  if (now - (audio.last[n] ?? -9) < gap) return;
+  audio.last[n] = now; sample(n, secs, vol);
+}
+const pickupSound = () => spaced('pickup', tune.pickupGap, tune.pickupSeconds, tune.pickupVolume); // a bee leaves a flower with its load
+const dropSound = () => spaced('drop', tune.dropGap, 99, tune.dropVolume);                         // a bee has put all its load in the hive
 const sfx = {
   tap: () => tone(880, 0.12, 'triangle', 0.12),
   plant: () => { tone(523, 0.18); tone(659, 0.22, 'sine', 0.18, 0.08); },
@@ -244,8 +290,8 @@ const beeCost = () => ({ honey: Math.ceil(tune.beeCostHoney * Math.pow(tune.beeC
 const plotsOpen = () => state.plots.filter(p => p.open).length;
 const plotCost = () => Math.ceil(tune.plotCost * Math.pow(tune.plotCostGrowth, plotsOpen() - tune.startOpenPlots));
 const xpNeed = () => Math.ceil(tune.levelBase * Math.pow(tune.levelGrowth, state.level - 1));
-const kinds = () => Math.min(GOAL_KINDS, new Set(state.plots.filter(p => p.flower).map(p => p.flower)).size);
-const goalMet = () => plotsOpen() >= PLOT_CELLS.length && kinds() >= GOAL_KINDS;
+const kinds = () => Math.min(goalKinds(), new Set(state.plots.filter(p => p.flower).map(p => p.flower)).size);
+const goalMet = () => plotsOpen() >= PLOT_CELLS.length && kinds() >= goalKinds();
 const jellyGain = () => Math.floor(Math.sqrt(state.gardenHoney / tune.jellyDivisor));
 const UPG = {
   speed: { name: 'Velocidade', icon: 'icon-clock', base: 'speedUpCost', growth: 'speedUpGrowth' },
@@ -283,6 +329,10 @@ const pct = v => Math.round(v * 100);
 const RES = [
   { id: 'chamomile', cat: 'flowers', key: 'Chamomile', name: 'Camomila', flower: 'chamomile', desc: () => 'Flor nova · muito pólen' },
   { id: 'tulip', cat: 'flowers', key: 'Tulip', name: 'Tulipa', flower: 'tulip', desc: () => 'Flor nova · muito néctar' },
+  { id: 'clover', cat: 'flowers', key: 'Clover', name: 'Trevo', flower: 'clover', desc: () => 'Flor nova · pólen de sobra' },
+  { id: 'lily', cat: 'flowers', key: 'Lily', name: 'Lírio', flower: 'lily', desc: () => 'Flor nova · néctar e pólen' },
+  { id: 'foxglove', cat: 'flowers', key: 'Foxglove', name: 'Dedaleira', flower: 'foxglove', desc: () => 'Flor nova · néctar de sobra' },
+  { id: 'orchid', cat: 'flowers', key: 'Orchid', name: 'Orquídea', flower: 'orchid', desc: () => 'Flor nova · a mais rica de todas' },
   { id: 'nectar', cat: 'fert', key: 'Nectar', name: 'Adubo de néctar', icon: 'icon-nectar', desc: l => `+${pct(l * tune.fertNectar)}% néctar` },
   { id: 'recharge', cat: 'fert', key: 'Recharge', name: 'Adubo de recarga', icon: 'icon-clock', desc: l => `recarga −${pct(1 - Math.pow(1 - tune.fertRecharge, l))}%` },
   { id: 'pollen', cat: 'fert', key: 'Pollen', name: 'Adubo de pólen', icon: 'icon-pollen', desc: l => `+${pct(l * tune.fertPollen)}% pólen` },
@@ -493,6 +543,7 @@ function updateBee(b, dt) {
         p.recharge = rechargeOf(p.flower);
       }
       p.reserved = false; b.p = -1; fly(b, h.door, 'back');
+      pickupSound(); // the bee has its load
     }
   } else if (b.st === 'unload' || b.st === 'wait') {
     b.x = h.door.x + Math.sin(b.t * 4) * 3; b.y = h.door.y - 4;
@@ -500,7 +551,7 @@ function updateBee(b, dt) {
     if (b.cargoP > 0) { state.pollen += b.cargoP; state.win.pollen += b.cargoP; float(h.door.x + 18, h.door.y - 26, `+${fmtRate(b.cargoP)}`, '#b07a00', 'icon-pollen'); b.cargoP = 0; }
     const room = cap() - state.nectar, put = Math.min(room, b.cargoN);
     if (put > 0) { state.nectar += put; b.cargoN -= put; }
-    if (b.cargoN <= 0.0001) { b.cargoN = 0; b.st = 'idle'; b.t = 0; b.ang = Math.atan2(b.y - h.top.y, b.x - h.top.x); }
+    if (b.cargoN <= 0.0001) { if (b.st === 'unload' || b.st === 'wait') dropSound(); b.cargoN = 0; b.st = 'idle'; b.t = 0; b.ang = Math.atan2(b.y - h.top.y, b.x - h.top.x); }
     else b.st = 'wait';
   }
 }
@@ -859,7 +910,7 @@ function drawHUD() {
   card(1196, 24, 54, 54, 16); icon('icon-gear', 1223, 51, 32);
   ui.push({ x: 1196, y: 24, w: 54, h: 54, fn: () => { s.modal = { kind: 'settings' }; }, label: 'Ajustes' });
   // goal chip
-  const msg = s.goalDone ? 'Jardim completo! Veja Enxamear no Jardim' : `Objetivo: canteiros ${plotsOpen()}/12 · flores ${kinds()}/${GOAL_KINDS}`;
+  const msg = s.goalDone ? 'Jardim completo! Veja Enxamear no Jardim' : `Objetivo: canteiros ${plotsOpen()}/12 · flores ${kinds()}/${goalKinds()}`;
   const tw = textW(msg, 15) + 26; rr(26, 84, tw, 28, 14); ctx.fillStyle = 'rgba(255,247,230,0.92)'; ctx.fill(); text(msg, 39, 98, 15, '#5a3a1a', 'left', 600);
   if (s.jelly > 0) {
     const jm = `Geleia Real ${s.jelly} · +${Math.round(s.jelly * tune.jellyBonus * 100)}%`, jw = textW(jm, 15) + 44;
@@ -892,6 +943,21 @@ function buyModes(y) { // the +1 / +10 / MAX switch, shared by every upgrade
   });
 }
 function panelTitle(t, y = 132) { text(t, 1126, y, 24, '#5a3a1a'); }
+const pages = {}; // the page each paged list is on (UI only, not saved)
+function pager(key, total, per, y) { // ◀ 1/3 ▶ under a list; returns the page to show
+  const n = Math.ceil(total / per);
+  const k = pages[key] = Math.max(0, Math.min(n - 1, pages[key] || 0));
+  if (n <= 1) return k;
+  text(`${k + 1}/${n}`, 1126, y + 16, 17, '#7a5a35');
+  [[-1, 1016], [1, 1180]].forEach(([d, x]) => {
+    const on = k + d >= 0 && k + d < n;
+    rr(x, y, 56, 32, 16); ctx.fillStyle = on ? '#ffcb3d' : '#efe5d2'; ctx.fill();
+    const cx = x + 28, cy = y + 16; ctx.beginPath(); ctx.moveTo(cx - 6 * d, cy - 8); ctx.lineTo(cx + 7 * d, cy); ctx.lineTo(cx - 6 * d, cy + 8); ctx.closePath();
+    ctx.fillStyle = on ? '#5a3300' : '#c4b59a'; ctx.fill();
+    if (on) ui.push({ x, y, w: 56, h: 32, fn: () => { pages[key] = k + d; sfx.tap(); }, label: d < 0 ? 'Página anterior' : 'Próxima página' });
+  });
+  return k;
+}
 function drawPanel() { // the side panel: shown only while a tab is open, sliding in from the right
   const k = state.panelK; if (k < 0.01) return;
   const n0 = ui.length, t0 = tips.length; ctx.save(); ctx.translate((1 - k) * 320, 0); ctx.globalAlpha = Math.min(1, k * 1.5);
@@ -926,7 +992,8 @@ function drawPanelBody(tab) {
     panelTitle('FLORES');
     const empty = s.plots.some(p => p.open && !p.flower);
     text(s.sel >= 0 && !s.plots[s.sel].flower ? 'Escolha a flor do canteiro' : empty ? 'Planta no próximo canteiro vazio' : 'Abra um canteiro no Jardim', 1126, 160, 15, '#7a5a35', 'center', 600);
-    FLOWERS.forEach((f, k) => {
+    const per = 6, pg = pager('flowers', FLOWERS.length, per, 562);
+    FLOWERS.slice(pg * per, pg * per + per).forEach((f, k) => {
       const y = 176 + k * 63, unlocked = flowerOpen(f.id), cost = fv(f.id, 'Cost'), needRes = f.res && rl(f.id) < 1;
       rr(1004, y, 244, 58, 12); ctx.fillStyle = unlocked ? '#fffdf6' : '#f1ebe0'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#efd9ad'; ctx.stroke();
       if (unlocked) {
@@ -956,7 +1023,7 @@ function drawPanelBody(tab) {
     text('Objetivo', 1126, 384, 20, '#4a2f14');
     const line = (y, done, msg) => { ctx.beginPath(); ctx.arc(1030, y, 11, 0, Math.PI * 2); ctx.fillStyle = done ? '#5cbf2a' : '#e2d9ca'; ctx.fill(); if (done) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(1024, y); ctx.lineTo(1029, y + 5); ctx.lineTo(1037, y - 5); ctx.stroke(); } text(msg, 1050, y, 16, '#5a3a1a', 'left', 600); };
     line(414, plotsOpen() >= 12, `Abrir os canteiros: ${plotsOpen()}/12`);
-    line(442, kinds() >= GOAL_KINDS, `Plantar ${GOAL_KINDS} flores: ${kinds()}/${GOAL_KINDS}`);
+    line(442, kinds() >= goalKinds(), `Plantar ${goalKinds()} flores: ${kinds()}/${goalKinds()}`);
     ctx.fillStyle = '#efd9ad'; ctx.fillRect(1012, 466, 228, 2);
     text('ENXAMEAR', 1126, 490, 20, '#4a2f14');
     const jg = jellyGain();
@@ -1004,19 +1071,20 @@ function drawPanelBody(tab) {
       rr(x, 224, 76, 32, 16); ctx.fillStyle = on ? '#ffcb3d' : '#efe5d2'; ctx.fill(); text(label, x + 38, 241, 15, on ? '#5a3300' : '#7a5a35');
       ui.push({ x, y: 224, w: 76, h: 32, fn: () => { s.labCat = id; sfx.tap(); }, label });
     });
-    RES.filter(r => r.cat === s.labCat).forEach((r, n) => {
-      const y = 266 + n * 116, lv = rl(r.id), max = resMax(r), done = lv >= max, running = s.lab && s.lab.id === r.id;
-      rr(1004, y, 244, 108, 14); ctx.fillStyle = done ? '#f3f8ec' : '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#efd9ad'; ctx.stroke();
+    const list = RES.filter(r => r.cat === s.labCat), per = 3, pg = pager('lab-' + s.labCat, list.length, per, 580);
+    list.slice(pg * per, pg * per + per).forEach((r, n) => {
+      const y = 266 + n * 104, lv = rl(r.id), max = resMax(r), done = lv >= max, running = s.lab && s.lab.id === r.id;
+      rr(1004, y, 244, 98, 14); ctx.fillStyle = done ? '#f3f8ec' : '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#efd9ad'; ctx.stroke();
       if (r.flower && !done) mystery('flower-' + r.flower, 1030, y + 28, 42); else if (r.flower) icon('flower-' + r.flower, 1030, y + 28, 42); else icon(r.icon, 1030, y + 28, 34);
       text(r.flower && !done ? 'Flor misteriosa' : r.name, 1056, y + 18, 17, '#4a2f14', 'left');
       if (!r.flower) text(`${lv}/${max}`, 1238, y + 18, 14, '#8a6a45', 'right');
       text(r.flower && done ? 'Pronta: plante em Flores' : lv === 0 && !r.flower ? 'ainda sem efeito' : r.desc(lv), 1056, y + 40, 13, '#5a3a1a', 'left', 600);
       if (!r.flower && !done) text(`próximo: ${r.desc(lv + 1)}`, 1056, y + 57, 13, '#2f7a12', 'left', 600);
-      if (done) btn(1016, y + 66, 220, 34, { label: r.flower ? 'Descoberta' : 'Completa', on: false, fn: () => {}, size: 16 });
-      else if (running) btn(1016, y + 66, 220, 34, { label: `Pesquisando · ${fmtClock(s.lab.left)}`, on: false, fn: () => {}, size: 15 });
+      if (done) btn(1016, y + 60, 220, 32, { label: r.flower ? 'Descoberta' : 'Completa', on: false, fn: () => {}, size: 16 });
+      else if (running) btn(1016, y + 60, 220, 32, { label: `Pesquisando · ${fmtClock(s.lab.left)}`, on: false, fn: () => {}, size: 15 });
       else {
         const c = resCost(r), can = !s.lab && s.honey >= c.honey && s.pollen >= c.pollen;
-        btn(1016, y + 66, 220, 34, { parts: [['icon-honey', fmt(c.honey)], ['icon-pollen', fmt(c.pollen)], ['icon-clock', fmtTime(resTime(r))]], on: can, fn: () => startResearch(r.id), size: 14 });
+        btn(1016, y + 60, 220, 32, { parts: [['icon-honey', fmt(c.honey)], ['icon-pollen', fmt(c.pollen)], ['icon-clock', fmtTime(resTime(r))]], on: can, fn: () => startResearch(r.id), size: 14 });
       }
     });
   } else {
@@ -1128,7 +1196,7 @@ const scenes = {
         ['Laboratório', () => drawLabShape(0, 50)],
       ];
       cols.forEach(([n, f], k) => { ctx.save(); ctx.translate(140 + k * 250, 200); f(); ctx.restore(); text(n, 140 + k * 250, 310, 20, '#4a2f14'); });
-      FLOWERS.forEach((f, k) => { const x = 110 + k * 177; img('flower-' + f.id, x - 50, 390, 100); text(f.name, x, 520, 19, '#4a2f14'); });
+      FLOWERS.forEach((f, k) => { const x = 90 + (k % 9) * 137, y = 350 + Math.floor(k / 9) * 112; icon('flower-' + f.id, x, y + 36, 72); text(f.name, x, y + 88, 15, '#4a2f14'); });
       const ics = [['icon-nectar', 'Néctar'], ['icon-honey', 'Mel'], ['icon-pollen', 'Pólen'], ['icon-sparkle', 'Geleia Real']];
       ics.forEach(([ic, n], k) => { const x = 330 + k * 210; icon(ic, x, 600, 52); text(n, x, 652, 18, '#4a2f14'); });
     },
