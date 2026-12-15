@@ -44,11 +44,13 @@ After play: Depois que a abelha depositar toque o som dorp-item.mp3. Mova os son
 
 After play: Adicione as novas flores e ja trabalhe no balanceamento (as 10 imagens geradas a partir do prompt: rosa, papoula, cosmos, dália, calêndula, lírio, hibisco, trevo, dedaleira e orquídea)
 
+After play: Ao clicar na colmeia abre o modal "Colmeia" e ao clicar em "Melhorias" também, pensei de ao invez de "Melhorias" ser "Missões" que ali pode ter varias missões que vão dando mais recursos ao serem completadas e para "Enxamear" teria que atingir todas as missões, oque acha?
+
 **Pitch:** Um jardim aconchegante visto de cima, onde você planta flores e suas abelhas operárias voam sozinhas para buscar néctar e pólen, enquanto a colmeia transforma tudo em mel e cresce devagar. *(inferred (strong))*
 
 **Genre:** idle / incremental cozy de jardim
 
-**Controls:** toque ou clique: canteiro vazio abre as flores para plantar; flor abre a melhoria dela (e o botão para removê-la do canteiro); colmeia abre as melhorias da colmeia; a estufa abre o Laboratório a partir do nível 4 (antes disso diz em que nível abre; um toque nela adianta a pesquisa); mouse em cima (ou toque) em néctar, mel, pólen e nas melhorias da colmeia mostra um balão explicando; abas Abelhas, Flores, Jardim e Melhorias abrem e fecham o painel.
+**Controls:** toque ou clique: canteiro vazio abre as flores para plantar; flor abre a melhoria dela (e o botão para removê-la do canteiro); colmeia abre as melhorias da colmeia; a estufa abre o Laboratório a partir do nível 4 (antes disso diz em que nível abre; um toque nela adianta a pesquisa); mouse em cima (ou toque) em néctar, mel, pólen e nas melhorias da colmeia mostra um balão explicando; abas Abelhas, Flores, Jardim e Missões abrem e fecham o painel; em Missões, Resgatar entrega a recompensa de uma missão completa.
 
 **Question:** dá vontade de voltar ao jardim para comprar o próximo upgrade e ver mais abelhas voando? *(guessed)*
 
@@ -74,7 +76,7 @@ Não há como perder. Por volta do minuto 3, o armazém de néctar enche e a con
 - Mais flores e abelhas fazem o jardim render mais, até o crescimento desacelerar e você enxamear por Geleia Real, que dá bônus permanente, e começar de novo, mais rápido.
 
 ## Goal & fail state
-- Objetivo da fatia: desbloquear os 12 canteiros e ter 5 tipos de flor plantados ao mesmo tempo (goalKinds). Depois disso a Enxameação fica disponível. *(you said: siga com o objetivo)*
+- Objetivo de cada jardim: completar e resgatar as 10 missões (entre elas abrir os 12 canteiros e ter 5 tipos de flor plantados). Depois disso a Enxameação fica disponível. *(you said: para "Enxamear" teria que atingir todas as missões)*
 - Não há como perder: o pior que acontece é o jardim crescer devagar. *(you said)*
 
 ## Features
@@ -99,7 +101,8 @@ Não há como perder. Por volta do minuto 3, o armazém de néctar enche e a con
 - [x] Som de depósito: o drop-item.mp3 inteiro toca quando uma abelha termina de entregar a carga na colmeia
 - [x] HUD: nível/XP, néctar, mel, pólen e produção por segundo; números curtos (12.4K) que sobem suave
 - [ ] Ganhos offline: ao voltar, "Enquanto você estava fora: +X néctar, +Y mel"
-- [x] Enxameação: trocar a partida por Geleia Real, com +10% de produção permanente por unidade e o ganho mostrado no botão
+- [x] Enxameação: trocar a partida por Geleia Real, com +10% de produção permanente por unidade e o ganho mostrado no botão; fica no fim da aba Missões e só abre com as 10 missões resgatadas
+- [x] Missões (aba no lugar de Melhorias, que já abre tocando na colmeia): 10 por jardim, contando só o jardim atual (flores, abelhas, canteiros, Velocidade, mel feito, nível de flor, tipos de flor), com barra de progresso, botão Resgatar que dá mel ou pólen, selo com quantas estão prontas e 4 por página; recomeçam a cada Enxamear com recompensas 2,5x maiores, metas de mel 2,5x maiores e metas de contagem um pouco maiores (+1 a +6). No bot: 1º jardim em 53 min, 2º em 43, 3º em 66
 
 ## Your systems
 - plantar flores nos canteiros · in the slice

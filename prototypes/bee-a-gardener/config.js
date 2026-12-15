@@ -154,7 +154,6 @@ window.CONFIG = {
   orchidRecharge: { value: 10, min: 0.5, max: 60, step: 0.5 },
   orchidCost: { value: 400000, min: 0, max: 1600000, step: 1 },
   orchidLevel: { value: 1, min: 1, max: 40, step: 1 },
-  goalKinds: { value: 5, min: 1, max: 12, step: 1 },              // kinds of flower planted at once for the garden goal
 
   // ---- Flower upgrades (per flower kind, for every bed of that kind) ----
   flowerUpCostMult: { value: 3, min: 0.5, max: 20, step: 0.5 },     // first upgrade costs this many times the plant cost
@@ -214,6 +213,29 @@ window.CONFIG = {
   resGatherPollen: { value: 60, min: 0, max: 100000, step: 10 },
   resGatherTime: { value: 50, min: 1, max: 86400, step: 5 },
   techGather: { value: 0.07, min: 0, max: 0.2, step: 0.01 },      // time on a flower multiplier is (1 - this) per level
+
+  // ---- Missions: ten per garden; Swarm needs them all. Goal and reward (honey or pollen, see index.html) ----
+  mission1Goal: { value: 3, min: 1, max: 100, step: 1 },   // flowers planted (beds with a flower)
+  mission1Reward: { value: 60, min: 0, max: 1000, step: 10 },
+  mission2Goal: { value: 3, min: 1, max: 100, step: 1 },   // bees
+  mission2Reward: { value: 30, min: 0, max: 1000, step: 10 },
+  mission3Goal: { value: 5, min: 1, max: 100, step: 1 },   // beds open
+  mission3Reward: { value: 300, min: 0, max: 3000, step: 10 },
+  mission4Goal: { value: 5, min: 1, max: 100, step: 1 },   // hive Speed level
+  mission4Reward: { value: 150, min: 0, max: 1500, step: 10 },
+  mission5Goal: { value: 5000, min: 1, max: 50000, step: 1 },   // honey made in this garden
+  mission5Reward: { value: 1500, min: 0, max: 15000, step: 10 },
+  mission6Goal: { value: 8, min: 1, max: 100, step: 1 },   // bees
+  mission6Reward: { value: 600, min: 0, max: 6000, step: 10 },
+  mission7Goal: { value: 5, min: 1, max: 100, step: 1 },   // level of the best flower
+  mission7Reward: { value: 5000, min: 0, max: 50000, step: 10 },
+  mission8Goal: { value: 5, min: 1, max: 100, step: 1 },   // kinds of flower planted at once
+  mission8Reward: { value: 2000, min: 0, max: 20000, step: 10 },
+  mission9Goal: { value: 12, min: 1, max: 120, step: 1 },   // beds open
+  mission9Reward: { value: 20000, min: 0, max: 200000, step: 10 },
+  mission10Goal: { value: 100000, min: 1, max: 1000000, step: 1 },   // honey made in this garden
+  mission10Reward: { value: 5000, min: 0, max: 50000, step: 10 },
+  missionGrowth: { value: 2.5, min: 1, max: 10, step: 0.1 },      // goals and rewards grow this much with every swarm
 
   // ---- Swarming (the reset) ----
   jellyDivisor: { value: 400, min: 10, max: 100000, step: 10 },  // royal jelly = floor(sqrt(honey made this garden / this))
