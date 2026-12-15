@@ -50,6 +50,8 @@ After play: Gere um prompt para que o icone de pesquisa seja melhorado (veio o b
 
 After play: bottle.jpeg substitua o icone da pesquisa por esse (um frasco novo, sem as bolhinhas soltas acima da boca)
 
+After play: Penso em adicionar a opção de comprar mais terrenos, expandindo o espaço gramado possibilitando novas construções. A camera poderia se mover, fazer um arrasta e solta e dar zoom em determinados lugares
+
 **Pitch:** Um jardim aconchegante visto de cima, onde você planta flores e suas abelhas operárias voam sozinhas para buscar néctar e pólen, enquanto a colmeia transforma tudo em mel e cresce devagar. *(inferred (strong))*
 
 **Genre:** idle / incremental cozy de jardim
@@ -65,7 +67,7 @@ After play: bottle.jpeg substitua o icone da pesquisa por esse (um frasco novo, 
 ## Look and references
 - Look: o da imagem de referência, construído com os sprites do Unity: uma ilha isométrica de grama com borda de terra, uma colmeia amarela de palha em cima de um deck de madeira, canteiros de terra em grade, canteiros trancados de madeira clara com cadeado, uma estufa de vidro em arco sobre um deck de madeira, no mesmo 3D arredondado da colmeia (o Laboratório, arte gerada por você), no canto da frente, árvores e arbustos nas bordas, e abelhas fofas e redondas deixando rotas tracejadas brancas. Paleta: fundo azul-gelo bem claro, verde-grama, amarelo-mel nos destaques, painéis creme com botões verdes para comprar. Detalhe-assinatura: a rota tracejada de cada abelha entre a colmeia e a flor. Fonte Fredoka. Toda figura é desenhada, sem emoji e sem círculos simples.
 - References: a imagem colada (layout, HUD, card e abas); os sprites e a fonte do projeto Unity (`Assets/Art/Sprites`, `Assets/BeeAGardener/UI`).
-- View: 2.5D isométrico · Camera: fixa, a ilha inteira na tela, sem pan nem zoom *(inferred (strong))*
+- View: 2.5D isométrico · Camera: começa com a ilha inteira na tela; arrastar move, pinça e roda do mouse dão zoom no ponto do dedo ou do mouse, com limites; botão para centralizar *(you said)*
 
 ## First minute
 O jardim abre com a colmeia, 1 operária, 2 canteiros vazios e o resto trancado, além de 20 de mel. Um pulso indica um canteiro vazio: você toca e escolhe a Margarida (12 de mel). Ela brota, e a operária sai da colmeia pela rota tracejada, fica um pouco na flor e volta. Tocar na flor ou na colmeia dá uma gotinha extra de néctar ou mel, com o número subindo. A colmeia transforma o néctar em mel, e o contador sobe suave. Por volta dos 45 segundos, o card "Criar Abelha" acende (mel + pólen). Você compra, a segunda abelha sai voando e a produção por segundo dobra na tela *(guessed)*.
@@ -105,6 +107,10 @@ Não há como perder. Por volta do minuto 3, o armazém de néctar enche e a con
 - [x] Som de coleta: o primeiro segundo do pickup-item.mp3 toca quando uma abelha sai da flor carregada (com intervalo mínimo entre sons e respeitando volume e mudo)
 - [x] Som de depósito: o drop-item.mp3 inteiro toca quando uma abelha termina de entregar a carga na colmeia
 - [x] HUD: nível/XP, néctar, mel, pólen e produção por segundo; números curtos (12.4K) que sobem suave
+- [x] Terrenos (fase 1): 6 lotes de grama em volta da ilha, vendidos em ordem por mel e liberados por nível do jogador (placa no lote seguinte e cartão na aba Jardim); cada lote traz 4 canteiros trancados; o terreno fica depois de Enxamear, os canteiros dele voltam a fechar como os da ilha; a câmera desliza até o lote comprado
+- [x] Câmera: arrastar move o jardim (um toque rápido continua abrindo as coisas), pinça e roda do mouse dão zoom no ponto do dedo ou do mouse, limites de zoom e de distância da ilha, botão Centralizar
+- [ ] Terrenos (fase 2): um espaço de construção por lote, com Fonte (recarga das flores) e Apiário (pólen), arte gerada por você
+- [ ] Terrenos (fase 3): botão Decorar, um modo de edição para comprar e arrastar árvores, arbustos e caminhos, só estéticos
 - [ ] Ganhos offline: ao voltar, "Enquanto você estava fora: +X néctar, +Y mel"
 - [x] Enxameação: trocar a partida por Geleia Real, com +10% de produção permanente por unidade e o ganho mostrado no botão; fica no fim da aba Missões e só abre com as 10 missões resgatadas
 - [x] Missões (aba no lugar de Melhorias, que já abre tocando na colmeia): 10 por jardim, contando só o jardim atual (flores, abelhas, canteiros, Velocidade, mel feito, nível de flor, tipos de flor), com barra de progresso, botão Resgatar que dá mel ou pólen, selo com quantas estão prontas e 4 por página; recomeçam a cada Enxamear com recompensas 2,5x maiores, metas de mel 2,5x maiores e metas de contagem um pouco maiores (+1 a +6). No bot: 1º jardim em 53 min, 2º em 43, 3º em 66
