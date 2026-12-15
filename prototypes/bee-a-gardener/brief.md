@@ -36,6 +36,8 @@ After play: Utilize o estufa2.jpeg
 
 After play: Não combinou com o resto do jogo (veio o estufa3.jpeg, no estilo 3D da colmeia)
 
+After play: Adicione a opção de eu como desenvolvedor poder ajustar a posição dos assets, afim de ajustar melhor a posição da estufa, a ideia é que o usuário não possa mover depois é so para eu fazer o ajuste
+
 **Pitch:** Um jardim aconchegante visto de cima, onde você planta flores e suas abelhas operárias voam sozinhas para buscar néctar e pólen, enquanto a colmeia transforma tudo em mel e cresce devagar. *(inferred (strong))*
 
 **Genre:** idle / incremental cozy de jardim

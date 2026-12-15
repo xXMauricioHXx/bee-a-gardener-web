@@ -17,6 +17,7 @@
 <body>
 <canvas id="game"></canvas>
 <script src="config.js"></script>
+<script src="tune.js"></script>
 <script src="assets/sprites.js"></script>
 <script>
 'use strict';
@@ -133,7 +134,7 @@ const TW = 140, TH = 87;          // a cell's diamond: the Unity floor tile's 0.
 const CX = 430, CY = 150;         // screen point of cell corner (0,0)
 const iso = (i, j) => ({ x: CX + (i - j) * TW / 2, y: CY + (i + j) * TH / 2 });
 const ISL = { i0: -0.25, i1: 6.25, j0: -0.25, j1: 4.45, thick: 44 };
-const HIVE = { i: 1.15, j: 1.15, w: 196 };
+const HIVE = { get i() { return tune.hiveI; }, get j() { return tune.hiveJ; }, get w() { return tune.hiveWidth; } }; // position and size from config.js
 const PLOT_W = 118;
 // Beds in the order they open: nearest the hive first.
 const PLOT_CELLS = [[2, 1], [3, 1], [2, 2], [3, 2], [4, 1], [4, 2], [2, 3], [3, 3], [5, 1], [5, 2], [4, 3], [5, 3]];
@@ -145,11 +146,14 @@ const FLOWERS = [ // res: found in the Research Lab before it can be planted
 const GOAL_KINDS = FLOWERS.filter(f => !f.res).length; // the goal asks for the 5 garden flowers
 const FL = id => FLOWERS.find(f => f.id === id);
 const fv = (id, k) => tune[id + k]; // flower value from config: fv('daisy','Nectar')
-const DECOR = [ // fixed scenery: [sprite, i, j, width, flip]
-  ['tree-b', -0.05, 0.35, 118],
-  ['tree-a', 0.45, 4.05, 120],
-  ['bush-d', 5.85, 0.1, 96], ['bush-b', 0.95, 2.05, 70],
+const DECOR = [ // scenery: [sprite, config key, name]; position and width are <key>I, <key>J, <key>Width in config.js
+  ['tree-b', 'treeB', 'Árvore do fundo'], ['tree-a', 'treeA', 'Árvore da frente'],
+  ['bush-d', 'bushD', 'Arbusto da direita'], ['bush-b', 'bushB', 'Arbusto da colmeia'],
 ];
+function decorBox(n, key) { // where a scenery sprite is drawn: its box and its ground point
+  const w = tune[key + 'Width'], p = iso(tune[key + 'I'], tune[key + 'J']), im = IMG[n], h = ok(im) ? w * im.naturalHeight / im.naturalWidth : w;
+  return { x: p.x - w / 2, y: p.y - h + 8, w, h, d: tune[key + 'I'] + tune[key + 'J'] };
+}
 const WILD = [[0.6, 2.0, 'w'], [2.3, 4.2, 'p'], [3.6, 4.3, 'w'], [4.7, 4.2, 'p'],
   [5.9, 1.3, 'w'], [6.0, 3.2, 'p'], [1.8, 0.2, 'p'], [3.2, 0.25, 'w'], [4.8, 0.3, 'p'], [0.3, 1.6, 'p'], [1.7, 2.5, 'w']];
 function hiveBox() { // the hive sprite's box and its door
@@ -157,11 +161,13 @@ function hiveBox() { // the hive sprite's box and its door
   const b = iso(HIVE.i, HIVE.j), x = b.x - w / 2, y = b.y + 30 - h;
   return { x, y, w, h, door: { x: x + w * 0.72, y: y + h * 0.66 }, top: { x: x + w * 0.5, y: y + h * 0.18 } };
 }
-const LAB = { i: 1.05, j: 3.25 }; // the Research Lab greenhouse, front-left of the island
-const GH = { w: 200, ax: 180, ay: 220, sw: 360, roof: 135 }; // greenhouse sprite: drawn width; its ground centre and roof top in sprite pixels
-const GH_K = GH.w / GH.sw;
-const LAB_AX = 0.65 * TW, LAB_AY = 0.46 * TH, LAB_TALL = Math.round(GH.ay * GH_K); // half footprint and full height
-function labBox() { const b = iso(LAB.i, LAB.j); return { x: b.x - LAB_AX, y: b.y - LAB_TALL - 8, w: LAB_AX * 2, h: LAB_TALL + 8 + LAB_AY, bx: b.x, by: b.y, top: b.y - LAB_TALL }; }
+const LAB = { get i() { return tune.labI; }, get j() { return tune.labJ; } }; // the Research Lab greenhouse, front-left of the island
+const GH = { get w() { return tune.labWidth; }, ax: 180, ay: 220, sw: 360, roof: 135 }; // greenhouse sprite: drawn width; its ground centre and roof top in sprite pixels
+const ghK = () => GH.w / GH.sw; // sprite pixels to screen pixels
+function labBox() { // the greenhouse's tap area, from its sprite: half footprint, front depth, height
+  const b = iso(LAB.i, LAB.j), k = ghK(), ax = 0.91 * GH.ax * k, ay = 0.4 * GH.ax * k, tall = Math.round(GH.ay * k);
+  return { x: b.x - ax, y: b.y - tall - 8, w: ax * 2, h: tall + 8 + ay, bx: b.x, by: b.y, top: b.y - tall, ay };
+}
 const plotCenter = p => iso(p.i + 0.5, p.j + 0.5);
 const flowerPoint = p => { const c = plotCenter(p); return { x: c.x, y: c.y - 30 }; };
 
@@ -698,8 +704,8 @@ function flask(cx, cy, s, liquid = '#7fd14a') { // the lab's sign: a round-botto
 }
 function drawLabShape(bx, by, gray = false) { // the greenhouse sprite (art: you); (bx, by) is its ground centre. Returns the roof top
   ctx.save(); if (gray) { ctx.filter = 'grayscale(0.85) brightness(0.92)'; ctx.globalAlpha = 0.9; }
-  img('greenhouse', bx - GH.ax * GH_K, by - GH.ay * GH_K, GH.w); ctx.restore();
-  const A = { x: bx + (GH.roof - GH.ax) * GH_K, y: by - GH.ay * GH_K + 4 };
+  const k = ghK(); img('greenhouse', bx - GH.ax * k, by - GH.ay * k, GH.w); ctx.restore();
+  const A = { x: bx + (GH.roof - GH.ax) * k, y: by - GH.ay * k + 4 };
   if (!gray) { // the sign on the roof: a flask on a round badge
     ctx.beginPath(); ctx.arc(A.x, A.y - 6, 17, 0, Math.PI * 2); ctx.fillStyle = '#fff7e6'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#5cbf2a'; ctx.stroke();
     flask(A.x, A.y - 7, 24);
@@ -729,7 +735,7 @@ function drawLab() {
 function drawLabCovered() { // before its level: the greenhouse in grey, with a level sign in front
   const lb = labBox(), pop = 1 + Math.sin(state.labPop * Math.PI) * 0.05;
   ctx.save(); ctx.translate(lb.bx, lb.by); ctx.scale(pop, 2 - pop); drawLabShape(0, 0, true); ctx.restore();
-  const sx = lb.bx - 6, sy = lb.by + LAB_AY - 2;
+  const sx = lb.bx - 6, sy = lb.by + lb.ay - 2;
   ctx.fillStyle = '#7c441d'; ctx.fillRect(sx - 3, sy - 30, 6, 32);
   rr(sx - 38, sy - 58, 76, 32, 10); ctx.fillStyle = '#fff7e6'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#a0602e'; ctx.stroke();
   icon('icon-lock', sx - 20, sy - 42, 20); text(`Nv ${tune.labLevel}`, sx + 10, sy - 41, 16, '#5a3a1a');
@@ -763,7 +769,7 @@ function drawBees() {
 function drawWorld() {
   drawBackground(); drawIsland();
   const items = [];
-  for (const [n, i, j, w, flip] of DECOR) items.push({ d: i + j, f: () => { const p = iso(i, j), im = IMG[n], h = ok(im) ? w * im.naturalHeight / im.naturalWidth : w; img(n, p.x - w / 2, p.y - h + 8, w, h, flip); } });
+  for (const [n, key] of DECOR) { const b = decorBox(n, key); items.push({ d: b.d, f: () => img(n, b.x, b.y, b.w, b.h) }); }
   state.plots.forEach((p, k) => items.push({ d: p.i + p.j + 1, f: () => drawPlot(p, k) }));
   items.push({ d: HIVE.i + HIVE.j + 0.2, f: drawHive });
   items.push({ d: LAB.i + LAB.j, f: drawLab });
@@ -1185,7 +1191,7 @@ function tick() {
   ALPHA = acc / STEP;
   drawFrame();
 }
-function drawFrame() { scenes[scene].draw(); }
+function drawFrame() { scenes[scene].draw(); if (window.DEV_OVERLAY) window.DEV_OVERLAY(ctx); } // the overlay: tune.js's Mover objetos, on this computer only
 function frame() { tick(); requestAnimationFrame(frame); }
 function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
 
@@ -1197,6 +1203,18 @@ window.game = {
   hold(code, on) { on ? down.add(code) : down.delete(code); },
   tap(x, y) { taps.push({ x, y }); },
   get events() { return events; },
+  layout: { // for tune.js's Mover objetos: the movable scenery, front-most last, and screen ↔ tile maths
+    items() {
+      const list = [
+        { name: 'Colmeia', key: 'hive', box: () => { const h = hiveBox(); return { x: h.x, y: h.y, w: h.w, h: h.h }; }, d: HIVE.i + HIVE.j + 0.2 },
+        { name: 'Estufa', key: 'lab', box: () => { const b = labBox(); return { x: b.x, y: b.y, w: b.w, h: b.h }; }, d: LAB.i + LAB.j },
+        ...DECOR.map(([n, key, name]) => ({ name, key, box: () => decorBox(n, key), d: decorBox(n, key).d })),
+      ];
+      return list.sort((a, b) => a.d - b.d);
+    },
+    toIJ: (dx, dy) => ({ i: (dx / (TW / 2) + dy / (TH / 2)) / 2, j: (dy / (TH / 2) - dx / (TW / 2)) / 2 }),
+    toLogical(cx, cy) { const r = canvas.getBoundingClientRect(); return { x: (cx - r.left) * W / r.width, y: (cy - r.top) * H / r.height }; },
+  },
   step(n = 1, draw = true, alpha = 1) {
     for (let i = 0; i < n; i++) step();
     if (draw) { ALPHA = alpha; drawFrame(); }

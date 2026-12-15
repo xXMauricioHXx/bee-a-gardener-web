@@ -153,4 +153,25 @@ window.CONFIG = {
   offlineMaxHours: { value: 8, min: 0.5, max: 48, step: 0.5 },   // the most time that pays
   offlineMinSeconds: { value: 60, min: 0, max: 3600, step: 10 }, // shorter absences show nothing
   saveEvery: { value: 5, min: 1, max: 60, step: 1 },             // game seconds between autosaves
+
+  // ---- Scenery layout: where each building and tree stands (tile i, tile j) and its drawn width
+  // in px. Move them in the tweak panel (` key, or ?tune): "Mover objetos" drags them on the island.
+  hiveI: { value: 1.15, min: -1, max: 7, step: 0.01 },
+  hiveJ: { value: 1.15, min: -1, max: 5.5, step: 0.01 },
+  hiveWidth: { value: 196, min: 40, max: 400, step: 1 },
+  labI: { value: 1.05, min: -1, max: 7, step: 0.01 },             // the Research Lab greenhouse
+  labJ: { value: 3.25, min: -1, max: 5.5, step: 0.01 },
+  labWidth: { value: 200, min: 40, max: 400, step: 1 },
+  treeBI: { value: -0.05, min: -1, max: 7, step: 0.01 },          // the tree at the back left
+  treeBJ: { value: 0.35, min: -1, max: 5.5, step: 0.01 },
+  treeBWidth: { value: 118, min: 20, max: 400, step: 1 },
+  treeAI: { value: 0.45, min: -1, max: 7, step: 0.01 },           // the tree at the front left
+  treeAJ: { value: 4.05, min: -1, max: 5.5, step: 0.01 },
+  treeAWidth: { value: 120, min: 20, max: 400, step: 1 },
+  bushDI: { value: 5.85, min: -1, max: 7, step: 0.01 },           // the big bush on the right
+  bushDJ: { value: 0.1, min: -1, max: 5.5, step: 0.01 },
+  bushDWidth: { value: 96, min: 20, max: 400, step: 1 },
+  bushBI: { value: 0.95, min: -1, max: 7, step: 0.01 },           // the bush beside the hive
+  bushBJ: { value: 2.05, min: -1, max: 5.5, step: 0.01 },
+  bushBWidth: { value: 70, min: 20, max: 400, step: 1 },
 };
