@@ -1191,7 +1191,7 @@ function tick() {
   ALPHA = acc / STEP;
   drawFrame();
 }
-function drawFrame() { scenes[scene].draw(); if (window.DEV_OVERLAY) window.DEV_OVERLAY(ctx); } // the overlay: tune.js's Mover objetos, on this computer only
+function drawFrame() { scenes[scene].draw(); if (window.DEV_OVERLAY) window.DEV_OVERLAY(ctx); } // the overlay: the tweak panel's Mover objetos, on this computer only
 function frame() { tick(); requestAnimationFrame(frame); }
 function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
 
@@ -1203,7 +1203,7 @@ window.game = {
   hold(code, on) { on ? down.add(code) : down.delete(code); },
   tap(x, y) { taps.push({ x, y }); },
   get events() { return events; },
-  layout: { // for tune.js's Mover objetos: the movable scenery, front-most last, and screen ↔ tile maths
+  layout: { // for the tweak panel's Mover objetos: the movable scenery, front-most last, and screen ↔ tile maths
     items() {
       const list = [
         { name: 'Colmeia', key: 'hive', box: () => { const h = hiveBox(); return { x: h.x, y: h.y, w: h.w, h: h.h }; }, d: HIVE.i + HIVE.j + 0.2 },
