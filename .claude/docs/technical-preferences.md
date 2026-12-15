@@ -10,42 +10,42 @@
 
 ## Engine & Language
 
-- **Engine**: [TO BE CONFIGURED — run /setup-engine]
-- **Language**: [TO BE CONFIGURED]
-- **Rendering**: [TO BE CONFIGURED]
-- **Physics**: [TO BE CONFIGURED]
+- **Engine**: Web (Vite 8.3.4, TypeScript 7.0.2)
+- **Language**: TypeScript
+- **Rendering**: Canvas 2D
+- **Physics**: none
 
 ## Input & Platform
 
 <!-- Written by /setup-engine. Read by /ux-design, /ux-review, /test-setup, /team-ui, and /dev-story -->
 <!-- to scope interaction specs, test helpers, and implementation to the correct input methods. -->
 
-- **Target Platforms**: [TO BE CONFIGURED — e.g., PC, Console, Mobile, Web]
-- **Input Methods**: [TO BE CONFIGURED — e.g., Keyboard/Mouse, Gamepad, Touch, Mixed]
-- **Primary Input**: [TO BE CONFIGURED — the dominant input for this game]
-- **Gamepad Support**: [TO BE CONFIGURED — Full / Partial / None]
-- **Touch Support**: [TO BE CONFIGURED — Full / Partial / None]
-- **Platform Notes**: [TO BE CONFIGURED — any platform-specific UX constraints]
+- **Target Platforms**: Web (desktop and mobile browsers)
+- **Input Methods**: Touch, Mouse
+- **Primary Input**: Touch / mouse tap
+- **Gamepad Support**: None
+- **Touch Support**: Full
+- **Platform Notes**: Idle tap game ported from a Unity mobile project. No hover-only interactions; tap targets sized for fingers; layout must work in landscape on phones and on desktop.
 
 ## Naming Conventions
 
-- **Classes**: [TO BE CONFIGURED]
-- **Variables**: [TO BE CONFIGURED]
-- **Signals/Events**: [TO BE CONFIGURED]
-- **Files**: [TO BE CONFIGURED]
-- **Scenes/Prefabs**: [TO BE CONFIGURED]
-- **Constants**: [TO BE CONFIGURED]
+- **Classes**: PascalCase for classes, types and interfaces (e.g., `GameHook`)
+- **Variables**: camelCase for variables and functions (e.g., `newState()`)
+- **Signals/Events**: event handlers `on<Event>` (e.g., `onPlantFlower`)
+- **Files**: kebab-case (e.g., `rules.ts`)
+- **Scenes/Prefabs**: snake_case
+- **Constants**: SCREAMING_SNAKE at module level (e.g., `STEP`)
 
 ## Performance Budgets
 
-- **Target Framerate**: [TO BE CONFIGURED]
-- **Frame Budget**: [TO BE CONFIGURED]
-- **Draw Calls**: [TO BE CONFIGURED]
-- **Memory Ceiling**: [TO BE CONFIGURED]
+- **Target Framerate**: 60 fps
+- **Frame Budget**: 16.6 ms
+- **Draw Calls**: n/a for Canvas 2D — keep per-frame `drawImage` calls under ~500
+- **Memory Ceiling**: 256 MB (mobile browser)
 
 ## Testing
 
-- **Framework**: [TO BE CONFIGURED]
+- **Framework**: Vitest (unit, `tests/unit/`) + Playwright (integration, `tests/integration/`)
 - **Minimum Coverage**: [TO BE CONFIGURED]
 - **Required Tests**: Balance formulas, gameplay systems, networking (if applicable)
 
@@ -70,12 +70,12 @@
 <!-- Read by /code-review, /architecture-decision, /architecture-review, and team skills -->
 <!-- to know which specialist to spawn for engine-specific validation. -->
 
-- **Primary**: [TO BE CONFIGURED — run /setup-engine]
-- **Language/Code Specialist**: [TO BE CONFIGURED]
-- **Shader Specialist**: [TO BE CONFIGURED]
-- **UI Specialist**: [TO BE CONFIGURED]
-- **Additional Specialists**: [TO BE CONFIGURED]
-- **Routing Notes**: [TO BE CONFIGURED]
+- **Primary**: lead-programmer (Web has no engine specialist agent)
+- **Language/Code Specialist**: lead-programmer
+- **Shader Specialist**: lead-programmer
+- **UI Specialist**: lead-programmer
+- **Additional Specialists**: none
+- **Routing Notes**: Engine work and API checks go to lead-programmer against `docs/engine-reference/web/`.
 
 ### File Extension Routing
 
@@ -84,7 +84,7 @@
 
 | File Extension / Type | Specialist to Spawn |
 |-----------------------|---------------------|
-| Game code (primary language) | [TO BE CONFIGURED] |
+| Game code (primary language) | lead-programmer |
 | Shader / material files | [TO BE CONFIGURED] |
 | UI / screen files | [TO BE CONFIGURED] |
 | Scene / prefab / level files | [TO BE CONFIGURED] |
