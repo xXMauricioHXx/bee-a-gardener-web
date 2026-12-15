@@ -34,6 +34,8 @@ After play: Aumente o tamanho do asset
 
 After play: Utilize o estufa2.jpeg
 
+After play: Não combinou com o resto do jogo (veio o estufa3.jpeg, no estilo 3D da colmeia)
+
 **Pitch:** Um jardim aconchegante visto de cima, onde você planta flores e suas abelhas operárias voam sozinhas para buscar néctar e pólen, enquanto a colmeia transforma tudo em mel e cresce devagar. *(inferred (strong))*
 
 **Genre:** idle / incremental cozy de jardim
@@ -47,7 +49,7 @@ After play: Utilize o estufa2.jpeg
 **Intent:** soft or no failure *(you said)*
 
 ## Look and references
-- Look: o da imagem de referência, construído com os sprites do Unity: uma ilha isométrica de grama com borda de terra, uma colmeia amarela de palha em cima de um deck de madeira, canteiros de terra em grade, canteiros trancados de madeira clara com cadeado, uma estufa de vidro em arco sobre tijolos, cheia de vasos (o Laboratório, arte gerada por você), no canto da frente, árvores e arbustos nas bordas, e abelhas fofas e redondas deixando rotas tracejadas brancas. Paleta: fundo azul-gelo bem claro, verde-grama, amarelo-mel nos destaques, painéis creme com botões verdes para comprar. Detalhe-assinatura: a rota tracejada de cada abelha entre a colmeia e a flor. Fonte Fredoka. Toda figura é desenhada, sem emoji e sem círculos simples.
+- Look: o da imagem de referência, construído com os sprites do Unity: uma ilha isométrica de grama com borda de terra, uma colmeia amarela de palha em cima de um deck de madeira, canteiros de terra em grade, canteiros trancados de madeira clara com cadeado, uma estufa de vidro em arco sobre um deck de madeira, no mesmo 3D arredondado da colmeia (o Laboratório, arte gerada por você), no canto da frente, árvores e arbustos nas bordas, e abelhas fofas e redondas deixando rotas tracejadas brancas. Paleta: fundo azul-gelo bem claro, verde-grama, amarelo-mel nos destaques, painéis creme com botões verdes para comprar. Detalhe-assinatura: a rota tracejada de cada abelha entre a colmeia e a flor. Fonte Fredoka. Toda figura é desenhada, sem emoji e sem círculos simples.
 - References: a imagem colada (layout, HUD, card e abas); os sprites e a fonte do projeto Unity (`Assets/Art/Sprites`, `Assets/BeeAGardener/UI`).
 - View: 2.5D isométrico · Camera: fixa, a ilha inteira na tela, sem pan nem zoom *(inferred (strong))*
 
