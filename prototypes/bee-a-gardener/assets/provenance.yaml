@@ -323,7 +323,7 @@
   ships: true
 - path: assets/icon-research.png
   origin: you
-  tool: "an image the person generated (bottle.jpeg) from a prompt Claude wrote; magenta background keyed out, cropped and resized to 128 px high by a PIL step (Claude Code)"
-  source: {vendor: "the person", product: "bottle.jpeg", url: "references/bottle.jpeg"}
+  tool: "an image the person generated (bottle-2.jpeg, the flask without the floating bubbles) from a prompt Claude wrote; magenta background keyed out, cropped and resized to 128 px high by a PIL step (Claude Code)"
+  source: {vendor: "the person", product: "bottle-2.jpeg", url: "references/bottle-2.jpeg"}
   date: 2026-12-15
   ships: true

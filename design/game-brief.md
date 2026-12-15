@@ -48,6 +48,8 @@ After play: Ao clicar na colmeia abre o modal "Colmeia" e ao clicar em "Melhoria
 
 After play: Gere um prompt para que o icone de pesquisa seja melhorado (veio o bottle.jpeg)
 
+After play: bottle.jpeg substitua o icone da pesquisa por esse (um frasco novo, sem as bolhinhas soltas acima da boca)
+
 **Pitch:** Um jardim aconchegante visto de cima, onde você planta flores e suas abelhas operárias voam sozinhas para buscar néctar e pólen, enquanto a colmeia transforma tudo em mel e cresce devagar. *(inferred (strong))*
 
 **Genre:** idle / incremental cozy de jardim
