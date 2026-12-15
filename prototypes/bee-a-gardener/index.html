@@ -201,14 +201,14 @@ function startAudio() {
   if (!audio) {
     const ac = window.GAME_AUDIO || new (window.AudioContext || window.webkitAudioContext)();
     const out = ac.createGain(); out.gain.value = muted ? 0 : tune.volume;
-    out.connect(ac.destination); audio = { ac, out, buf: {}, last: -9 };
+    out.connect(ac.destination); audio = { ac, out, buf: {}, last: {} };
     loadSounds();
   }
   if (audio.ac.state === 'suspended') audio.ac.resume();
   playMusic();
 }
 // Background music: a looping <audio> element (works from file:// too), same mute as the tones.
-const music = new Audio('assets/music.mp3');
+const music = new Audio('assets/audio/music.mp3');
 music.loop = true; music.preload = 'auto';
 function musicLevel() { return muted ? 0 : tune.volume * tune.musicVolume; }
 function playMusic() {
@@ -246,10 +246,14 @@ function sample(n, secs, vol) { // the first secs of a sample, with a short fade
   g.gain.setValueAtTime(vol, t); g.gain.setValueAtTime(vol, t + Math.max(0, end - 0.08)); g.gain.linearRampToValueAtTime(0.0001, t + end);
   src.connect(g).connect(audio.out); src.start(t, 0, end);
 }
-function pickupSound() { // many bees at once share one sound every pickupGap seconds
-  if (!audio || audio.ac.currentTime - audio.last < tune.pickupGap) return;
-  audio.last = audio.ac.currentTime; sample('pickup', tune.pickupSeconds, tune.pickupVolume);
+function spaced(n, gap, secs, vol) { // many bees at once share one sound every gap seconds
+  if (!audio) return;
+  const now = audio.ac.currentTime;
+  if (now - (audio.last[n] ?? -9) < gap) return;
+  audio.last[n] = now; sample(n, secs, vol);
 }
+const pickupSound = () => spaced('pickup', tune.pickupGap, tune.pickupSeconds, tune.pickupVolume); // a bee leaves a flower with its load
+const dropSound = () => spaced('drop', tune.dropGap, 99, tune.dropVolume);                         // a bee has put all its load in the hive
 const sfx = {
   tap: () => tone(880, 0.12, 'triangle', 0.12),
   plant: () => { tone(523, 0.18); tone(659, 0.22, 'sine', 0.18, 0.08); },
@@ -538,7 +542,7 @@ function updateBee(b, dt) {
     if (b.cargoP > 0) { state.pollen += b.cargoP; state.win.pollen += b.cargoP; float(h.door.x + 18, h.door.y - 26, `+${fmtRate(b.cargoP)}`, '#b07a00', 'icon-pollen'); b.cargoP = 0; }
     const room = cap() - state.nectar, put = Math.min(room, b.cargoN);
     if (put > 0) { state.nectar += put; b.cargoN -= put; }
-    if (b.cargoN <= 0.0001) { b.cargoN = 0; b.st = 'idle'; b.t = 0; b.ang = Math.atan2(b.y - h.top.y, b.x - h.top.x); }
+    if (b.cargoN <= 0.0001) { if (b.st === 'unload' || b.st === 'wait') dropSound(); b.cargoN = 0; b.st = 'idle'; b.t = 0; b.ang = Math.atan2(b.y - h.top.y, b.x - h.top.x); }
     else b.st = 'wait';
   }
 }

@@ -40,6 +40,8 @@ After play: Adicione a opção de eu como desenvolvedor poder ajustar a posiçã
 
 After play: Quero que quando a abelha colha o recurso dispare somente o primeiro segundo do som pickup-item.mp3
 
+After play: Depois que a abelha depositar toque o som dorp-item.mp3. Mova os sons para pasta correta
+
 **Pitch:** Um jardim aconchegante visto de cima, onde você planta flores e suas abelhas operárias voam sozinhas para buscar néctar e pólen, enquanto a colmeia transforma tudo em mel e cresce devagar. *(inferred (strong))*
 
 **Genre:** idle / incremental cozy de jardim
@@ -90,6 +92,7 @@ Não há como perder. Por volta do minuto 3, o armazém de néctar enche e a con
 - [x] Balões de explicação: néctar, mel e pólen no topo, e Velocidade, Eficiência e Armazém no painel da colmeia (com os números de agora); mouse em cima ou toque
 - [x] Toque em flor ou colmeia dá um pouco a mais, com número pulando
 - [x] Som de coleta: o primeiro segundo do pickup-item.mp3 toca quando uma abelha sai da flor carregada (com intervalo mínimo entre sons e respeitando volume e mudo)
+- [x] Som de depósito: o drop-item.mp3 inteiro toca quando uma abelha termina de entregar a carga na colmeia
 - [x] HUD: nível/XP, néctar, mel, pólen e produção por segundo; números curtos (12.4K) que sobem suave
 - [ ] Ganhos offline: ao voltar, "Enquanto você estava fora: +X néctar, +Y mel"
 - [x] Enxameação: trocar a partida por Geleia Real, com +10% de produção permanente por unidade e o ganho mostrado no botão
