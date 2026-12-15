@@ -109,6 +109,15 @@ function img(n, x, y, w, h, flip = false) { // draws n into the box; keeps aspec
   if (flip) { ctx.save(); ctx.translate(x + w, y); ctx.scale(-1, 1); ctx.drawImage(im, 0, 0, w, h); ctx.restore(); }
   else ctx.drawImage(im, x, y, w, h);
 }
+const MYST = {}; // dark silhouettes of sprites, made once
+function mystery(n, cx, cy, s) { // a hidden thing: its dark shape with a "?" on it
+  const im = IMG[n]; if (!ok(im)) return;
+  if (!MYST[n]) { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#6e604c'; g.fillRect(0, 0, c.width, c.height); MYST[n] = c; }
+  const c = MYST[n], k = s / Math.max(c.width, c.height);
+  ctx.save(); ctx.globalAlpha = 0.55; ctx.drawImage(c, cx - c.width * k / 2, cy - c.height * k / 2, c.width * k, c.height * k); ctx.restore();
+  ctx.save(); ctx.lineWidth = 4; ctx.strokeStyle = '#6e604c'; ctx.font = font(Math.round(s * 0.5)); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.strokeText('?', cx, cy + 2); ctx.restore();
+  text('?', cx, cy + 2, Math.round(s * 0.5), '#fff');
+}
 function icon(n, cx, cy, s) { const im = IMG[n]; if (!ok(im)) return; const k = s / Math.max(im.naturalWidth, im.naturalHeight); ctx.drawImage(im, cx - im.naturalWidth * k / 2, cy - im.naturalHeight * k / 2, im.naturalWidth * k, im.naturalHeight * k); }
 const BEE_FRAMES = 12, BEE_FW = 120, BEE_FH = 86;
 function drawBee(x, y, w, frame, flip) {
@@ -287,6 +296,11 @@ const beeSpeedNow = () => tune.beeSpeed * (1 + tune.techWings * rl('wings'));
 const cargoMult = () => 1 + tune.techBasket * rl('basket');
 const collectTimeNow = () => tune.collectTime * Math.pow(1 - tune.techGather, rl('gather'));
 const flowerOpen = id => state.level >= fv(id, 'Level') && (!FL(id).res || rl(id) >= 1);
+const labOpen = () => state.level >= tune.labLevel; // the greenhouse opens at a player level
+function openLab(cat) { // every way into the lab goes through here
+  if (!labOpen()) { toast(`O Laboratório abre no nível ${tune.labLevel}`); sfx.no(); return false; }
+  state.sel = -1; state.tab = 'lab'; if (cat) state.labCat = cat; sfx.tap(); return true;
+}
 
 function newBee() {
   const h = hiveBox(), a = rng() * Math.PI * 2;
@@ -315,8 +329,9 @@ function addHoney(h) {
   state.xp += h * tune.xpPerHoney;
   while (state.xp >= xpNeed()) {
     state.xp -= xpNeed(); state.level++;
-    const nf = FLOWERS.find(f => fv(f.id, 'Level') === state.level);
+    const nf = FLOWERS.find(f => !f.res && fv(f.id, 'Level') === state.level);
     toast(nf ? `Nível ${state.level}! Nova flor: ${nf.name}` : `Nível ${state.level}!`, '#2f7a12');
+    if (state.level === tune.labLevel) toast('O Laboratório abriu! Toque na estufa', '#2a6f8a');
     sfx.level(); events.push({ type: 'level', level: state.level });
   }
 }
@@ -325,8 +340,8 @@ function addHoney(h) {
 function plant(fid, idx = state.sel) {
   if (idx < 0 || !state.plots[idx] || !state.plots[idx].open || state.plots[idx].flower) idx = state.plots.findIndex(p => p.open && !p.flower);
   if (idx < 0) { toast('Nenhum canteiro vazio: abra um novo no Jardim'); sfx.no(); return false; }
-  if (FL(fid).res && rl(fid) < 1) { toast(`Pesquise a ${FL(fid).name} no Laboratório`); sfx.no(); return false; }
-  if (state.level < fv(fid, 'Level')) { toast(`${FL(fid).name} abre no nível ${fv(fid, 'Level')}`); sfx.no(); return false; }
+  if (FL(fid).res && rl(fid) < 1) { toast('Descubra essa flor no Laboratório'); sfx.no(); return false; }
+  if (state.level < fv(fid, 'Level')) { toast(`Essa flor abre no nível ${fv(fid, 'Level')}`); sfx.no(); return false; }
   const c = fv(fid, 'Cost');
   if (state.honey < c) { toast('Falta mel'); sfx.no(); return false; }
   state.honey -= c; const p = state.plots[idx];
@@ -584,7 +599,7 @@ function worldTap(x, y) {
   }
   if (x > h.x + h.w * 0.12 && x < h.x + h.w * 0.88 && y > h.y + h.h * 0.08 && y < h.y + h.h * 0.85) { tapHive(); state.tab = 'upgrades'; return; } // the hive opens its upgrades
   const lb = labBox();
-  if (x > lb.x && x < lb.x + lb.w && y > lb.y && y < lb.y + lb.h) { tapLab(); state.sel = -1; state.tab = 'lab'; return; } // the greenhouse opens the Research Lab
+  if (x > lb.x && x < lb.x + lb.w && y > lb.y && y < lb.y + lb.h) { if (labOpen()) tapLab(); openLab(); return; } // the greenhouse opens the Research Lab (or says its level)
   state.sel = -1; state.tab = null; // a tap on the grass closes the panel
 }
 
@@ -719,6 +734,7 @@ function drawLabShape(bx, by, t) { // a little glass greenhouse on a wooden base
   return A;
 }
 function drawLab() {
+  if (!labOpen()) { drawLabCovered(); return; }
   const lb = labBox(), pop = 1 + Math.sin(state.labPop * Math.PI) * 0.05;
   ctx.save(); ctx.translate(lb.bx, lb.by); ctx.scale(pop, 2 - pop);
   const A = drawLabShape(0, 0, state.t); ctx.restore();
@@ -736,6 +752,28 @@ function drawLab() {
     rr(x + 36, y + 22, w - 46, 10, 5); ctx.fillStyle = '#e8dcc4'; ctx.fill();
     if (k > 0.02) { rr(x + 36, y + 22, (w - 46) * k, 10, 5); ctx.fillStyle = '#7fc14a'; ctx.fill(); }
   }
+}
+function drawLabCovered() { // before its level: the greenhouse under a tied canvas, with a level sign
+  const lb = labBox(), pop = 1 + Math.sin(state.labPop * Math.PI) * 0.05, ax = LAB_AX, ay = LAB_AY, bh = 12, hw = 48, rh = 40;
+  ctx.save(); ctx.translate(lb.bx, lb.by); ctx.scale(pop, 2 - pop);
+  const P = (dx, dy, h) => ({ x: dx, y: dy - h });
+  const poly = (pts, fill, stroke, lw = 2) => { ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.stroke(); } };
+  const L = h => P(-ax, 0, h), F = h => P(0, ay, h), R = h => P(ax, 0, h), A = P(0, 0, bh + hw + rh);
+  ctx.save(); ctx.globalAlpha = 0.2; poly([P(-ax - 8, 4, 0), P(0, ay + 9, 0), P(ax + 8, 4, 0), P(0, -ay, 0)], '#1d3a10'); ctx.restore();
+  poly([L(0), F(0), F(bh), L(bh)], '#a0602e', '#7c441d'); poly([F(0), R(0), R(bh), F(bh)], '#8a4f24', '#7c441d');
+  // the canvas: two walls and two roof faces, a little baggy at the hem
+  const hem = (a, b) => { const m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + 5 }; return m; };
+  poly([L(bh - 2), hem(L(bh - 2), F(bh - 2)), F(bh - 2), F(bh + hw), A, L(bh + hw)], '#d8c28f', '#9c8455', 2.5);
+  poly([F(bh - 2), hem(F(bh - 2), R(bh - 2)), R(bh - 2), R(bh + hw), A, F(bh + hw)], '#c2aa74', '#9c8455', 2.5);
+  poly([L(bh + hw), F(bh + hw), A], '#e3d09f', '#9c8455', 2.5); poly([F(bh + hw), R(bh + hw), A], '#cdb57f', '#9c8455', 2.5);
+  ctx.strokeStyle = '#8a5a2a'; ctx.lineWidth = 3; ctx.beginPath(); // ropes tying it down
+  for (const f of [0.3, 0.7]) { const a = L(bh + hw), b = F(bh + hw), c = R(bh + hw); ctx.moveTo(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f); ctx.lineTo(A.x, A.y); ctx.moveTo(b.x + (c.x - b.x) * f, b.y + (c.y - b.y) * f); ctx.lineTo(A.x, A.y); }
+  ctx.stroke(); ctx.restore();
+  // the sign in front: a lock and the level it opens at
+  const sx = lb.bx + 4, sy = lb.by + LAB_AY - 6;
+  ctx.fillStyle = '#7c441d'; ctx.fillRect(sx - 3, sy - 30, 6, 32);
+  rr(sx - 38, sy - 58, 76, 32, 10); ctx.fillStyle = '#fff7e6'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#a0602e'; ctx.stroke();
+  icon('icon-lock', sx - 20, sy - 42, 20); text(`Nv ${tune.labLevel}`, sx + 10, sy - 41, 16, '#5a3a1a');
 }
 function drawTrails() { // the signature: a dashed path behind every bee in flight
   ctx.save(); ctx.setLineDash([7, 9]); ctx.lineCap = 'round'; ctx.lineWidth = 3;
@@ -927,15 +965,21 @@ function drawPanelBody(tab) {
     FLOWERS.forEach((f, k) => {
       const y = 176 + k * 63, unlocked = flowerOpen(f.id), cost = fv(f.id, 'Cost'), needRes = f.res && rl(f.id) < 1;
       rr(1004, y, 244, 58, 12); ctx.fillStyle = unlocked ? '#fffdf6' : '#f1ebe0'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#efd9ad'; ctx.stroke();
-      ctx.save(); if (!unlocked) ctx.globalAlpha = 0.45; icon('flower-' + f.id, 1033, y + 29, 48); ctx.restore();
-      text(f.name, 1062, y + 18, 17, '#4a2f14', 'left');
-      icon('icon-nectar', 1068, y + 41, 16); text(fmt(yieldOf(f.id, 'Nectar')), 1079, y + 42, 14, '#7a3a9a', 'left');
-      icon('icon-pollen', 1116, y + 41, 16); text(fmt(yieldOf(f.id, 'Pollen')), 1127, y + 42, 14, '#8a6000', 'left');
+      if (unlocked) {
+        icon('flower-' + f.id, 1033, y + 29, 48);
+        text(f.name, 1062, y + 18, 17, '#4a2f14', 'left');
+        icon('icon-nectar', 1068, y + 41, 16); text(fmt(yieldOf(f.id, 'Nectar')), 1079, y + 42, 14, '#7a3a9a', 'left');
+        icon('icon-pollen', 1116, y + 41, 16); text(fmt(yieldOf(f.id, 'Pollen')), 1127, y + 42, 14, '#8a6000', 'left');
+      } else { // a mystery flower: dark shape, "?", and how it opens
+        mystery('flower-' + f.id, 1033, y + 29, 48);
+        text('???', 1062, y + 18, 17, '#8a7a65', 'left');
+        text(needRes ? 'no Laboratório' : `no nível ${fv(f.id, 'Level')}`, 1062, y + 41, 13, '#8a7a65', 'left', 600);
+      }
       if (unlocked) btn(1166, y + 11, 76, 36, { parts: [['icon-honey', fmt(cost)]], on: s.honey >= cost && empty, fn: () => plant(f.id), size: 15 });
       else if (needRes) { // found in the lab: the chip opens it
         rr(1166, y + 11, 76, 36, 15); ctx.fillStyle = '#dff1fa'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#9fcfe2'; ctx.stroke();
         flask(1184, y + 29, 22); text('Lab', 1220, y + 30, 15, '#2a6f8a');
-        ui.push({ x: 1166, y: y + 11, w: 76, h: 36, fn: () => { s.tab = 'lab'; s.labCat = 'flowers'; sfx.tap(); }, label: 'Pesquisar ' + f.name });
+        ui.push({ x: 1166, y: y + 11, w: 76, h: 36, fn: () => openLab('flowers'), label: 'Pesquisar flor nova' });
       } else { rr(1166, y + 11, 76, 36, 15); ctx.fillStyle = '#e2d9ca'; ctx.fill(); icon('icon-lock', 1186, y + 29, 20); text(`Nv${fv(f.id, 'Level')}`, 1220, y + 30, 15, '#6a5a45'); }
     });
   } else if (tab === 'garden') {
@@ -979,6 +1023,7 @@ function drawPanelBody(tab) {
     const fp = s.plots[s.flowerPlot];
     if (fp && fp.flower === id) btn(1012, 568, 228, 40, { label: 'Remover deste canteiro', fn: () => { s.modal = { kind: 'remove', plot: s.flowerPlot }; sfx.tap(); }, size: 16, color: '#efe5d2', mid: '#e2d6bf', dark: '#c4b59a', fg: '#5a3a1a' });
   } else if (tab === 'lab') {
+    if (!labOpen()) { s.tab = null; return; } // an old tab state never shows a closed lab
     panelTitle('LABORATÓRIO');
     // what is running now
     rr(1004, 152, 244, 62, 14); ctx.fillStyle = state.lab ? '#eaf7ee' : '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = state.lab ? '#9fd27a' : '#efd9ad'; ctx.stroke();
@@ -998,8 +1043,8 @@ function drawPanelBody(tab) {
     RES.filter(r => r.cat === s.labCat).forEach((r, n) => {
       const y = 266 + n * 116, lv = rl(r.id), max = resMax(r), done = lv >= max, running = s.lab && s.lab.id === r.id;
       rr(1004, y, 244, 108, 14); ctx.fillStyle = done ? '#f3f8ec' : '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#efd9ad'; ctx.stroke();
-      if (r.flower) icon('flower-' + r.flower, 1030, y + 28, 42); else icon(r.icon, 1030, y + 28, 34);
-      text(r.name, 1056, y + 18, 17, '#4a2f14', 'left');
+      if (r.flower && !done) mystery('flower-' + r.flower, 1030, y + 28, 42); else if (r.flower) icon('flower-' + r.flower, 1030, y + 28, 42); else icon(r.icon, 1030, y + 28, 34);
+      text(r.flower && !done ? 'Flor misteriosa' : r.name, 1056, y + 18, 17, '#4a2f14', 'left');
       if (!r.flower) text(`${lv}/${max}`, 1238, y + 18, 14, '#8a6a45', 'right');
       text(r.flower && done ? 'Pronta: plante em Flores' : lv === 0 && !r.flower ? 'ainda sem efeito' : r.desc(lv), 1056, y + 40, 13, '#5a3a1a', 'left', 600);
       if (!r.flower && !done) text(`próximo: ${r.desc(lv + 1)}`, 1056, y + 57, 13, '#2f7a12', 'left', 600);
@@ -1147,7 +1192,7 @@ const scenes = {
       if (pressed('KeyP') || pressed('Escape')) { if (state.modal) state.modal = null; else { scene = 'pause'; return; } }
       handleTaps();
       if (!state.modal) {
-        [['Digit1', 'bees'], ['Digit2', 'flowers'], ['Digit3', 'garden'], ['Digit4', 'upgrades'], ['Digit5', 'lab']].forEach(([c, t]) => { if (pressed(c)) state.tab = state.tab === t ? null : t; });
+        [['Digit1', 'bees'], ['Digit2', 'flowers'], ['Digit3', 'garden'], ['Digit4', 'upgrades'], ['Digit5', 'lab']].forEach(([c, t]) => { if (pressed(c)) { if (t === 'lab' && state.tab !== 'lab') openLab(); else state.tab = state.tab === t ? null : t; } });
         if (pressed('KeyB')) buyBee();
         if (pressed('KeyG')) buyPlot();
         if (pressed('KeyF')) { const f = bestFlower(); if (f) plant(f); else { toast('Falta mel para uma flor'); sfx.no(); } }

@@ -26,11 +26,13 @@ After play: Ao colocar o mouse sobre Nectar, Mel e polem dar uma explicação br
 
 After play: Adicionar opção de remover flor do canteiro onde está
 
+After play: Deixar inicialmente 2 flores habilitadas e outras com ? e habilitar essas flores baseado nos niveis ou na estufa; Habilitar a estufa dependendo do nível
+
 **Pitch:** Um jardim aconchegante visto de cima, onde você planta flores e suas abelhas operárias voam sozinhas para buscar néctar e pólen, enquanto a colmeia transforma tudo em mel e cresce devagar. *(inferred (strong))*
 
 **Genre:** idle / incremental cozy de jardim
 
-**Controls:** toque ou clique: canteiro vazio abre as flores para plantar; flor abre a melhoria dela (e o botão para removê-la do canteiro); colmeia abre as melhorias da colmeia; a estufa abre o Laboratório (e um toque nela adianta a pesquisa); mouse em cima (ou toque) em néctar, mel, pólen e nas melhorias da colmeia mostra um balão explicando; abas Abelhas, Flores, Jardim e Melhorias abrem e fecham o painel.
+**Controls:** toque ou clique: canteiro vazio abre as flores para plantar; flor abre a melhoria dela (e o botão para removê-la do canteiro); colmeia abre as melhorias da colmeia; a estufa abre o Laboratório a partir do nível 4 (antes disso diz em que nível abre; um toque nela adianta a pesquisa); mouse em cima (ou toque) em néctar, mel, pólen e nas melhorias da colmeia mostra um balão explicando; abas Abelhas, Flores, Jardim e Melhorias abrem e fecham o painel.
 
 **Question:** dá vontade de voltar ao jardim para comprar o próximo upgrade e ver mais abelhas voando? *(guessed)*
 
@@ -68,7 +70,8 @@ Não há como perder. Por volta do minuto 3, o armazém de néctar enche e a con
 - [x] Painel da flor: tocar numa flor abre a melhoria daquele tipo de flor (+néctar e +pólen por visita em todos os canteiros dela), com +1/+10/MAX
 - [x] Remover uma flor do canteiro pelo painel dela, com confirmação; volta metade do preço de plantio em mel e o nível da flor continua
 - [x] Tocar na colmeia abre as melhorias da colmeia
-- [x] Laboratório de pesquisa numa estufinha do jardim: uma pesquisa por vez, paga com mel + pólen, que leva tempo (e continua com o jogo fechado) e fica mesmo depois da Enxameação
+- [x] Começo com 2 flores (Margarida e Campânula); as outras aparecem como "???" com silhueta e dizem onde abrem (nível ou Laboratório), e só se revelam ao abrir
+- [x] Laboratório de pesquisa numa estufinha do jardim, que fica coberta por uma lona com a placa "Nv 4" até o nível 4 (labLevel): uma pesquisa por vez, paga com mel + pólen, que leva tempo (e continua com o jogo fechado) e fica mesmo depois da Enxameação
 - [x] Pesquisa de flores novas: Camomila (muito pólen, recarga rápida) e Tulipa (muito néctar), com a arte do Unity
 - [x] Adubos (10 níveis): +néctar, recarga mais rápida e +pólen em todas as flores
 - [x] Técnicas das abelhas (10 níveis): asas mais rápidas, cestinha maior e coleta mais ágil
@@ -85,7 +88,8 @@ Não há como perder. Por volta do minuto 3, o armazém de néctar enche e a con
 - criar abelha com mel e pólen · in the slice
 - upgrades +1/+10/MAX · in the slice
 - melhorar as flores ao clicar nelas · in the slice
-- laboratório de pesquisa: flores novas, adubos e técnicas das abelhas · in the slice
+- laboratório de pesquisa: flores novas, adubos e técnicas das abelhas, aberto por nível · in the slice
+- flores bloqueadas com "?", abertas por nível ou pesquisa · in the slice
 - toque · in the slice
 - progresso offline · in the slice
 - reset (prestígio) · in the slice

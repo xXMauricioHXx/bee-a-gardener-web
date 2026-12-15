@@ -69,7 +69,7 @@ window.CONFIG = {
   bluebellPollen: { value: 9, min: 0, max: 500, step: 1 },
   bluebellRecharge: { value: 5.5, min: 0.5, max: 60, step: 0.5 },
   bluebellCost: { value: 30, min: 0, max: 5000, step: 1 },
-  bluebellLevel: { value: 2, min: 1, max: 30, step: 1 },
+  bluebellLevel: { value: 1, min: 1, max: 30, step: 1 },
   lavenderNectar: { value: 25, min: 1, max: 500, step: 1 },
   lavenderPollen: { value: 28, min: 0, max: 500, step: 1 },
   lavenderRecharge: { value: 6.5, min: 0.5, max: 60, step: 0.5 },
@@ -106,6 +106,7 @@ window.CONFIG = {
   // ---- Research Lab: one research at a time, paid in honey + pollen, takes real time ----
   // Research is kept through a swarm. Each track: first price (honey, pollen), first time (s),
   // then price and time grow per level; flower research has one level.
+  labLevel: { value: 4, min: 1, max: 30, step: 1 },              // player level that opens the greenhouse
   labTapSeconds: { value: 1, min: 0, max: 30, step: 0.5 },        // tapping the lab takes this off the running research
   labMaxLevel: { value: 10, min: 1, max: 50, step: 1 },           // levels in each fertilizer and bee track
   labCostGrowth: { value: 1.8, min: 1.05, max: 4, step: 0.05 },   // each level's price is this many times the last
