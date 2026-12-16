@@ -497,13 +497,25 @@
   ships: true
 - path: assets\struct-apiary.png
   origin: you
-  tool: "supplied by the person as Gemini_Generated_Image_9715e0f4b2bdbb37.jpeg (AI-generated from a prompt Claude wrote), copied to references/apiario.jpeg; magenta background keyed out by min(R-G, B-G) with despill, trimmed and resized to 320x476 by a PIL step (Claude Code); also embedded in assets/sprites.js"
-  source: {vendor: "the person", product: "apiario.jpeg", url: "references/apiario.jpeg"}
+  tool: "supplied by the person as colmeia.jpeg (the Apiário repainted: terracotta roof, cream and yellow boxes, metal corners, honey drips, on a wooden stand), copied to references/apiario-2.jpeg; magenta background keyed out by min(R-G, B-G) with despill, trimmed and resized to 320x476 by a PIL step (Claude Code); also embedded in assets/sprites.js. Earlier version replaced: references/apiario.jpeg"
+  source: {vendor: "the person", product: "colmeia.jpeg", url: "references/apiario-2.jpeg"}
   date: 2026-12-16
   ships: true
 - path: assets\struct-nest.png
   origin: you
-  tool: "supplied by the person as ninho-1.jpeg (a second file of that name: the isometric Ninho repainted in the Apiário colours), copied to references/ninho-5.jpeg; magenta background keyed out by min(R-G, B-G) with despill, trimmed and resized to 320x443 by a PIL step (Claude Code); also embedded in assets/sprites.js. Earlier versions replaced: references/ninho.jpeg, references/ninho-2.jpeg, references/ninho-3.jpeg, references/ninho-1.jpeg, references/ninho-4.jpeg"
-  source: {vendor: "the person", product: "ninho-1.jpeg", url: "references/ninho-5.jpeg"}
+  tool: "supplied by the person as ninho2.jpeg (the last version: Apiário colours, cream trim, no honey pot), copied to references/ninho-6.jpeg; magenta background keyed out by min(R-G, B-G) with despill, trimmed and resized to 320x443 by a PIL step (Claude Code); also embedded in assets/sprites.js. Earlier versions replaced: references/ninho.jpeg, references/ninho-2.jpeg, references/ninho-3.jpeg, references/ninho-1.jpeg, references/ninho-4.jpeg, references/ninho-5.jpeg"
+  source: {vendor: "the person", product: "ninho2.jpeg", url: "references/ninho-6.jpeg"}
+  date: 2026-12-16
+  ships: true
+- path: assets\icon-jelly.png
+  origin: you
+  tool: "made by the person with an image generator; magenta cut out and resized to 128x128 by a PIL step (Claude Code)"
+  source: {vendor: "the person", product: "Bee a Gardener", url: "references/geleia-real.jpeg"}
+  date: 2026-12-16
+  ships: true
+- path: assets\icon-clipboard.png
+  origin: you
+  tool: "made by the person with an image generator; magenta cut out with despill and resized to 128x128 by a PIL step (Claude Code); also embedded in assets/sprites.js"
+  source: {vendor: "the person", product: "Bee a Gardener", url: "references/missoes-prancheta.png"}
   date: 2026-12-16
   ships: true
