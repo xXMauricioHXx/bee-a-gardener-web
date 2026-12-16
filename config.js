@@ -197,7 +197,7 @@ window.CONFIG = {
   cosmosRecharge: { value: 6, min: 0.5, max: 60, step: 0.5 },
   cosmosCost: { value: 3000, min: 0, max: 12000, step: 1 },
   cosmosLevel: { value: 11, min: 1, max: 40, step: 1 },
-  marigoldNectar: { value: 140, min: 1, max: 2000, step: 1 },
+  marigoldNectar: { value: 155, min: 1, max: 2000, step: 1 },   // 19.4 nectar/s: above the Tulipa (17.5, which costs less) and below the Rosa (21.1); was 140, identical to the Tulipa
   marigoldPollen: { value: 70, min: 0, max: 2000, step: 1 },
   marigoldRecharge: { value: 8, min: 0.5, max: 60, step: 0.5 },
   marigoldCost: { value: 6000, min: 0, max: 24000, step: 1 },

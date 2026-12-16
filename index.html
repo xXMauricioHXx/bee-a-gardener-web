@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Bee a Gardener</title>
-<link rel="stylesheet" href="assets/fonts.css?v=i64">
+<link rel="stylesheet" href="assets/fonts.css?v=d2e07f2">
 <style>
   html, body { margin: 0; width: 100%; height: 100%; height: 100dvh; background: #dcebf5; overflow: hidden; touch-action: none; overscroll-behavior: none; }
   body { font-variant-numeric: tabular-nums; -webkit-user-select: none; user-select: none; }
@@ -18,9 +18,9 @@
 </head>
 <body>
 <canvas id="game"></canvas>
-<script src="config.js?v=i64"></script>
-<script src="assets/sprites.js?v=i64"></script>
-<script src="assets/sounds.js?v=i64"></script>
+<script src="config.js?v=d2e07f2"></script>
+<script src="assets/sprites.js?v=d2e07f2"></script>
+<script src="assets/sounds.js?v=d2e07f2"></script>
 <script>
 'use strict';
 // Bee a Gardener: a cozy idle garden. Plant flowers in isometric beds; worker bees fly out,
@@ -114,7 +114,7 @@ const IMG = {};
   'flower-poppy', 'flower-clover', 'flower-cosmos', 'flower-marigold', 'flower-lily', 'flower-rose',
   'flower-dahlia', 'flower-foxglove', 'flower-hibiscus', 'flower-orchid', 'icon-research', 'icon-bee', 'icon-flower', 'icon-garden', 'icon-mission', 'icon-land', 'avatar-03', 'avatar-04',
   'icon-upgrade', 'icon-nectar', 'icon-honey', 'icon-pollen', 'icon-plus', 'icon-lock', 'icon-clock',
-  'icon-sparkle', 'icon-gear', 'fence-long', 'fence-corner', 'fence-short', 'bush-a', 'bush-b',
+  'icon-sparkle', 'icon-jelly', 'icon-clipboard', 'icon-gear', 'fence-long', 'fence-corner', 'fence-short', 'bush-a', 'bush-b',
   'bush-c', 'bush-d', 'tree-a', 'tree-b', 'wild-white', 'wild-pink', 'greenhouse',
   'rock-pebbles', 'rock-pile', 'rock-stone', 'rock-pebbled', 'rock-slab', 'rock-cairn', 'rock-crag', 'rock-arch',
   'deco-grass-tuft', 'deco-grass-clump', 'deco-grass-bunch', 'deco-grass-low', 'deco-grass-tall', 'deco-grass-reed',
@@ -1467,7 +1467,7 @@ function drawPlaceBar() { // while placing, in place of the tabs: what it is, it
     text(good ? 'Arraste ou toque na grama' : 'Aqui não dá: escolha grama livre', 378, 612, 14, good ? '#7a5a35' : '#d2452e', 'left', 600);
     btn(312, 640, 160, 54, { label: 'Cancelar', fn: () => { state.place = null; sfx.tap(); }, size: 19, color: '#ffb38a', mid: '#f08a5a', dark: '#c4521f' });
     if (P.from >= 0) btn(488, 640, 180, 54, { label: 'Colocar', on: good, fn: confirmPlace, size: 19 });
-    else { const sc = structCost(P.struct); btn(488, 640, 180, 54, { parts: [[null, 'Construir'], ['icon-sparkle', fmt(sc)]], on: good && state.jelly >= sc, fn: confirmPlace, size: 16 }); }
+    else { const sc = structCost(P.struct); btn(488, 640, 180, 54, { parts: [[null, 'Construir'], ['icon-jelly', fmt(sc)]], on: good && state.jelly >= sc, fn: confirmPlace, size: 16 }); }
     return;
   }
   if (P.f && !P.bed) img(P.id, 316, 572, 52, 52, true); else icon(P.bed ? 'plot' : P.id, 342, 598, 52);
@@ -1792,12 +1792,47 @@ function drawHUD() {
     ui.push({ x: 1196, y: 24, w: 54, h: 54, fn: () => { s.modal = { kind: 'settings' }; }, label: 'Ajustes' });
   });
 }
-function drawHUDLeft(s) { // avatar, level, xp, missions and jelly chips
-  // level badge and xp bar (thin stand-in)
-  ctx.fillStyle = '#273848'; rr(70, 34, 250, 30, 15); ctx.fill();
-  const xr = Math.min(1, s.disp.xp / xpNeed()); const g = ctx.createLinearGradient(0, 34, 0, 64); g.addColorStop(0, '#46b6ff'); g.addColorStop(1, '#1f86d6');
-  if (xr > 0.02) { rr(78, 38, 236 * xr, 22, 11); ctx.fillStyle = g; ctx.fill(); }
-  num(`${fmt(s.disp.xp)} / ${fmt(xpNeed())}`, 205, 50, 16, '#fff', 'center');
+/** What the player opens next by levelling up: {level, names} for the nearest level above this one, or null when everything is open. */
+function nextUnlock() {
+  const L = state.level, found = [];
+  FLOWERS.forEach(f => { if (!f.res && fv(f.id, 'Level') > L) found.push([fv(f.id, 'Level'), f.name]); });
+  for (let n = state.lots; n < LOTS.length; n++) if (lotLevel(n) > L) found.push([lotLevel(n), `Terreno ${n + 1}`]);
+  [[tune.labLevel, 'o Laboratório'], [tune.nestLevel, 'o Ninho de Operárias']].forEach(([lv, nm]) => { if (lv > L) found.push([lv, nm]); });
+  if (!found.length) return null;
+  found.sort((a, b) => a[0] - b[0]);
+  return { level: found[0][0], names: found.filter(f => f[0] === found[0][0]).map(f => f[1]) };
+}
+function drawHUDLeft(s) { // avatar, level and xp; under the xp bar, one strip with missions and Royal Jelly
+  // the strip hangs from the xp bar: drawn first, so its top tucks behind it. Text is 14 to 19 so it still reads when a phone scales the layout down
+  const XB = { x: 70, y: 32, w: 320, h: 36 }; // the xp bar
+  const sx = 104, sy = 52, sw = XB.x + XB.w - 104, sh = 80, half = 132, done = missionsDone(), N = MISSIONS.length, ready = MISSIONS.filter((m, k) => missionReady(k)).length;
+  card(sx, sy, sw, sh, 14, '#fff7e6', '#efd9ad');
+  const ly = sy + 32, vy = sy + 54, my = sy + 44; // the label line and the value line, below the bar; my: the icons' middle
+  const openMissions = () => { s.tab = s.tab === 'missions' ? null : 'missions'; s.decoSel = -1; sfx.tap(); };
+  // missions: icon, label on top, a progress bar with the count below. The whole block opens the Missões tab
+  icon('icon-clipboard', sx + 20, my, 26); // the clipboard is the strip's own; the Missões tab keeps icon-mission
+  text('Missões', sx + 38, ly, 15, '#8a6a45', 'left');
+  const mbx = sx + 38, mbw = half - 50, mr = s.goalDone ? 1 : done / N;
+  rr(mbx, vy - 10, mbw, 20, 10); ctx.fillStyle = '#e9d6b0'; ctx.fill();
+  if (mr > 0) { rr(mbx, vy - 10, Math.max(20, mbw * mr), 20, 10); const mg = ctx.createLinearGradient(0, vy - 10, 0, vy + 10); mg.addColorStop(0, '#8ee05a'); mg.addColorStop(1, '#4caa24'); ctx.fillStyle = mg; ctx.fill(); }
+  text(s.goalDone ? 'Enxamear!' : `${done}/${N}`, mbx + mbw / 2, vy + 1, 14, mr > 0.45 ? '#fff' : '#6a4a25');
+  ui.push({ x: sx, y: sy + 14, w: half, h: sh - 14, fn: openMissions, label: 'Missões' });
+  tip('missions-chip', sx, sy + 14, half, sh - 14, 'Missões', ready ? `${ready} pronta(s) para resgatar. Toque para abrir.` : 'Objetivos do jardim. Complete todas para poder Enxamear.');
+  ctx.fillStyle = '#efd9ad'; ctx.fillRect(sx + half, sy + 22, 2, sh - 30); // the divider
+  // Royal Jelly: icon, label on top, amount below. No button: tapping it explains it, like the pills at the top; the "?" says so
+  const jx = sx + half;
+  icon('icon-jelly', jx + 19, my, 26);
+  text('Geleia Real', jx + 36, ly, 15, '#8a6a45', 'left');
+  num(fmt(s.jelly), jx + 36, vy, 19, '#8a5a00', 'left');
+  qmark(sx + sw - 20, ly);
+  tip('jelly', jx, sy + 14, sw - half, sh - 14, 'Geleia Real', 'Ganhe ao Enxamear, depois de completar as Missões. Constrói e melhora as estruturas no Jardim.');
+  // level badge and xp bar. The bar explains itself: how much is left, and what the next level opens
+  ctx.fillStyle = '#273848'; rr(XB.x, XB.y, XB.w, XB.h, XB.h / 2); ctx.fill();
+  const need = xpNeed(), xr = Math.min(1, s.disp.xp / need); const g = ctx.createLinearGradient(0, XB.y, 0, XB.y + XB.h); g.addColorStop(0, '#46b6ff'); g.addColorStop(1, '#1f86d6');
+  if (xr > 0.02) { rr(XB.x + 8, XB.y + 4, (XB.w - 14) * xr, XB.h - 8, (XB.h - 8) / 2); ctx.fillStyle = g; ctx.fill(); }
+  num(`${fmt(s.disp.xp)} / ${fmt(need)}`, XB.x + 36 + (XB.w - 36) / 2, XB.y + XB.h / 2 + 1, 18, '#fff', 'center');
+  const nu = nextUnlock();
+  tip('xp', 104, XB.y, XB.x + XB.w - 104, XB.h - 2, `Nível ${s.level}`, `Faltam ${fmt(Math.max(0, need - s.xp))} de XP (${Math.floor(xr * 100)}%) para o nível ${s.level + 1}. O XP vem do mel que você faz. ` + (nu ? `No nível ${nu.level} abre: ${nu.names.join(' e ')}.` : 'Não há mais nada para abrir por nível.'));
   avatarHex(s.avatar, 62, 49, 33);
   // the level, on a small badge at the avatar's corner
   ctx.beginPath(); ctx.arc(90, 67, 14, 0, Math.PI * 2); const lg = ctx.createLinearGradient(0, 53, 0, 81); lg.addColorStop(0, '#ffc43a'); lg.addColorStop(1, '#f08c00');
@@ -1805,14 +1840,6 @@ function drawHUDLeft(s) { // avatar, level, xp, missions and jelly chips
   ctx.save(); ctx.lineWidth = 3; ctx.strokeStyle = '#c96a00'; ctx.font = font(s.level > 99 ? 12 : 15); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.strokeText(String(s.level), 90, 68); ctx.restore();
   text(String(s.level), 90, 68, s.level > 99 ? 12 : 15, '#fff');
   ui.push({ x: 26, y: 13, w: 78, h: 76, fn: () => { state.modal = { kind: 'avatar' }; sfx.tap(); }, label: 'Avatar' });
-  // goal chip
-  const ready = MISSIONS.filter((m, k) => missionReady(k)).length;
-  const msg = s.goalDone ? 'Missões completas! Veja Enxamear em Missões' : `Missões ${missionsDone()}/${MISSIONS.length}` + (ready ? ` · ${ready} para resgatar` : '');
-  const tw = textW(msg, 15) + 26; rr(26, 84, tw, 28, 14); ctx.fillStyle = 'rgba(255,247,230,0.92)'; ctx.fill(); text(msg, 39, 98, 15, '#5a3a1a', 'left', 600);
-  if (s.jelly > 0) {
-    const jm = `Geleia Real ${s.jelly}`, jw = textW(jm, 15) + 44;
-    rr(26, 118, jw, 28, 14); ctx.fillStyle = 'rgba(255,247,230,0.92)'; ctx.fill(); icon('icon-sparkle', 42, 132, 20); text(jm, 58, 132, 15, '#8a5a00', 'left', 600);
-  }
 }
 function drawHUDTop(s) { // resources and toasts
   // resources
@@ -1983,7 +2010,7 @@ function drawPanelBody(tab) {
     text('para mover ou vender', 1126, 588, 14, '#7a5a35', 'center', 600);
   } else if (tab === 'garden') { // the build menu: what can be built on the land, one card each
     panelTitle('JARDIM');
-    icon('icon-sparkle', 1080, 160, 20); text(`Geleia Real: ${s.jelly}`, 1094, 161, 15, '#8a5a00', 'left');
+    icon('icon-jelly', 1080, 160, 20); text(`Geleia Real: ${s.jelly}`, 1094, 161, 15, '#8a5a00', 'left');
     const cardAt = (y, draw, name, info, button) => {
       rr(1004, y, 244, 56, 12); ctx.fillStyle = '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#efd9ad'; ctx.stroke();
       draw(1032, y + 28); text(name, 1060, y + 20, name.length > 14 ? 13 : 15, '#4a2f14', 'left'); text(info, 1060, y + 40, 12, '#7a5a35', 'left', 600); button(y);
@@ -1995,7 +2022,7 @@ function drawPanelBody(tab) {
       cardAt(238 + k * 60, (x, y) => drawStruct(d.id, x, y + 18, d.id === 'throne' ? 0.3 : 0.36, true), d.name, info,
         y => full ? btn(1158, y + 10, 84, 36, { label: 'Máx', on: false, fn: () => {}, size: 15 })
           : t ? btn(1158, y + 10, 84, 36, { label: 'Ver', fn: () => { s.structSel = s.structs.indexOf(t); s.tab = 'struct'; sfx.tap(); }, size: 15 })
-               : btn(1158, y + 10, 84, 36, { parts: [['icon-sparkle', fmt(c)]], on: s.jelly >= c, fn: () => startBuildStruct(d.id), size: 15 }));
+               : btn(1158, y + 10, 84, 36, { parts: [['icon-jelly', fmt(c)]], on: s.jelly >= c, fn: () => startBuildStruct(d.id), size: 15 }));
     });
     btn(1012, 484, 228, 46, { label: 'Mover', fn: () => { s.moveMode = true; s.tab = null; s.sel = -1; s.decoSel = -1; sfx.tap(); }, size: 19 });
     const tip = s.lots ? 'Canteiro novo começa trancado' : 'Canteiros pedem um terreno comprado';
@@ -2012,7 +2039,7 @@ function drawPanelBody(tab) {
       text(`${tune.beeBaseCap} da colmeia + ${apiaries()} apiário${apiaries() === 1 ? '' : 's'} × ${tune.apiaryBees}`, 1126, 378, 14, '#7a5a35', 'center', 600);
       text(`Apiários: ${apiaries()} de ${tune.apiaryMax}`, 1126, 410, 15, '#7a5a35', 'center', 600);
       if (apiaries() >= tune.apiaryMax) btn(1012, 498, 228, 50, { label: 'Máximo de apiários', on: false, fn: () => {}, size: 16 });
-      else { const c = structCost(d.id); btn(1012, 498, 228, 50, { parts: [[null, 'Mais um'], ['icon-sparkle', fmt(c)]], on: s.jelly >= c, fn: () => startBuildStruct(d.id), size: 18 }); }
+      else { const c = structCost(d.id); btn(1012, 498, 228, 50, { parts: [[null, 'Mais um'], ['icon-jelly', fmt(c)]], on: s.jelly >= c, fn: () => startBuildStruct(d.id), size: 18 }); }
       text(`Geleia Real: ${s.jelly}`, 1126, 592, 13, '#8a5a00', 'center', 600);
       return;
     }
@@ -2034,7 +2061,7 @@ function drawPanelBody(tab) {
     btn(1160, 424, 80, 40, { label: 'Encher', on: s.pollen >= 1 && t.fuel < structCap(t), fn: () => { if (refuel(t) > 0) sfx.buy(); }, size: 14 });
     text('Abastecer sozinho tira do seu pólen', 1126, 482, 12, '#7a5a35', 'center', 600);
     if (t.lv >= tune.structMaxLevel) btn(1012, 498, 228, 50, { label: 'Nível máximo', on: false, fn: () => {}, size: 18 });
-    else { const c = structCost(d.id, t.lv); btn(1012, 498, 228, 50, { parts: [[null, `Nível ${t.lv + 1}`], ['icon-sparkle', fmt(c)]], on: s.jelly >= c, fn: () => levelStruct(t), size: 18 }); }
+    else { const c = structCost(d.id, t.lv); btn(1012, 498, 228, 50, { parts: [[null, `Nível ${t.lv + 1}`], ['icon-jelly', fmt(c)]], on: s.jelly >= c, fn: () => levelStruct(t), size: 18 }); }
     text(`Nível ${Math.min(t.lv + 1, tune.structMaxLevel)}: até ${d.eff(Math.min(t.lv + 1, tune.structMaxLevel) * tune[d.id + 'Eff'])} na Alta`, 1126, 572, 12, '#7a5a35', 'center', 600);
     text(`Geleia Real: ${s.jelly}`, 1126, 592, 13, '#8a5a00', 'center', 600);
   } else if (tab === 'plot') { // a locked bed, tapped on the map: only the beds, not the land
@@ -2061,7 +2088,7 @@ function drawPanelBody(tab) {
       else { rr(1164, y + 18, 78, 40, 15); ctx.fillStyle = '#efe5d2'; ctx.fill(); icon(ric, 1182, y + 38, 20); text(fmt(r), 1220, y + 39, 14, '#7a5a35'); }
     });
     const jg = jellyGain(), can = s.goalDone && jg >= 1;
-    btn(1012, 554, 228, 52, { parts: [['icon-sparkle', can ? `Enxamear +${jg}` : `Enxamear ${missionsDone()}/${MISSIONS.length}`]], on: can, fn: () => { if (can) s.modal = { kind: 'swarm' }; else { toast(s.goalDone ? 'Faça mais mel para ganhar Geleia Real' : 'Complete todas as missões primeiro'); sfx.no(); } }, size: 20, color: '#ffc43a', mid: '#f5a512', dark: '#c97a00' });
+    btn(1012, 554, 228, 52, { parts: [['icon-jelly', can ? `Enxamear +${jg}` : `Enxamear ${missionsDone()}/${MISSIONS.length}`]], on: can, fn: () => { if (can) s.modal = { kind: 'swarm' }; else { toast(s.goalDone ? 'Faça mais mel para ganhar Geleia Real' : 'Complete todas as missões primeiro'); sfx.no(); } }, size: 20, color: '#ffc43a', mid: '#f5a512', dark: '#c97a00' });
   } else if (tab === 'flower') {
     const id = s.flowerSel, f = FL(id), lv = s.flowerLv[id], q = flowerQuote(id), maxed = lv >= tune.flowerMaxLevel;
     panelTitle(f.name.toUpperCase());
@@ -2248,7 +2275,7 @@ const scenes = {
       ];
       cols.forEach(([n, f], k) => { ctx.save(); ctx.translate(140 + k * 250, 200); f(); ctx.restore(); text(n, 140 + k * 250, 310, 20, '#4a2f14'); });
       FLOWERS.forEach((f, k) => { const x = 90 + (k % 9) * 137, y = 350 + Math.floor(k / 9) * 112; icon('flower-' + f.id, x, y + 36, 72); text(f.name, x, y + 88, 15, '#4a2f14'); });
-      const ics = [['icon-nectar', 'Néctar'], ['icon-honey', 'Mel'], ['icon-pollen', 'Pólen'], ['icon-sparkle', 'Geleia Real']];
+      const ics = [['icon-nectar', 'Néctar'], ['icon-honey', 'Mel'], ['icon-pollen', 'Pólen'], ['icon-jelly', 'Geleia Real']];
       ics.forEach(([ic, n], k) => { const x = 330 + k * 210; icon(ic, x, 600, 52); text(n, x, 652, 18, '#4a2f14'); });
     },
   },
