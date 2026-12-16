@@ -107,7 +107,7 @@ const IMG = {};
   'bush-c', 'bush-d', 'tree-a', 'tree-b', 'wild-white', 'wild-pink', 'greenhouse',
   'rock-pebbles', 'rock-pile', 'rock-stone', 'rock-pebbled', 'rock-slab', 'rock-cairn', 'rock-crag', 'rock-arch',
   'deco-grass-tuft', 'deco-grass-clump', 'deco-grass-bunch', 'deco-grass-low', 'deco-grass-tall', 'deco-grass-reed',
-  'deco-daisy', 'deco-daisies', 'deco-daisy-bouquet', 'deco-daisy-bush', 'deco-pink', 'deco-pinks', 'deco-pink-bouquet', 'deco-pink-bush', 'struct-throne'].forEach(n => {
+  'deco-daisy', 'deco-daisies', 'deco-daisy-bouquet', 'deco-daisy-bush', 'deco-pink', 'deco-pinks', 'deco-pink-bouquet', 'deco-pink-bush', 'struct-throne', 'struct-fountain'].forEach(n => {
   const im = new Image(); im.src = (window.SPRITES && SPRITES[n]) || `assets/${n}.png`; IMG[n] = im;
 });
 const ok = im => im && im.complete && im.naturalWidth > 0;
@@ -575,6 +575,7 @@ function burnStructs(dt) { // the tanks burn; with Abastecer sozinho on, they to
     if (t.auto) refuel(t);
     const had = t.fuel > 0; t.fuel = Math.max(0, t.fuel - structBurn(t) * dt);
     if (t.auto) refuel(t);
+    t.fa = Math.max(0, Math.min(9, (t.fa == null ? (t.fuel > 0 ? 9 : 0) : t.fa) + (t.fuel > 0 ? 1 : -1) * dt * tune.fountainFps)); // its art turns on and off over a few frames
     if (had && t.fuel <= 0 && scene === 'play') toast(`${STRUCT_BY[t.id].name} sem pólen: desligada`, '#b86a00');
   }
 }
@@ -680,7 +681,7 @@ function confirmStruct() { // put down a structure: a new one is paid now, with 
   if (P.from >= 0) { Object.assign(structOf(P.struct), { i, j, f: P.f ? 1 : 0, pop: 1 }); float(g.x, g.y - 90, 'No lugar novo!', '#2f7a12'); }
   else {
     const c = structCost(P.struct); if (state.jelly < c) { toast('Falta Geleia Real'); sfx.no(); return false; }
-    state.jelly -= c; const t = { id: P.struct, lv: 1, i, j, fuel: 0, mode: 0, auto: true, f: P.f ? 1 : 0, pop: 1 }; state.structs.push(t); refuel(t); // starts at Baixa: it burns little
+    state.jelly -= c; const t = { id: P.struct, lv: 1, i, j, fuel: 0, mode: 0, auto: true, f: P.f ? 1 : 0, pop: 1, fa: 0 }; state.structs.push(t); refuel(t); // starts at Baixa: it burns little
     float(g.x, g.y - 90, D.name, '#2f7a12'); state.structSel = P.struct; state.tab = 'struct';
   }
   state.place = null; sfx.buy(); events.push({ type: 'struct', id: P.struct, moved: P.from >= 0 }); save(); return true;
@@ -1150,6 +1151,13 @@ function drawLotSign() { // a wooden post on the lot for sale: its level, or its
   ctx.strokeText('Terreno à venda', p.x, y - 14); ctx.restore(); text('Terreno à venda', p.x, y - 14, 16, '#5a3a1a');
 }
 /** A structure drawn in shapes (a stand-in until its art comes): its ground centre at (x, y), scale k; lit when it burns. */
+/** The fountain's frame in its strip: 0 dry, 1-9 turning on (played backwards when its tank runs dry), 10-19 running, on a loop. */
+function structFrame(t, lit) {
+  const run = 10 + Math.floor((state ? state.t : 0) * tune.fountainFps) % 10;
+  if (!t) return lit ? run : 0; // off the map: running, or dry
+  const a = t.fa == null ? (lit ? 9 : 0) : t.fa;
+  return a >= 9 && lit ? run : Math.round(a);
+}
 function drawStruct(id, x, y, k = 1, lit = true, t = null, fl = t ? t.f : 0) { // fl: turned (drawn mirrored)
   ctx.save(); ctx.translate(x, y); ctx.scale(fl ? -k : k, k);
   if (t && state.structSel === id && state.tab === 'struct') { ctx.lineWidth = 4; ctx.strokeStyle = `rgba(255,210,40,${0.6 + 0.4 * Math.sin(state.t * 6)})`; ctx.beginPath(); ctx.ellipse(0, 0, 58, 29, 0, 0, Math.PI * 2); ctx.stroke(); }
@@ -1157,17 +1165,18 @@ function drawStruct(id, x, y, k = 1, lit = true, t = null, fl = t ? t.f : 0) { /
   const path = pts => { ctx.beginPath(); pts.forEach(([a, b], n) => n ? ctx.lineTo(a, b) : ctx.moveTo(a, b)); ctx.closePath(); };
   const fillS = (f, sc = '#5a3a1a', lw = 2.5) => { ctx.fillStyle = f; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = sc; ctx.stroke(); };
   const T = state ? state.t : 0;
-  const SPR = { throne: { w: 118, ax: 0.5, ay: 0.863, crown: [0.32, 0.07] } }[id], sim = SPR && IMG['struct-' + id]; // a structure with its art: ground point at (ax, ay) of the sprite
+  const SPR = { throne: { w: 118, ax: 0.5, ay: 0.863, crown: [0.32, 0.07] }, fountain: { w: tune.fountainWidth, ax: 0.5, ay: tune.fountainGround, fw: 240, frames: 20 } }[id], sim = SPR && IMG['struct-' + id]; // a structure with its art: ground point at (ax, ay) of the sprite; fw: one frame's width in a strip
   if (sim && ok(sim)) {
-    const w = SPR.w, h = w * sim.naturalHeight / sim.naturalWidth, x0 = -w * SPR.ax, y0 = -h * SPR.ay;
-    const cx = x0 + w * SPR.crown[0], cy = y0 + h * SPR.crown[1];
-    if (lit) { // a warm glow that breathes behind the crown
+    const fw = SPR.fw || sim.naturalWidth, w = SPR.w, h = w * sim.naturalHeight / fw, x0 = -w * SPR.ax, y0 = -h * SPR.ay;
+    const fi = SPR.frames ? structFrame(t, lit) : 0;
+    const cx = SPR.crown ? x0 + w * SPR.crown[0] : 0, cy = SPR.crown ? y0 + h * SPR.crown[1] : 0;
+    if (lit && SPR.crown) { // a warm glow that breathes behind the crown
       const r = 26 + Math.sin(T * 2.2) * 4, gl = ctx.createRadialGradient(cx, cy, 2, cx, cy, r);
       gl.addColorStop(0, `rgba(255,246,200,${0.7 + Math.sin(T * 2.2) * 0.15})`); gl.addColorStop(0.5, 'rgba(255,222,120,0.3)'); gl.addColorStop(1, 'rgba(255,214,80,0)');
       ctx.save(); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     }
-    ctx.save(); if (!lit) ctx.filter = 'grayscale(0.85) brightness(0.92)'; ctx.drawImage(sim, x0, y0, w, h); ctx.restore();
-    if (lit) for (let n = 0; n < 6; n++) { // golden sparkles drifting up from the throne
+    ctx.save(); if (!lit && fi === 0) ctx.filter = 'grayscale(0.85) brightness(0.92)'; ctx.drawImage(sim, fi * fw, 0, fw, sim.naturalHeight, x0, y0, w, h); ctx.restore();
+    if (lit && SPR.crown) for (let n = 0; n < 6; n++) { // golden sparkles drifting up from the throne
       const a = (T * 0.45 + n / 6) % 1, sx = Math.sin(n * 2.4 + T * 0.7) * w * 0.38, sy = y0 + h * (0.75 - a * 0.85), sz = 3.5 * Math.sin(a * Math.PI) + 0.5;
       ctx.save(); ctx.globalAlpha = Math.sin(a * Math.PI); ctx.translate(sx, sy); ctx.rotate(T + n); ctx.fillStyle = '#fff3a8';
       ctx.beginPath(); for (let q = 0; q < 8; q++) { const rr2 = q % 2 ? sz * 0.35 : sz * 1.6, an = q * Math.PI / 4; ctx[q ? 'lineTo' : 'moveTo'](Math.cos(an) * rr2, Math.sin(an) * rr2); } ctx.closePath(); ctx.fill(); ctx.restore();

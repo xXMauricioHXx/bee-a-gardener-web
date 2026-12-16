@@ -65,6 +65,7 @@ After play: Queria adicionar uma sombra as estruturas come colmeia, estufa e tud
 After play: Não gostei, acho que deveria ser mais visivel, não?
 After play: Só não gostei da sompbra da colmeia o resto ta bom
 After play: Adicionar a opção de girar as estruturas e poder movar a colmeia e estufa
+After play: Em @fonte/  tenho todas as imagens da fonte se movimentando, como um sprite, precisa remover o fundo
 
 **Pitch:** Um jardim aconchegante visto de cima, onde você planta flores e suas abelhas operárias voam sozinhas para buscar néctar e pólen, enquanto a colmeia transforma tudo em mel e cresce devagar. *(inferred (strong))*
 
@@ -128,7 +129,8 @@ Não há como perder. Por volta do minuto 3, o armazém de néctar enche e a con
 - [x] Trono da Rainha com a sua arte (trono.jpeg): sprite parada, com brilho dourado que pulsa na coroa e faíscas subindo enquanto queima pólen, cinza quando o tanque esvazia
 - [x] Sombras no gramado (a da colmeia no formato do estrado, por baixo dele) embaixo da colmeia, da estufa, das árvores e arbustos fixos, das decorações e das estruturas (shadowAlpha, shadowShift, shadowWidth, shadowFlat em config.js)
 - [x] Girar e mover tudo: ao colocar ou mover uma estrutura, decoração, a colmeia ou a estufa, o botão Girar (ou a tecla R) vira a peça para o outro lado (espelhada; a porta da colmeia e a sombra vão junto); no modo Mover, tocar na colmeia ou na estufa pega para arrastar, verde onde cabe (no terreno, longe dos canteiros, estruturas e decorações; buildingGap entre as duas, buildingSceneryGap das árvores fixas); o lugar e o lado ficam salvos e ao Enxamear
-- [ ] Estruturas: arte gerada por você para Fonte, Apiário e Ninho de Operárias (hoje desenhadas em formas no canvas)
+- [x] Fonte animada com a sua arte (20 quadros de fonte/, fundo rosa e sombra recortados): ligada, toca uma vez o ligar (a água sobe e começa a cair) e depois fica na água correndo em loop; quando o tanque esvazia, toca o ligar ao contrário e fica seca e cinza (fountainWidth, fountainGround, fountainFps em config.js)
+- [ ] Estruturas: arte gerada por você para Apiário e Ninho de Operárias (hoje desenhados em formas no canvas)
 - [x] Decorações (no lugar da aba Flores; plantar segue pelo canteiro vazio): Árvores, Arbustos e Flores com a arte que já existe, pagas com pólen (cada compra do mesmo item um pouco mais cara); comprar põe o item no meio da tela para arrastar, vermelho onde não pode (fora do terreno, em cima de canteiro, colmeia, estufa ou colado em outra decoração), com Colocar e Cancelar; tocar numa decoração colocada abre Mover e Vender (metade do pólen de volta); +1% de néctar a cada 5 decorações, até +20%; ficam ao Enxamear
 - [x] Decorações: Pedras (8 recortadas da folha de pedras que você trouxe, preço pelo tamanho), listas com páginas de 4
 - [x] Decorações: 6 gramas (na categoria Plantas, antes Arbustos) e 8 flores (margaridas e rosinhas em 4 tamanhos) recortadas da folha que você trouxe; as cercas ficaram de fora
