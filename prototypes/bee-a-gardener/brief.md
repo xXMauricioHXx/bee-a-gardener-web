@@ -69,6 +69,7 @@ After play: Em @fonte/  tenho todas as imagens da fonte se movimentando, como um
 After play: É possivel fazer uma edição manual de sombras, onde eu posso redimencionar e posicionar as sombras e depois voce salva ?
 After play: Poderia ter uma nuvemzinha saindo da chamine da colmeia né
 After play: Gerei uma nova fonte, remova o fundo e utilize esse sprite
+After play: Daria para utilizar o @fonte-icon.jpeg  e fazer a agua com codigo?
 
 **Pitch:** Um jardim aconchegante visto de cima, onde você planta flores e suas abelhas operárias voam sozinhas para buscar néctar e pólen, enquanto a colmeia transforma tudo em mel e cresce devagar. *(inferred (strong))*
 
@@ -134,7 +135,7 @@ Não há como perder. Por volta do minuto 3, o armazém de néctar enche e a con
 - [x] Editar sombras à mão, no painel de ajuste (tecla `): arrastar a sombra move, as alças da direita e de baixo mudam largura e altura (setas, [ ] e - = no ajuste fino); vale para todas do mesmo tipo; Save copia os valores para colar aqui
 - [x] Fumaça na chaminé da colmeia: nuvenzinhas brancas com contorno leve saem uma atrás da outra, sobem, crescem, vão com o vento para a direita e somem; acompanham a colmeia girada (hiveChimneyX/Y, smokePuffs, smokeSeconds, smokeRise, smokeDrift, smokeSize, smokeAlpha em config.js)
 - [x] Girar e mover tudo: ao colocar ou mover uma estrutura, decoração, a colmeia ou a estufa, o botão Girar (ou a tecla R) vira a peça para o outro lado (espelhada; a porta da colmeia e a sombra vão junto); no modo Mover, tocar na colmeia ou na estufa pega para arrastar, verde onde cabe (no terreno, longe dos canteiros, estruturas e decorações; buildingGap entre as duas, buildingSceneryGap das árvores fixas); o lugar e o lado ficam salvos e ao Enxamear
-- [x] Fonte animada com a sua arte (segunda versão: 10 quadros de fonte/, com flores e vitórias-régias, fundo magenta recortado): com pólen no tanque, a água corre em loop; com o tanque vazio, para no primeiro quadro, em cinza (fountainWidth, fountainGround, fountainFps em config.js)
+- [x] Fonte com a sua arte da fonte seca (fonte-icon.jpeg, fundo magenta recortado) e a água feita em código: as duas bacias azuis com ondinhas e brilhos, o pedestal, a haste da flor e as vitórias-régias por cima da água, duas quedas d'água da tigela de cima com anéis onde batem e um esguicho de gotas saindo da flor dourada; ao ligar a água enche, ao esvaziar o tanque a água baixa e a fonte fica seca e cinza (fountainWidth, fountainGround, fountainFill, fountainFlow, fountainWaterAlpha em config.js)
 - [ ] Estruturas: arte gerada por você para Apiário e Ninho de Operárias (hoje desenhados em formas no canvas)
 - [x] Decorações (no lugar da aba Flores; plantar segue pelo canteiro vazio): Árvores, Arbustos e Flores com a arte que já existe, pagas com pólen (cada compra do mesmo item um pouco mais cara); comprar põe o item no meio da tela para arrastar, vermelho onde não pode (fora do terreno, em cima de canteiro, colmeia, estufa ou colado em outra decoração), com Colocar e Cancelar; tocar numa decoração colocada abre Mover e Vender (metade do pólen de volta); +1% de néctar a cada 5 decorações, até +20%; ficam ao Enxamear
 - [x] Decorações: Pedras (8 recortadas da folha de pedras que você trouxe, preço pelo tamanho), listas com páginas de 4

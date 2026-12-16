@@ -491,7 +491,7 @@
   ships: true
 - path: assets\struct-fountain.webp
   origin: you
-  tool: "supplied by the person as 10 frames in fonte/ (AI-generated, second version; the first, 20 frames, is in references/fonte/), copied to references/fonte-v2/; magenta background keyed out by min(R-G, B-G) with despill on the fringe only (keeps the pink flowers), trimmed together and resized to 240x250 a frame, laid out as a 10-frame strip and saved as WebP by a PIL step (Claude Code)"
-  source: {vendor: "the person", product: "fonte/01.png-10.png", url: "references/fonte-v2/"}
+  tool: "supplied by the person as fonte-icon.jpeg (AI-generated, the fountain dry), copied to references/; magenta background keyed out by min(R-G, B-G) with despill on the fringe only, trimmed and resized to 512x455, saved as WebP by a PIL step (Claude Code). Its water is drawn in code. Earlier animated versions: references/fonte/, references/fonte-v2/"
+  source: {vendor: "the person", product: "fonte-icon.jpeg", url: "references/fonte-icon.jpeg"}
   date: 2026-12-16
   ships: true

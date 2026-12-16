@@ -5,13 +5,15 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Bee a Gardener</title>
 <link rel="stylesheet" href="assets/fonts.css">
 <style>
-  html, body { margin: 0; height: 100%; background: #dcebf5; overflow: hidden; touch-action: none; }
+  html, body { margin: 0; width: 100%; height: 100%; height: 100dvh; background: #dcebf5; overflow: hidden; touch-action: none; overscroll-behavior: none; }
   body { font-variant-numeric: tabular-nums; -webkit-user-select: none; user-select: none; }
-  canvas { display: block; margin: 0 auto; }
+  canvas { display: block; position: fixed; left: 0; top: 0; }
 </style>
 </head>
 <body>
@@ -57,15 +59,23 @@ const events = []; // window.game.events
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 let viewScale = 1;
+// The canvas fills the whole screen. The game is laid out in a W x H frame centred on it; on a
+// screen of another shape the frame gets a margin of OX, OY logical pixels on each side, where
+// the garden keeps going, so nothing is cut and there are no bars.
+let OX = 0, OY = 0;
 function fit() {
-  const k = Math.min(innerWidth / W, innerHeight / H);
+  const vv = window.visualViewport, sw = vv ? vv.width : innerWidth, sh = vv ? vv.height : innerHeight;
+  const k = Math.min(sw / W, sh / H);
   const r = k * (devicePixelRatio || 1);
-  canvas.width = Math.round(W * r); canvas.height = Math.round(H * r);
-  canvas.style.width = Math.round(W * k) + 'px'; canvas.style.height = Math.round(H * k) + 'px';
-  canvas.style.marginTop = Math.max(0, Math.floor((innerHeight - H * k) / 2)) + 'px';
-  ctx.setTransform(r, 0, 0, r, 0, 0); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; viewScale = k;
+  OX = (sw / k - W) / 2; OY = (sh / k - H) / 2;
+  canvas.width = Math.round(sw * (devicePixelRatio || 1)); canvas.height = Math.round(sh * (devicePixelRatio || 1));
+  canvas.style.width = sw + 'px'; canvas.style.height = sh + 'px';
+  ctx.setTransform(r, 0, 0, r, OX * r, OY * r); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; viewScale = k;
 }
-addEventListener('resize', fit); fit();
+function fillScreen() { ctx.fillRect(-OX, -OY, W + 2 * OX, H + 2 * OY); } // the whole canvas, margins included
+addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 100));
+if (window.visualViewport) visualViewport.addEventListener('resize', fit);
+fit();
 function font(size, weight = 700) { return `${weight} ${size}px ${FONT}`; }
 function text(s, x, y, size, c, align = 'center', weight = 700) {
   ctx.fillStyle = c; ctx.font = font(size, weight); ctx.textAlign = align;
@@ -284,12 +294,12 @@ addEventListener('keydown', e => {
   if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
 });
 addEventListener('keyup', e => down.delete(e.code));
-const logical = e => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
+const logical = e => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / viewScale - OX, y: (e.clientY - r.top) / viewScale - OY }; };
 // A press is a tap when it lets go without moving far; moving further drags the garden. Two fingers pinch.
 const ptrs = new Map(); // pointers down: id -> {x, y, sx, sy, moved, ui}
 let pinch = null;       // two fingers down: {d, mid}
 const canMove = () => scene === 'play' && state && !state.modal;
-const overUI = p => ui.some(u => inBox(p, u)) || !!(state && state.tab && p.x >= 992 && p.y >= 90 && p.y <= 625); // a drag here is not the camera's
+const overUI = p => ui.some(u => inBox(p, u)) || !!(state && state.tab && p.x >= PANEL_X() && p.y >= 90 && p.y <= 625); // a drag here is not the camera's
 addEventListener('pointerdown', e => {
   startAudio();
   const p = logical(e), grab = placeGrab(p); ptrs.set(e.pointerId, { ...p, sx: p.x, sy: p.y, moved: false, ui: overUI(p) || !!grab, grab });
@@ -575,7 +585,7 @@ function burnStructs(dt) { // the tanks burn; with Abastecer sozinho on, they to
     if (t.auto) refuel(t);
     const had = t.fuel > 0; t.fuel = Math.max(0, t.fuel - structBurn(t) * dt);
     if (t.auto) refuel(t);
-    t.fa = Math.max(0, Math.min(9, (t.fa == null ? (t.fuel > 0 ? 9 : 0) : t.fa) + (t.fuel > 0 ? 1 : -1) * dt * tune.fountainFps)); // its art turns on and off over a few frames
+    t.fa = Math.max(0, Math.min(1, (t.fa == null ? (t.fuel > 0 ? 1 : 0) : t.fa) + (t.fuel > 0 ? 1 : -1) * dt / tune.fountainFill)); // 0 off, 1 on: the fountain's water rises and drains over fountainFill seconds
     if (had && t.fuel <= 0 && scene === 'play') toast(`${STRUCT_BY[t.id].name} sem pólen: desligada`, '#b86a00');
   }
 }
@@ -1082,8 +1092,8 @@ function worldTap(x, y) {
 
 // ---- Drawing: the island, beds, flowers, hive, bees ---------------------------------------
 function drawBackground() {
-  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#eef6fb'); g.addColorStop(1, '#d6e8f4');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const g = ctx.createLinearGradient(0, -OY, 0, H + OY); g.addColorStop(0, '#eef6fb'); g.addColorStop(1, '#d6e8f4');
+  ctx.fillStyle = g; fillScreen();
 }
 function rectPath(r, dy = 0) { // adds a tile rectangle to the current path
   const a = iso(r.i0, r.j0), b = iso(r.i1, r.j0), c = iso(r.i1, r.j1), d = iso(r.i0, r.j1);
@@ -1151,13 +1161,75 @@ function drawLotSign() { // a wooden post on the lot for sale: its level, or its
   ctx.strokeText('Terreno à venda', p.x, y - 14); ctx.restore(); text('Terreno à venda', p.x, y - 14, 16, '#5a3a1a');
 }
 /** A structure drawn in shapes (a stand-in until its art comes): its ground centre at (x, y), scale k; lit when it burns. */
-/** A structure's frame in its strip of n: running, on a loop. With on > 0, frame 0 is it dry and 1..on-1 it turning on
- *  (played backwards when its tank runs dry); with none, it stops on frame 0 (drawn grey) when its tank is empty. */
-function structFrame(t, lit, n, on = 0) {
-  const run = on + Math.floor((state ? state.t : 0) * tune.fountainFps) % (n - on);
-  if (!on || !t) return lit ? run : 0;
-  const a = t.fa == null ? (lit ? on - 1 : 0) : Math.min(t.fa, on - 1);
-  return a >= on - 1 && lit ? run : Math.round(a);
+// The fountain's art is it dry (fonte-icon); its water is drawn here, in the sprite's own pixels (512 × 455): the two pools,
+// what stands in them (the pedestal, the gold flower's stem, the lily pads stay above the water), the two falls and the jet.
+const FWAT = {
+  low: [261, 236, 161, 65], up: [256, 96, 87, 25], // pools: centre x, y, half-width, half-height
+  ped: [[218, 145], [291.5, 145], [291.5, 220], [314, 223], [314, 256], [256, 289.5], [200, 257], [200, 226], [218, 220]],
+  stem: [[229, 45], [284, 45], [284, 107.5], [256, 118], [229, 107.5]],
+  pads: [[127, 240, 23, 13], [370, 221, 25, 15], [395, 241, 15, 8], [289, 290, 26, 14]],
+  falls: [[159, 104, 236], [353, 104, 236]], jet: [256, 20], // falls: x, from the upper rim down to the lower pool
+};
+let fwCanvas = null;
+const waterLevel = (t, lit) => !t ? (lit ? 1 : 0) : t.fa == null ? (lit ? 1 : 0) : t.fa; // 0 dry, 1 full
+/** The fountain's water at level k (0 to 1), drawn into the sprite's box (x0, y0, w, h); T: the clock, for its motion. */
+function drawFountainWater(x0, y0, w, h, k, T) {
+  if (k <= 0) return;
+  if (!fwCanvas) { fwCanvas = document.createElement('canvas'); fwCanvas.width = 512; fwCanvas.height = 455; }
+  const g = fwCanvas.getContext('2d'), A = tune.fountainWaterAlpha * k, F = T * tune.fountainFlow;
+  g.clearRect(0, 0, 512, 455);
+  const pool = ([cx, cy, rx, ry], big) => { // a pool: blue, lighter at the back, with rings, glints and slow wave lines
+    const s = 0.86 + 0.14 * k; // it widens as it fills
+    g.save(); g.beginPath(); g.ellipse(cx, cy, rx * s, ry * s, 0, 0, Math.PI * 2); g.clip();
+    const gr = g.createLinearGradient(0, cy - ry, 0, cy + ry); gr.addColorStop(0, `rgba(170,225,245,${A})`); gr.addColorStop(1, `rgba(85,170,225,${A})`);
+    g.fillStyle = gr; g.fillRect(cx - rx, cy - ry, rx * 2, ry * 2);
+    g.lineCap = 'round';
+    for (let n = 0; n < (big ? 7 : 4); n++) { // wave lines drifting round the pool
+      const a = n * 2.3 + F * 0.25 * (n % 2 ? 1 : -1), rr = 0.35 + 0.5 * ((n * 0.37) % 1), x = cx + Math.cos(a) * rx * rr, y = cy + Math.sin(a) * ry * rr;
+      g.strokeStyle = `rgba(255,255,255,${0.45 * k})`; g.lineWidth = big ? 2.2 : 1.6;
+      g.beginPath(); g.ellipse(x, y, rx * 0.12, ry * 0.12, 0, Math.PI * 1.1, Math.PI * 1.9); g.stroke();
+    }
+    for (let n = 0; n < (big ? 6 : 3); n++) { // glints that twinkle
+      const tw = Math.max(0, Math.sin(F * 2.2 + n * 1.9)), x = cx + Math.cos(n * 2.7) * rx * 0.7, y = cy + Math.sin(n * 2.7) * ry * 0.6;
+      if (tw < 0.2) continue;
+      g.fillStyle = `rgba(255,255,255,${0.9 * tw * k})`; const z = (big ? 3.2 : 2.4) * tw;
+      g.beginPath(); g.moveTo(x, y - z * 1.8); g.lineTo(x + z * 0.5, y); g.lineTo(x, y + z * 1.8); g.lineTo(x - z * 0.5, y); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(x - z * 1.8, y); g.lineTo(x, y + z * 0.4); g.lineTo(x + z * 1.8, y); g.lineTo(x, y - z * 0.4); g.closePath(); g.fill();
+    }
+    g.restore();
+  };
+  pool(FWAT.low, true); pool(FWAT.up, false);
+  for (const [x, , y2] of FWAT.falls) for (let n = 0; n < 3; n++) { // rings where the falls hit the pool
+    const r = (F * 0.9 + n / 3) % 1; g.strokeStyle = `rgba(255,255,255,${0.75 * (1 - r) * k})`; g.lineWidth = 2;
+    g.beginPath(); g.ellipse(x, y2, 8 + 26 * r, (8 + 26 * r) * 0.4, 0, 0, Math.PI * 2); g.stroke();
+  }
+  g.save(); g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; // what stands in the water stays above it
+  for (const poly of [FWAT.ped, FWAT.stem]) { g.beginPath(); poly.forEach(([x, y], n) => n ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); }
+  for (const [x, y, rx, ry] of FWAT.pads) { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); }
+  g.restore();
+  if (k > 0.35) { // the falls: water pours over the upper bowl's rim, streaks running down, a splash at the foot
+    const q = (k - 0.35) / 0.65;
+    for (const [x, y1, y2] of FWAT.falls) {
+      const out = x < 256 ? -1 : 1, yb = y1 + (y2 - y1) * q;
+      g.beginPath(); g.moveTo(x - out * 6, y1 - 4); g.quadraticCurveTo(x + out * 10, y1, x + out * 6, y1 + 26); g.lineTo(x + out * 5, yb);
+      g.lineTo(x - out * 7, yb); g.lineTo(x - out * 6, y1 + 24); g.quadraticCurveTo(x - out * 4, y1 + 4, x - out * 14, y1 - 2); g.closePath();
+      g.fillStyle = `rgba(200,238,252,${0.72 * k})`; g.fill(); g.lineWidth = 1.5; g.strokeStyle = `rgba(90,170,220,${0.6 * k})`; g.stroke();
+      g.save(); g.clip(); g.setLineDash([10, 14]); g.lineDashOffset = -F * 70; g.strokeStyle = `rgba(255,255,255,${0.9 * k})`; g.lineWidth = 2.2;
+      for (const dx of [-3, 2]) { g.beginPath(); g.moveTo(x + dx, y1 - 6); g.lineTo(x + dx + out * 2, yb); g.stroke(); }
+      g.restore();
+      if (q >= 1) for (let n = 0; n < 4; n++) { // drops jumping off the splash
+        const p = (F * 1.6 + n / 4) % 1, dx = (n - 1.5) * 5 * p * 2;
+        g.fillStyle = `rgba(235,250,255,${(1 - p) * k})`; g.beginPath(); g.arc(x + dx, y2 - Math.sin(p * Math.PI) * 10, 2.2, 0, Math.PI * 2); g.fill();
+      }
+    }
+    const [jx, jy] = FWAT.jet; // the jet out of the gold flower: drops rising and falling into the upper bowl
+    for (let n = 0; n < 8; n++) {
+      const p = (F * 0.9 + n / 8) % 1, side = n % 2 ? 1 : -1, sp = 0.6 + (n % 4) * 0.25, x = jx + side * p * 26 * sp, y = jy - Math.sin(p * Math.PI) * 18 * sp + p * p * 46;
+      g.fillStyle = `rgba(225,246,255,${0.95 * q})`; g.strokeStyle = `rgba(90,170,220,${0.7 * q})`; g.lineWidth = 1;
+      g.beginPath(); g.arc(x, y, 2.6, 0, Math.PI * 2); g.fill(); g.stroke();
+    }
+  }
+  ctx.drawImage(fwCanvas, x0, y0, w, h);
 }
 function drawStruct(id, x, y, k = 1, lit = true, t = null, fl = t ? t.f : 0) { // fl: turned (drawn mirrored)
   ctx.save(); ctx.translate(x, y); ctx.scale(fl ? -k : k, k);
@@ -1166,17 +1238,18 @@ function drawStruct(id, x, y, k = 1, lit = true, t = null, fl = t ? t.f : 0) { /
   const path = pts => { ctx.beginPath(); pts.forEach(([a, b], n) => n ? ctx.lineTo(a, b) : ctx.moveTo(a, b)); ctx.closePath(); };
   const fillS = (f, sc = '#5a3a1a', lw = 2.5) => { ctx.fillStyle = f; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = sc; ctx.stroke(); };
   const T = state ? state.t : 0;
-  const SPR = { throne: { w: 118, ax: 0.5, ay: 0.863, crown: [0.32, 0.07] }, fountain: { w: tune.fountainWidth, ax: 0.5, ay: tune.fountainGround, fw: 240, frames: 10 } }[id], sim = SPR && IMG['struct-' + id]; // a structure with its art: ground point at (ax, ay) of the sprite; fw: one frame's width in a strip
+  const SPR = { throne: { w: 118, ax: 0.5, ay: 0.863, crown: [0.32, 0.07] }, fountain: { w: tune.fountainWidth, ax: 0.5, ay: tune.fountainGround, water: true } }[id], sim = SPR && IMG['struct-' + id]; // a structure with its art: ground point at (ax, ay) of the sprite; water: its water is drawn in code
   if (sim && ok(sim)) {
-    const fw = SPR.fw || sim.naturalWidth, w = SPR.w, h = w * sim.naturalHeight / fw, x0 = -w * SPR.ax, y0 = -h * SPR.ay;
-    const fi = SPR.frames ? structFrame(t, lit, SPR.frames, SPR.on || 0) : 0;
+    const w = SPR.w, h = w * sim.naturalHeight / sim.naturalWidth, x0 = -w * SPR.ax, y0 = -h * SPR.ay;
+    const wl = SPR.water ? waterLevel(t, lit) : 0; // the fountain's water: 0 dry, 1 full
     const cx = SPR.crown ? x0 + w * SPR.crown[0] : 0, cy = SPR.crown ? y0 + h * SPR.crown[1] : 0;
     if (lit && SPR.crown) { // a warm glow that breathes behind the crown
       const r = 26 + Math.sin(T * 2.2) * 4, gl = ctx.createRadialGradient(cx, cy, 2, cx, cy, r);
       gl.addColorStop(0, `rgba(255,246,200,${0.7 + Math.sin(T * 2.2) * 0.15})`); gl.addColorStop(0.5, 'rgba(255,222,120,0.3)'); gl.addColorStop(1, 'rgba(255,214,80,0)');
       ctx.save(); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     }
-    ctx.save(); if (!lit && fi === 0) ctx.filter = 'grayscale(0.85) brightness(0.92)'; ctx.drawImage(sim, fi * fw, 0, fw, sim.naturalHeight, x0, y0, w, h); ctx.restore();
+    ctx.save(); if (!lit && wl <= 0) ctx.filter = 'grayscale(0.85) brightness(0.92)'; ctx.drawImage(sim, x0, y0, w, h); ctx.restore();
+    if (SPR.water) drawFountainWater(x0, y0, w, h, wl, T);
     if (lit && SPR.crown) for (let n = 0; n < 6; n++) { // golden sparkles drifting up from the throne
       const a = (T * 0.45 + n / 6) % 1, sx = Math.sin(n * 2.4 + T * 0.7) * w * 0.38, sy = y0 + h * (0.75 - a * 0.85), sz = 3.5 * Math.sin(a * Math.PI) + 0.5;
       ctx.save(); ctx.globalAlpha = Math.sin(a * Math.PI); ctx.translate(sx, sy); ctx.rotate(T + n); ctx.fillStyle = '#fff3a8';
@@ -1547,6 +1620,14 @@ function drawWorld() {
 let ui = []; // buttons drawn this frame: {x, y, w, h, fn}
 let tips = []; // explanation balloons drawn this frame: {id, x, y, w, h, title, body}; hover shows one, a tap pins it
 function tip(id, x, y, w, h, title, body) { tips.push({ id, x, y, w, h, title, body }); }
+/** Draws fn shifted by dx, dy (to pin a HUD group to a screen edge), its buttons and balloons shifted with it. */
+function anchored(dx, dy, fn) {
+  const n0 = ui.length, t0 = tips.length;
+  ctx.save(); ctx.translate(dx, dy); fn(); ctx.restore();
+  for (let i = n0; i < ui.length; i++) { ui[i].x += dx; ui[i].y += dy; }
+  for (let i = t0; i < tips.length; i++) { tips[i].x += dx; tips[i].y += dy; }
+}
+const PANEL_X = () => 992 + OX; // where the side panel starts on screen, once pinned to the right edge
 const inBox = (p, b) => p && p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
 function drawTip() {
   if (state.modal) return;
@@ -1555,10 +1636,10 @@ function drawTip() {
   canvas.style.cursor = hov ? 'help' : '';
   if (!b) return;
   const tw = 290, lines = wrap(b.body, 15, tw - 28), th = 50 + lines.length * 20;
-  let x = Math.max(12, Math.min(W - tw - 12, b.x + b.w / 2 - tw / 2)), y = b.y + b.h + 10;
-  if (y + th > H - 8) y = b.y - th - 10;
-  if (x + tw > 992 && b.x >= 992) x = b.x - tw - 12; // panel cards: the balloon sits to their left
-  if (b.x >= 992) y = Math.max(8, Math.min(H - th - 8, b.y + b.h / 2 - th / 2));
+  let x = Math.max(12 - OX, Math.min(W + OX - tw - 12, b.x + b.w / 2 - tw / 2)), y = b.y + b.h + 10;
+  if (y + th > H + OY - 8) y = b.y - th - 10;
+  if (x + tw > PANEL_X() && b.x >= PANEL_X()) x = b.x - tw - 12; // panel cards: the balloon sits to their left
+  if (b.x >= PANEL_X()) y = Math.max(8 - OY, Math.min(H + OY - th - 8, b.y + b.h / 2 - th / 2));
   card(x, y, tw, th, 16, '#fffdf6', '#e8a512');
   text(b.title, x + 14, y + 22, 18, '#4a2f14', 'left');
   lines.forEach((l, i) => text(l, x + 14, y + 48 + i * 20, 15, '#5a3a1a', 'left', 600));
@@ -1603,6 +1684,19 @@ function avatarHex(n, cx, cy, r, rim = '#fff') {
 }
 function drawHUD() {
   const s = state;
+  anchored(-OX, -OY, () => drawHUDLeft(s));
+  anchored(0, -OY, () => drawHUDTop(s));
+  anchored(-OX, OY, () => { // centre the camera on the whole garden
+    card(30, 646, 58, 58, 16); fitIcon(59, 675);
+    ui.push({ x: 30, y: 646, w: 58, h: 58, fn: () => { centerCam(); sfx.tap(); }, label: 'Centralizar' });
+    tip('center', 30, 646, 58, 58, 'Centralizar', 'Mostra o jardim inteiro. Arraste para mover; pinça ou roda do mouse para zoom.');
+  });
+  anchored(OX, -OY, () => { // settings
+    card(1196, 24, 54, 54, 16); icon('icon-gear', 1223, 51, 32);
+    ui.push({ x: 1196, y: 24, w: 54, h: 54, fn: () => { s.modal = { kind: 'settings' }; }, label: 'Ajustes' });
+  });
+}
+function drawHUDLeft(s) { // avatar, level, xp, missions and jelly chips
   // level badge and xp bar (thin stand-in)
   ctx.fillStyle = '#273848'; rr(70, 34, 250, 30, 15); ctx.fill();
   const xr = Math.min(1, s.disp.xp / xpNeed()); const g = ctx.createLinearGradient(0, 34, 0, 64); g.addColorStop(0, '#46b6ff'); g.addColorStop(1, '#1f86d6');
@@ -1615,21 +1709,6 @@ function drawHUD() {
   ctx.save(); ctx.lineWidth = 3; ctx.strokeStyle = '#c96a00'; ctx.font = font(s.level > 99 ? 12 : 15); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.strokeText(String(s.level), 90, 68); ctx.restore();
   text(String(s.level), 90, 68, s.level > 99 ? 12 : 15, '#fff');
   ui.push({ x: 26, y: 13, w: 78, h: 76, fn: () => { state.modal = { kind: 'avatar' }; sfx.tap(); }, label: 'Avatar' });
-  // resources
-  const full = s.nectar >= cap() - 0.5;
-  pill(472, 24, 196, 'icon-nectar', fmt(s.disp.nectar), full ? `cheio · ${fmt(cap())}` : `de ${fmt(cap())}`, full);
-  pill(684, 24, 196, 'icon-honey', fmt(s.disp.honey), `+${fmtRate(s.rateHoney)}/s`);
-  pill(896, 24, 176, 'icon-pollen', fmt(s.disp.pollen), `+${fmtRate(s.ratePollen)}/s`);
-  tip('nectar', 472, 24, 196, 50, 'Néctar', `As abelhas trazem das flores. Fica guardado na colmeia, até ${fmt(cap())}, e vira mel aos poucos.`);
-  tip('honey', 684, 24, 196, 50, 'Mel', 'A colmeia faz mel com o néctar. O mel compra flores, canteiros, abelhas, melhorias e pesquisas.');
-  tip('pollen', 896, 24, 176, 50, 'Pólen', 'Vem junto com o néctar a cada visita das abelhas, sem limite. Serve para criar abelhas e para as pesquisas do Laboratório.');
-  // centre the camera on the whole garden
-  card(30, 646, 58, 58, 16); fitIcon(59, 675);
-  ui.push({ x: 30, y: 646, w: 58, h: 58, fn: () => { centerCam(); sfx.tap(); }, label: 'Centralizar' });
-  tip('center', 30, 646, 58, 58, 'Centralizar', 'Mostra o jardim inteiro. Arraste para mover; pinça ou roda do mouse para zoom.');
-  // settings
-  card(1196, 24, 54, 54, 16); icon('icon-gear', 1223, 51, 32);
-  ui.push({ x: 1196, y: 24, w: 54, h: 54, fn: () => { s.modal = { kind: 'settings' }; }, label: 'Ajustes' });
   // goal chip
   const ready = MISSIONS.filter((m, k) => missionReady(k)).length;
   const msg = s.goalDone ? 'Missões completas! Veja Enxamear em Missões' : `Missões ${missionsDone()}/${MISSIONS.length}` + (ready ? ` · ${ready} para resgatar` : '');
@@ -1638,6 +1717,16 @@ function drawHUD() {
     const jm = `Geleia Real ${s.jelly}`, jw = textW(jm, 15) + 44;
     rr(26, 118, jw, 28, 14); ctx.fillStyle = 'rgba(255,247,230,0.92)'; ctx.fill(); icon('icon-sparkle', 42, 132, 20); text(jm, 58, 132, 15, '#8a5a00', 'left', 600);
   }
+}
+function drawHUDTop(s) { // resources and toasts
+  // resources
+  const full = s.nectar >= cap() - 0.5;
+  pill(472, 24, 196, 'icon-nectar', fmt(s.disp.nectar), full ? `cheio · ${fmt(cap())}` : `de ${fmt(cap())}`, full);
+  pill(684, 24, 196, 'icon-honey', fmt(s.disp.honey), `+${fmtRate(s.rateHoney)}/s`);
+  pill(896, 24, 176, 'icon-pollen', fmt(s.disp.pollen), `+${fmtRate(s.ratePollen)}/s`);
+  tip('nectar', 472, 24, 196, 50, 'Néctar', `As abelhas trazem das flores. Fica guardado na colmeia, até ${fmt(cap())}, e vira mel aos poucos.`);
+  tip('honey', 684, 24, 196, 50, 'Mel', 'A colmeia faz mel com o néctar. O mel compra flores, canteiros, abelhas, melhorias e pesquisas.');
+  tip('pollen', 896, 24, 176, 50, 'Pólen', 'Vem junto com o néctar a cada visita das abelhas, sem limite. Serve para criar abelhas e para as pesquisas do Laboratório.');
   // toasts
   s.toasts.forEach((t, i) => {
     const a = Math.min(1, (3 - t.t) * 2), y = 168 + i * 40, tw2 = textW(t.msg, 18) + 34;
@@ -1645,7 +1734,8 @@ function drawHUD() {
   });
 }
 const TABS = [['bees', 'ABELHAS', 'icon-bee'], ['deco', 'DECORAÇÕES', 'bush-c'], ['garden', 'JARDIM', 'icon-garden', 1.15], ['missions', 'MISSÕES', 'icon-mission']]; // the flower list opens from an empty bed; 4th item scales a wide, flat icon up to match the others
-function drawTabs() {
+function drawTabs() { anchored(0, OY, drawTabsAt); } // pinned to the bottom edge
+function drawTabsAt() {
   if (state.place) { drawPlaceBar(); return; }
   if (state.moveMode) { drawMoveBar(); return; }
   const s = state, w = 118, h = 80, gap = 12, x0 = 490 - (w * 4 + gap * 3) / 2, y = 630;
@@ -1712,7 +1802,7 @@ function pager(key, total, per, y) { // ◀ 1/3 ▶ under a list; returns the pa
 function drawPanel() { // the side panel: shown only while a tab is open, sliding in from the right
   const k = state.panelK; if (k < 0.01) return;
   const n0 = ui.length, t0 = tips.length; ctx.save(); ctx.translate((1 - k) * 320, 0); ctx.globalAlpha = Math.min(1, k * 1.5);
-  drawPanelBody(state.tab || state.lastTab);
+  anchored(OX, 0, () => drawPanelBody(state.tab || state.lastTab));
   ctx.restore();
   if (k < 0.95) { ui.length = n0; tips.length = t0; } // buttons answer once it has slid in
 }
@@ -1948,7 +2038,7 @@ function drawPanelBody(tab) {
 }
 function drawModal() {
   const m = state.modal; if (!m) return;
-  ctx.fillStyle = 'rgba(40,60,80,0.35)'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(40,60,80,0.35)'; fillScreen();
   ui = []; // only the modal's buttons answer
   const x = 380, w = 520, cx = x + w / 2;
   if (m.kind === 'away') {
@@ -2055,7 +2145,7 @@ const scenes = {
     },
     draw() {
       ui = []; drawWorld();
-      ctx.fillStyle = 'rgba(230,242,250,0.55)'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(230,242,250,0.55)'; fillScreen();
       card(290, 120, 700, 470, 30);
       drawBee(380, 196 + Math.sin(state.t * 3) * 6, 100, Math.floor(state.t * 30), false);
       drawBee(902, 206 + Math.cos(state.t * 3) * 6, 84, Math.floor(state.t * 30) + 5, true);
@@ -2093,7 +2183,7 @@ const scenes = {
   pause: {
     update() { if (pressed('KeyP') || pressed('Escape') || taps.length) { taps.length = 0; scene = 'play'; } },
     draw() {
-      drawPlay(); ctx.fillStyle = 'rgba(40,60,80,0.35)'; ctx.fillRect(0, 0, W, H);
+      drawPlay(); ctx.fillStyle = 'rgba(40,60,80,0.35)'; fillScreen();
       card(490, 290, 300, 140, 26); text('Pausado', W / 2, 340, 36, '#4a2f14'); text('P ou toque para voltar', W / 2, 390, 18, '#7a5a35', 'center', 600);
     },
   },
@@ -2143,7 +2233,7 @@ window.game = {
       return list.sort((a, b) => a.d - b.d);
     },
     toIJ: (dx, dy) => { dx /= cam.z; dy /= cam.z; return { i: (dx / (TW / 2) + dy / (TH / 2)) / 2, j: (dy / (TH / 2) - dx / (TW / 2)) / 2 }; }, // screen px to tiles
-    toLogical(cx, cy) { const r = canvas.getBoundingClientRect(); return { x: (cx - r.left) * W / r.width, y: (cy - r.top) * H / r.height }; },
+    toLogical(cx, cy) { const r = canvas.getBoundingClientRect(); return { x: (cx - r.left) / viewScale - OX, y: (cy - r.top) / viewScale - OY }; },
   },
   step(n = 1, draw = true, alpha = 1) {
     for (let i = 0; i < n; i++) step();

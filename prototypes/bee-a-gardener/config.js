@@ -56,8 +56,8 @@ window.CONFIG = {
   shHiveY: { value: -0.131, min: -1, max: 1, step: 0.001 },
   shHiveW: { value: 0.637, min: 0, max: 1.5, step: 0.001 },
   shHiveH: { value: 0.348, min: 0, max: 1, step: 0.001 },
-  shLabX: { value: 0.06, min: -1, max: 1, step: 0.001 },     // the greenhouse
-  shLabY: { value: 0.129, min: -1, max: 1, step: 0.001 },
+  shLabX: { value: -0.077, min: -1, max: 1, step: 0.001 },     // the greenhouse
+  shLabY: { value: 0.148, min: -1, max: 1, step: 0.001 },
   shLabW: { value: 0.559, min: 0, max: 1.5, step: 0.001 },
   shLabH: { value: 0.257, min: 0, max: 1, step: 0.001 },
   shTreeBX: { value: -0.129, min: -1, max: 1, step: 0.001 },   // the tree at the back
@@ -92,12 +92,12 @@ window.CONFIG = {
   shDecoRocksY: { value: 0.01, min: -1, max: 1, step: 0.001 },
   shDecoRocksW: { value: 0.476, min: 0, max: 1.5, step: 0.001 },
   shDecoRocksH: { value: 0.19, min: 0, max: 1, step: 0.001 },
-  shThroneX: { value: 0.22, min: -1, max: 1, step: 0.001 },   // Trono da Rainha
-  shThroneY: { value: 0.02, min: -1, max: 1, step: 0.001 },
+  shThroneX: { value: 0.154, min: -1, max: 1, step: 0.001 },   // Trono da Rainha
+  shThroneY: { value: 0.061, min: -1, max: 1, step: 0.001 },
   shThroneW: { value: 0.629, min: 0, max: 1.5, step: 0.001 },
   shThroneH: { value: 0.287, min: 0, max: 1, step: 0.001 },
-  shFountainX: { value: -0.135, min: -1, max: 1, step: 0.001 }, // Fonte
-  shFountainY: { value: 0.019, min: -1, max: 1, step: 0.001 },
+  shFountainX: { value: 0.17, min: -1, max: 1, step: 0.001 }, // Fonte
+  shFountainY: { value: 0.102, min: -1, max: 1, step: 0.001 },
   shFountainW: { value: 0.836, min: 0, max: 1.5, step: 0.001 },
   shFountainH: { value: 0.434, min: 0, max: 1, step: 0.001 },
   shApiaryX: { value: 0.22, min: -1, max: 1, step: 0.001 },   // Apiário
@@ -349,8 +349,10 @@ window.CONFIG = {
   fountainEff: { value: 0.06, min: 0.01, max: 0.09, step: 0.005 }, // -flower refill time per level
   fountainBurn: { value: 0.5, min: 0.1, max: 1e6, step: 0.1 },
   fountainWidth: { value: 136, min: 60, max: 240, step: 1 },     // the fountain's art: drawn width
-  fountainGround: { value: 0.69, min: 0.5, max: 1, step: 0.01 },  // ...the height in its frame where it touches the ground (0 top, 1 bottom)
-  fountainFps: { value: 10, min: 2, max: 30, step: 1 },           // ...frames a second, turning on and running
+  fountainGround: { value: 0.77, min: 0.5, max: 1, step: 0.01 },  // ...the height in its frame where it touches the ground (0 top, 1 bottom)
+  fountainFill: { value: 1.2, min: 0.1, max: 6, step: 0.1 },      // ...seconds its water takes to rise when it turns on, and to drain when its tank runs dry
+  fountainFlow: { value: 1, min: 0.2, max: 3, step: 0.05 },        // ...how fast its water moves (waves, falls, jet)
+  fountainWaterAlpha: { value: 0.8, min: 0.2, max: 1, step: 0.05 }, // ...how much the pools hide the stones under them
   apiaryJelly: { value: 2, min: 1, max: 100, step: 1 },     // Apiário
   apiaryEff: { value: 0.25, min: 0.01, max: 2, step: 0.01 },   // +pollen per visit per level
   apiaryBurn: { value: 0.5, min: 0.1, max: 1e6, step: 0.1 },

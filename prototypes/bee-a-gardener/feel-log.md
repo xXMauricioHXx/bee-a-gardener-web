@@ -43,3 +43,9 @@
 - 2026-12-16 · shFountainY -0.017 → 0.019 · tuned in the panel
 - 2026-12-16 · shFountainW 0.73 → 0.836 · tuned in the panel
 - 2026-12-16 · shFountainH 0.435 → 0.434 · tuned in the panel
+- 2026-12-16 · shLabX 0.06 → -0.077 · tuned in the panel
+- 2026-12-16 · shLabY 0.129 → 0.148 · tuned in the panel
+- 2026-12-16 · shThroneX 0.22 → 0.154 · tuned in the panel
+- 2026-12-16 · shThroneY 0.02 → 0.061 · tuned in the panel
+- 2026-12-16 · shFountainX -0.135 → 0.17 · tuned in the panel
+- 2026-12-16 · shFountainY 0.019 → 0.102 · tuned in the panel
