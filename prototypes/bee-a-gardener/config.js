@@ -370,6 +370,14 @@ window.CONFIG = {
   hiveI: { value: 1.16, min: -1, max: 7, step: 0.01 },
   hiveJ: { value: 1.09, min: -1, max: 5.5, step: 0.01 },
   hiveWidth: { value: 196, min: 40, max: 400, step: 1 },
+  hiveChimneyX: { value: 0.23, min: 0, max: 1, step: 0.005 },    // where the chimney's mouth is in the hive's sprite (share of its width, from the left)
+  hiveChimneyY: { value: 0.07, min: 0, max: 1, step: 0.005 },    // ...and of its height, from the top
+  smokePuffs: { value: 4, min: 0, max: 10, step: 1 },             // little clouds out of the chimney at once (0: none)
+  smokeSeconds: { value: 3.2, min: 0.5, max: 10, step: 0.1 },     // how long one takes to rise and fade
+  smokeRise: { value: 52, min: 0, max: 200, step: 1 },            // how high it rises, in px
+  smokeDrift: { value: 18, min: -80, max: 80, step: 1 },          // how far the wind carries it to the right, in px
+  smokeSize: { value: 11, min: 2, max: 30, step: 0.5 },            // its size, in px, when it leaves the chimney (it grows as it rises)
+  smokeAlpha: { value: 0.8, min: 0, max: 1, step: 0.05 },
   labI: { value: 0.52, min: -1, max: 7, step: 0.01 },             // the Research Lab greenhouse
   labJ: { value: 2.66, min: -1, max: 5.5, step: 0.01 },
   labWidth: { value: 200, min: 40, max: 400, step: 1 },

@@ -1409,10 +1409,27 @@ function drawHint(x, y, msg) { // a bouncing arrow and a speech tag
   const tw = textW(msg, 17) + 26; rr(x - tw / 2, y - 92 + b, tw, 32, 16); ctx.fillStyle = '#fff7e6'; ctx.fill();
   ctx.lineWidth = 2; ctx.strokeStyle = '#5cbf2a'; ctx.stroke(); text(msg, x, y - 76 + b, 17, '#2f6a10');
 }
+/** Little clouds out of the hive's chimney: each rises, grows, drifts with the wind and fades, one after another. */
+function hiveSmoke(h, f) {
+  const N = Math.round(tune.smokePuffs); if (N < 1 || tune.smokeAlpha <= 0) return;
+  const cx = h.x + h.w * (f ? 1 - tune.hiveChimneyX : tune.hiveChimneyX), cy = h.y + h.h * tune.hiveChimneyY;
+  ctx.save();
+  for (let n = 0; n < N; n++) {
+    const a = (state.t / tune.smokeSeconds + n / N) % 1; // 0 leaving the chimney, 1 gone
+    const r = tune.smokeSize * (0.45 + a), x = cx + a * tune.smokeDrift + Math.sin(a * 5 + n * 1.7) * 3, y = cy - a * tune.smokeRise;
+    ctx.globalAlpha = tune.smokeAlpha * (a < 0.15 ? a / 0.15 : 1 - (a - 0.15) / 0.85);
+    ctx.beginPath(); // three round bumps in one shape, so they never darken where they overlap
+    ctx.arc(x, y, r, 0, Math.PI * 2); ctx.arc(x - r * 0.65, y + r * 0.3, r * 0.68, 0, Math.PI * 2); ctx.arc(x + r * 0.62, y + r * 0.32, r * 0.62, 0, Math.PI * 2);
+    ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(120,135,160,0.55)'; ctx.stroke(); ctx.fillStyle = '#ffffff'; ctx.fill(); // a faint outline, so it reads on the sky and the trees
+    ctx.beginPath(); ctx.ellipse(x + r * 0.1, y + r * 0.55, r * 0.9, r * 0.32, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(200,210,225,0.55)'; ctx.fill(); // a soft grey belly
+  }
+  ctx.restore();
+}
 function drawHive(at = HIVE) { // at: where it stands and which way it faces
   const h = hiveBox(at), pop = 1 + Math.sin(state.hivePop * Math.PI) * 0.05;
   ctx.save(); ctx.translate(h.x + h.w / 2, h.y + h.h); ctx.scale(at.f ? -pop : pop, 2 - pop);
   img('hive', -h.w / 2, -h.h, h.w, h.h); ctx.restore();
+  hiveSmoke(h, at.f);
   if (state.nectar >= cap() - 0.5) { // a full hive says so
     const x = h.x + h.w * 0.5, y = h.y + 10 + Math.sin(state.t * 4) * 3, tw = textW('Cheia!', 17) + 22;
     rr(x - tw / 2, y - 14, tw, 28, 14); ctx.fillStyle = '#ff9f1c'; ctx.fill(); text('Cheia!', x, y, 17, '#fff');

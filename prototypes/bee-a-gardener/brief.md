@@ -67,6 +67,7 @@ After play: Só não gostei da sompbra da colmeia o resto ta bom
 After play: Adicionar a opção de girar as estruturas e poder movar a colmeia e estufa
 After play: Em @fonte/  tenho todas as imagens da fonte se movimentando, como um sprite, precisa remover o fundo
 After play: É possivel fazer uma edição manual de sombras, onde eu posso redimencionar e posicionar as sombras e depois voce salva ?
+After play: Poderia ter uma nuvemzinha saindo da chamine da colmeia né
 
 **Pitch:** Um jardim aconchegante visto de cima, onde você planta flores e suas abelhas operárias voam sozinhas para buscar néctar e pólen, enquanto a colmeia transforma tudo em mel e cresce devagar. *(inferred (strong))*
 
@@ -130,6 +131,7 @@ Não há como perder. Por volta do minuto 3, o armazém de néctar enche e a con
 - [x] Trono da Rainha com a sua arte (trono.jpeg): sprite parada, com brilho dourado que pulsa na coroa e faíscas subindo enquanto queima pólen, cinza quando o tanque esvazia
 - [x] Sombras no gramado (a da colmeia no formato do estrado, por baixo dele) embaixo da colmeia, da estufa, das árvores e arbustos fixos, das decorações e das estruturas: uma por tipo (colmeia, estufa, cada árvore e arbusto fixo, cada categoria de decoração, cada estrutura), cada uma com posição, largura e altura em config.js (sh<Tipo>X/Y/W/H, em fração da largura do objeto; girado, X vira) e escuridão em shadowAlpha
 - [x] Editar sombras à mão, no painel de ajuste (tecla `): arrastar a sombra move, as alças da direita e de baixo mudam largura e altura (setas, [ ] e - = no ajuste fino); vale para todas do mesmo tipo; Save copia os valores para colar aqui
+- [x] Fumaça na chaminé da colmeia: nuvenzinhas brancas com contorno leve saem uma atrás da outra, sobem, crescem, vão com o vento para a direita e somem; acompanham a colmeia girada (hiveChimneyX/Y, smokePuffs, smokeSeconds, smokeRise, smokeDrift, smokeSize, smokeAlpha em config.js)
 - [x] Girar e mover tudo: ao colocar ou mover uma estrutura, decoração, a colmeia ou a estufa, o botão Girar (ou a tecla R) vira a peça para o outro lado (espelhada; a porta da colmeia e a sombra vão junto); no modo Mover, tocar na colmeia ou na estufa pega para arrastar, verde onde cabe (no terreno, longe dos canteiros, estruturas e decorações; buildingGap entre as duas, buildingSceneryGap das árvores fixas); o lugar e o lado ficam salvos e ao Enxamear
 - [x] Fonte animada com a sua arte (20 quadros de fonte/, fundo rosa e sombra recortados): ligada, toca uma vez o ligar (a água sobe e começa a cair) e depois fica na água correndo em loop; quando o tanque esvazia, toca o ligar ao contrário e fica seca e cinza (fountainWidth, fountainGround, fountainFps em config.js)
 - [ ] Estruturas: arte gerada por você para Apiário e Ninho de Operárias (hoje desenhados em formas no canvas)
