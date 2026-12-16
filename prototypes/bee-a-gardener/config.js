@@ -348,8 +348,8 @@ window.CONFIG = {
   fountainJelly: { value: 2, min: 1, max: 100, step: 1 },   // Fonte
   fountainEff: { value: 0.06, min: 0.01, max: 0.09, step: 0.005 }, // -flower refill time per level
   fountainBurn: { value: 0.5, min: 0.1, max: 1e6, step: 0.1 },
-  fountainWidth: { value: 128, min: 60, max: 240, step: 1 },     // the fountain's art: drawn width
-  fountainGround: { value: 0.77, min: 0.5, max: 1, step: 0.01 },  // ...the height in its frame where it touches the ground (0 top, 1 bottom)
+  fountainWidth: { value: 136, min: 60, max: 240, step: 1 },     // the fountain's art: drawn width
+  fountainGround: { value: 0.69, min: 0.5, max: 1, step: 0.01 },  // ...the height in its frame where it touches the ground (0 top, 1 bottom)
   fountainFps: { value: 10, min: 2, max: 30, step: 1 },           // ...frames a second, turning on and running
   apiaryJelly: { value: 2, min: 1, max: 100, step: 1 },     // Apiário
   apiaryEff: { value: 0.25, min: 0.01, max: 2, step: 0.01 },   // +pollen per visit per level

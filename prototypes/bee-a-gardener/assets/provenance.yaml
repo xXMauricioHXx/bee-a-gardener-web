@@ -491,7 +491,7 @@
   ships: true
 - path: assets\struct-fountain.webp
   origin: you
-  tool: "supplied by the person as 20 frames in fonte/ (AI-generated video from a prompt Claude wrote), copied to references/fonte/; pink background and its cast shadow keyed out by pinkness with despill, trimmed and resized to 240x227 a frame, laid out as a 20-frame strip and saved as WebP by a PIL step (Claude Code)"
-  source: {vendor: "the person", product: "fonte/01.png-20.png", url: "references/fonte/"}
+  tool: "supplied by the person as 10 frames in fonte/ (AI-generated, second version; the first, 20 frames, is in references/fonte/), copied to references/fonte-v2/; magenta background keyed out by min(R-G, B-G) with despill on the fringe only (keeps the pink flowers), trimmed together and resized to 240x250 a frame, laid out as a 10-frame strip and saved as WebP by a PIL step (Claude Code)"
+  source: {vendor: "the person", product: "fonte/01.png-10.png", url: "references/fonte-v2/"}
   date: 2026-12-16
   ships: true
