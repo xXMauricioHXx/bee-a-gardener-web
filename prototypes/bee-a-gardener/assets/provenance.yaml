@@ -503,7 +503,7 @@
   ships: true
 - path: assets\struct-nest.png
   origin: you
-  tool: "supplied by the person as ninho-3.jpeg (AI-generated from a prompt Claude wrote), copied to references/ninho-3.jpeg; magenta background keyed out by min(R-G, B-G) with despill, trimmed and resized to 320x436 by a PIL step (Claude Code); also embedded in assets/sprites.js. Earlier versions replaced: references/ninho.jpeg, references/ninho-2.jpeg"
-  source: {vendor: "the person", product: "ninho-3.jpeg", url: "references/ninho-3.jpeg"}
+  tool: "supplied by the person as ninho-1.jpeg (a second file of that name: the isometric Ninho repainted in the Apiário colours), copied to references/ninho-5.jpeg; magenta background keyed out by min(R-G, B-G) with despill, trimmed and resized to 320x443 by a PIL step (Claude Code); also embedded in assets/sprites.js. Earlier versions replaced: references/ninho.jpeg, references/ninho-2.jpeg, references/ninho-3.jpeg, references/ninho-1.jpeg, references/ninho-4.jpeg"
+  source: {vendor: "the person", product: "ninho-1.jpeg", url: "references/ninho-5.jpeg"}
   date: 2026-12-16
   ships: true
