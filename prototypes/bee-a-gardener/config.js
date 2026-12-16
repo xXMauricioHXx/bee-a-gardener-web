@@ -48,6 +48,14 @@ window.CONFIG = {
   lot6Level: { value: 28, min: 1, max: 60, step: 1 },
   lot6Cost: { value: 2000000, min: 1, max: 1e9, step: 100 },
 
+  // ---- Shadows: a soft patch on the grass under the hive, the greenhouse, trees, decorations and structures ----
+  shadowAlpha: { value: 0.55, min: 0, max: 0.8, step: 0.02 },     // how dark at its middle
+  shadowShift: { value: 0.22, min: -0.5, max: 0.5, step: 0.01 },  // pushed right by this share of the object's width (light from the left)
+  shadowWidth: { value: 0.56, min: 0.1, max: 1, step: 0.02 },     // half its width, as a share of the object's width
+  shadowFlat: { value: 0.4, min: 0.1, max: 1, step: 0.02 },      // its height over its width
+  hiveShadowSize: { value: 0.62, min: 0.2, max: 1.5, step: 0.02 },  // the hive's deck shadow: half its side, in tiles
+  hiveShadowI: { value: 0.18, min: -1, max: 1, step: 0.02 },         // where it sits from the hive's ground point, in tiles
+  hiveShadowJ: { value: -0.05, min: -1, max: 1, step: 0.02 },
   // ---- Camera: drag to move, pinch or mouse wheel to zoom ----
   camMaxZoom: { value: 1.8, min: 1, max: 4, step: 0.1 },          // the closest zoom
   camMinZoom: { value: 0.8, min: 0.3, max: 1, step: 0.05 },       // the farthest zoom, as a share of the zoom that shows all the land

@@ -107,7 +107,7 @@ const IMG = {};
   'bush-c', 'bush-d', 'tree-a', 'tree-b', 'wild-white', 'wild-pink', 'greenhouse',
   'rock-pebbles', 'rock-pile', 'rock-stone', 'rock-pebbled', 'rock-slab', 'rock-cairn', 'rock-crag', 'rock-arch',
   'deco-grass-tuft', 'deco-grass-clump', 'deco-grass-bunch', 'deco-grass-low', 'deco-grass-tall', 'deco-grass-reed',
-  'deco-daisy', 'deco-daisies', 'deco-daisy-bouquet', 'deco-daisy-bush', 'deco-pink', 'deco-pinks', 'deco-pink-bouquet', 'deco-pink-bush'].forEach(n => {
+  'deco-daisy', 'deco-daisies', 'deco-daisy-bouquet', 'deco-daisy-bush', 'deco-pink', 'deco-pinks', 'deco-pink-bouquet', 'deco-pink-bush', 'struct-throne'].forEach(n => {
   const im = new Image(); im.src = (window.SPRITES && SPRITES[n]) || `assets/${n}.png`; IMG[n] = im;
 });
 const ok = im => im && im.complete && im.naturalWidth > 0;
@@ -1128,11 +1128,26 @@ function drawLotSign() { // a wooden post on the lot for sale: its level, or its
 function drawStruct(id, x, y, k = 1, lit = true, t = null) {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
   if (t && state.structSel === id && state.tab === 'struct') { ctx.lineWidth = 4; ctx.strokeStyle = `rgba(255,210,40,${0.6 + 0.4 * Math.sin(state.t * 6)})`; ctx.beginPath(); ctx.ellipse(0, 0, 58, 29, 0, 0, Math.PI * 2); ctx.stroke(); }
-  ctx.beginPath(); ctx.ellipse(0, 4, 46, 20, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(60,90,20,0.25)'; ctx.fill(); // shadow
+  if (!t) { ctx.beginPath(); ctx.ellipse(0, 4, 46, 20, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(60,90,20,0.25)'; ctx.fill(); } // its shadow off the map; on it, drawShadows
   const path = pts => { ctx.beginPath(); pts.forEach(([a, b], n) => n ? ctx.lineTo(a, b) : ctx.moveTo(a, b)); ctx.closePath(); };
   const fillS = (f, sc = '#5a3a1a', lw = 2.5) => { ctx.fillStyle = f; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = sc; ctx.stroke(); };
   const T = state ? state.t : 0;
-  if (id === 'fountain') {
+  const SPR = { throne: { w: 118, ax: 0.5, ay: 0.863, crown: [0.32, 0.07] } }[id], sim = SPR && IMG['struct-' + id]; // a structure with its art: ground point at (ax, ay) of the sprite
+  if (sim && ok(sim)) {
+    const w = SPR.w, h = w * sim.naturalHeight / sim.naturalWidth, x0 = -w * SPR.ax, y0 = -h * SPR.ay;
+    const cx = x0 + w * SPR.crown[0], cy = y0 + h * SPR.crown[1];
+    if (lit) { // a warm glow that breathes behind the crown
+      const r = 26 + Math.sin(T * 2.2) * 4, gl = ctx.createRadialGradient(cx, cy, 2, cx, cy, r);
+      gl.addColorStop(0, `rgba(255,246,200,${0.7 + Math.sin(T * 2.2) * 0.15})`); gl.addColorStop(0.5, 'rgba(255,222,120,0.3)'); gl.addColorStop(1, 'rgba(255,214,80,0)');
+      ctx.save(); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    }
+    ctx.save(); if (!lit) ctx.filter = 'grayscale(0.85) brightness(0.92)'; ctx.drawImage(sim, x0, y0, w, h); ctx.restore();
+    if (lit) for (let n = 0; n < 6; n++) { // golden sparkles drifting up from the throne
+      const a = (T * 0.45 + n / 6) % 1, sx = Math.sin(n * 2.4 + T * 0.7) * w * 0.38, sy = y0 + h * (0.75 - a * 0.85), sz = 3.5 * Math.sin(a * Math.PI) + 0.5;
+      ctx.save(); ctx.globalAlpha = Math.sin(a * Math.PI); ctx.translate(sx, sy); ctx.rotate(T + n); ctx.fillStyle = '#fff3a8';
+      ctx.beginPath(); for (let q = 0; q < 8; q++) { const rr2 = q % 2 ? sz * 0.35 : sz * 1.6, an = q * Math.PI / 4; ctx[q ? 'lineTo' : 'moveTo'](Math.cos(an) * rr2, Math.sin(an) * rr2); } ctx.closePath(); ctx.fill(); ctx.restore();
+    }
+  } else if (id === 'fountain') {
     ctx.beginPath(); ctx.ellipse(0, -6, 42, 20, 0, 0, Math.PI * 2); fillS('#b9b3a6', '#6e6658');
     ctx.beginPath(); ctx.ellipse(0, -10, 34, 15, 0, 0, Math.PI * 2); fillS(lit ? '#6cc8ee' : '#a9b7bd', '#4f8ea8', 2);
     ctx.fillStyle = '#c9c3b6'; ctx.fillRect(-6, -52, 12, 42); ctx.strokeStyle = '#6e6658'; ctx.lineWidth = 2; ctx.strokeRect(-6, -52, 12, 42);
@@ -1164,6 +1179,30 @@ function drawStruct(id, x, y, k = 1, lit = true, t = null) {
     rr(x - 16, y - 132 * k, 32, 26, 13); ctx.fillStyle = 'rgba(255,247,230,0.95)'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#d2452e'; ctx.stroke();
     ctx.save(); ctx.globalAlpha = 0.6; icon('icon-pollen', x, y - 119 * k, 18); ctx.restore();
   }
+}
+/** A soft shadow on the grass: (x, y) the object's ground point, w its drawn width, k how big (1 = the usual). */
+function shadow(x, y, w, k = 1) {
+  const rx = w * tune.shadowWidth * k, ry = rx * tune.shadowFlat; if (rx < 1 || tune.shadowAlpha <= 0) return;
+  ctx.save(); ctx.translate(x + w * tune.shadowShift, y); ctx.scale(1, ry / rx);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx), a = tune.shadowAlpha;
+  g.addColorStop(0, `rgba(22,44,6,${a})`); g.addColorStop(0.6, `rgba(22,44,6,${a * 0.85})`); g.addColorStop(1, 'rgba(28,58,8,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rx, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+}
+function hiveShadow() { // the hive stands on a raised deck: its shadow is the deck's diamond, soft-edged, just under it and a bit to the right
+  const c = tune.hiveShadowSize, ci = HIVE.i + tune.hiveShadowI, cj = HIVE.j + tune.hiveShadowJ, a = tune.shadowAlpha;
+  ctx.save();
+  for (let n = 0; n < 9; n++) { // layered from big and faint to small and dark: a blur that works everywhere
+    const r = c * (1 - n * 0.05); ctx.beginPath(); rectPath({ i0: ci - r, i1: ci + r, j0: cj - r, j1: cj + r });
+    ctx.fillStyle = `rgba(22,44,6,${a * 0.16})`; ctx.fill();
+  }
+  ctx.restore();
+}
+function drawShadows() { // every shadow, on the ground, before anything that stands on it
+  hiveShadow();
+  const lb = labBox(); shadow(lb.bx, lb.by + 4, lb.w * 1.05, 0.95);
+  for (const [n, key] of DECOR) { const b = decorBox(n, key), p = iso(tune[key + 'I'], tune[key + 'J']); shadow(p.x, p.y + 2, b.w * 0.85); }
+  state.decos.forEach((d, k) => { if (state.place && !state.place.bed && !state.place.struct && state.place.from === k) return; const b = decoBox(d), p = iso(d.i, d.j); shadow(p.x, p.y + 2, b.w * 0.85); });
+  state.structs.forEach(t => { if (state.place && state.place.struct === t.id && state.place.from >= 0) return; const g = iso(t.i + 0.5, t.j + 0.5); shadow(g.x, g.y + 2, 104); });
 }
 function drawDeco(d, sel) {
   const b = decoBox(d), p = iso(d.i, d.j);
@@ -1207,7 +1246,7 @@ function drawPlaceBar() { // while placing, in place of the tabs: what it is, it
   const P = state.place, good = placeGood(P), c = P.bed || P.struct || P.from >= 0 ? 0 : decoCost(P.id);
   card(296, 556, 388, 156, 22);
   if (P.struct) {
-    drawStruct(P.struct, 342, 618, 0.42, true);
+    drawStruct(P.struct, 342, P.struct === 'throne' ? 624 : 618, P.struct === 'throne' ? 0.34 : 0.42, true);
     text(STRUCT_BY[P.struct].name, 378, 586, 19, '#4a2f14', 'left');
     text(good ? 'Arraste ou toque na grama' : 'Aqui não dá: escolha grama livre', 378, 612, 14, good ? '#7a5a35' : '#d2452e', 'left', 600);
     btn(312, 640, 160, 54, { label: 'Cancelar', fn: () => { state.place = null; sfx.tap(); }, size: 19, color: '#ffb38a', mid: '#f08a5a', dark: '#c4521f' });
@@ -1392,6 +1431,7 @@ function drawWorld() {
   drawBackground();
   ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(cam.z, cam.z); ctx.translate(-cam.x, -cam.y); // the camera
   drawLotForSale(); drawIsland(); // the lot for sale lies under the island's dirt sides
+  drawShadows();
   const items = [];
   for (const [n, key] of DECOR) { const b = decorBox(n, key); items.push({ d: b.d, f: () => img(n, b.x, b.y, b.w, b.h) }); }
   state.plots.forEach((p, k) => { if (owned(p) && !(state.place && state.place.bed && state.place.from === k)) items.push({ d: p.i + p.j + 1, f: () => drawPlot(p, k) }); });
@@ -1675,7 +1715,7 @@ function drawPanelBody(tab) {
     BUILDS.forEach((b, k) => cardAt(178, (x, y) => icon(b.icon, x, y, 46), b.name, b.info(), y => btn(1158, y + 10, 84, 36, { label: 'Construir', on: b.room() > 0, fn: b.fn, size: 13 })));
     STRUCTS.forEach((d, k) => {
       const t = structOf(d.id), c = structCost(d.id);
-      cardAt(238 + k * 60, (x, y) => drawStruct(d.id, x, y + 18, 0.36, true), d.name, t ? `Nv ${t.lv} · ${t.fuel > 0 ? d.eff(structFull(t)) : 'sem pólen'}` : d.what,
+      cardAt(238 + k * 60, (x, y) => drawStruct(d.id, x, y + 18, d.id === 'throne' ? 0.3 : 0.36, true), d.name, t ? `Nv ${t.lv} · ${t.fuel > 0 ? d.eff(structFull(t)) : 'sem pólen'}` : d.what,
         y => t ? btn(1158, y + 10, 84, 36, { label: 'Ver', fn: () => { s.structSel = d.id; s.tab = 'struct'; sfx.tap(); }, size: 15 })
                : btn(1158, y + 10, 84, 36, { parts: [['icon-sparkle', fmt(c)]], on: s.jelly >= c, fn: () => startBuildStruct(d.id), size: 15 }));
     });
@@ -1686,7 +1726,7 @@ function drawPanelBody(tab) {
     const d = STRUCT_BY[s.structSel], t = structOf(s.structSel);
     if (!d || !t) { s.tab = 'garden'; return; }
     panelTitle(d.name.toUpperCase());
-    drawStruct(d.id, 1126, 238, 0.78, t.fuel > 0);
+    drawStruct(d.id, 1126, d.id === 'throne' ? 240 : 238, d.id === 'throne' ? 0.48 : 0.78, t.fuel > 0);
     text(`Nível ${t.lv} de ${tune.structMaxLevel} · ${d.what}`, 1126, 262, 14, '#7a5a35', 'center', 600);
     text(t.fuel > 0 ? `Agora: ${d.eff(structFull(t))}` : 'Desligada: sem pólen no tanque', 1126, 286, 17, t.fuel > 0 ? '#2f7a12' : '#d2452e');
     const f = Math.min(1, t.fuel / structCap(t));

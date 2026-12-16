@@ -483,3 +483,9 @@
   source: {vendor: "the person", product: "avatar-04.jpeg", url: "references/avatar-04.jpeg"}
   date: 2026-12-15
   ships: true
+- path: assets\struct-throne.png
+  origin: you
+  tool: "supplied by the person as trono.jpeg (AI-generated from a prompt Claude wrote), copied to references/; magenta background keyed out with despill, trimmed and resized to 320x445 by a PIL step (Claude Code)"
+  source: {vendor: "the person", product: "trono.jpeg", url: "references/trono.jpeg"}
+  date: 2026-12-16
+  ships: true
