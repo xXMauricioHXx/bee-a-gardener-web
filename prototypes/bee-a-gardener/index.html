@@ -141,7 +141,9 @@ const TW = 140, TH = 87;          // a cell's diamond: the Unity floor tile's 0.
 const CX = 430, CY = 150;         // screen point of cell corner (0,0)
 const iso = (i, j) => ({ x: CX + (i - j) * TW / 2, y: CY + (i + j) * TH / 2 });
 const ISL = { i0: -0.25, i1: 6.25, j0: -0.25, j1: 4.45, thick: 44 };
-const HIVE = { get i() { return tune.hiveI; }, get j() { return tune.hiveJ; }, get w() { return tune.hiveWidth; } }; // position and size from config.js
+// The hive and the greenhouse start where config.js puts them; once moved (Mover), state.bld holds where they stand and which way they face.
+const bldAt = (k, a) => state && state.bld && state.bld[k] ? state.bld[k][a] : a === 'f' ? 0 : tune[k + a.toUpperCase()];
+const HIVE = { get i() { return bldAt('hive', 'i'); }, get j() { return bldAt('hive', 'j'); }, get f() { return bldAt('hive', 'f'); }, get w() { return tune.hiveWidth; } };
 const PLOT_W = 118;
 // Beds in the order they open: nearest the hive first.
 const PLOT_CELLS = [[2, 1], [3, 1], [2, 2], [3, 2], [4, 1], [4, 2], [2, 3], [3, 3], [5, 1], [5, 2], [4, 3], [5, 3]];
@@ -216,16 +218,16 @@ function decorBox(n, key) { // where a scenery sprite is drawn: its box and its 
   const w = tune[key + 'Width'], p = iso(tune[key + 'I'], tune[key + 'J']), im = IMG[n], h = ok(im) ? w * im.naturalHeight / im.naturalWidth : w;
   return { x: p.x - w / 2, y: p.y - h + 8, w, h, d: tune[key + 'I'] + tune[key + 'J'] };
 }
-function hiveBox() { // the hive sprite's box and its door
+function hiveBox(at = HIVE) { // the hive sprite's box and its door (on the other side when it is turned); at: where it stands
   const im = IMG.hive, w = HIVE.w, h = ok(im) ? w * im.naturalHeight / im.naturalWidth : w * 1.08;
-  const b = iso(HIVE.i, HIVE.j), x = b.x - w / 2, y = b.y + 30 - h;
-  return { x, y, w, h, door: { x: x + w * 0.72, y: y + h * 0.66 }, top: { x: x + w * 0.5, y: y + h * 0.18 } };
+  const b = iso(at.i, at.j), x = b.x - w / 2, y = b.y + 30 - h;
+  return { x, y, w, h, door: { x: x + w * (at.f ? 0.28 : 0.72), y: y + h * 0.66 }, top: { x: x + w * 0.5, y: y + h * 0.18 } };
 }
-const LAB = { get i() { return tune.labI; }, get j() { return tune.labJ; } }; // the Research Lab greenhouse, front-left of the island
+const LAB = { get i() { return bldAt('lab', 'i'); }, get j() { return bldAt('lab', 'j'); }, get f() { return bldAt('lab', 'f'); } }; // the Research Lab greenhouse, front-left of the island
 const GH = { get w() { return tune.labWidth; }, ax: 180, ay: 220, sw: 360, roof: 135 }; // greenhouse sprite: drawn width; its ground centre and roof top in sprite pixels
 const ghK = () => GH.w / GH.sw; // sprite pixels to screen pixels
-function labBox() { // the greenhouse's tap area, from its sprite: half footprint, front depth, height
-  const b = iso(LAB.i, LAB.j), k = ghK(), ax = 0.91 * GH.ax * k, ay = 0.4 * GH.ax * k, tall = Math.round(GH.ay * k);
+function labBox(at = LAB) { // the greenhouse's tap area, from its sprite: half footprint, front depth, height; at: where it stands
+  const b = iso(at.i, at.j), k = ghK(), ax = 0.91 * GH.ax * k, ay = 0.4 * GH.ax * k, tall = Math.round(GH.ay * k);
   return { x: b.x - ax, y: b.y - tall - 8, w: ax * 2, h: tall + 8 + ay, bx: b.x, by: b.y, top: b.y - tall, ay };
 }
 const plotCenter = p => iso(p.i + 0.5, p.j + 0.5);
@@ -525,7 +527,7 @@ function reset() {
     t: 0, score: 0, gained: '',
     honey: tune.startHoney, nectar: 0, pollen: 0, jelly: 0, gardenHoney: 0, swarms: 0,
     xp: 0, level: 1, beesBought: 0, bees: [], convertT: 0,
-    lots: 0, decos: [], structs: [], structSel: null, place: null, moveMode: false, decoSel: -1, decoCat: 'trees', plots: BEDS.map(([i, j, lot], k) => ({ i, j, lot, built: lot < 0, open: k < tune.startOpenPlots, flower: null, recharge: 0, reserved: false, tapCd: 0, pop: 0 })),
+    lots: 0, decos: [], structs: [], bld: null, structSel: null, place: null, moveMode: false, decoSel: -1, decoCat: 'trees', plots: BEDS.map(([i, j, lot], k) => ({ i, j, lot, built: lot < 0, open: k < tune.startOpenPlots, flower: null, recharge: 0, reserved: false, tapCd: 0, pop: 0 })),
     up: { speed: 1, eff: 1, store: 1 }, flowerLv: Object.fromEntries(FLOWERS.map(f => [f.id, 1])), flowerSel: 'daisy', flowerPlot: -1, buyMode: 1, tab: null, avatar: AVATARS[0], lastTab: 'bees', panelK: 0, sel: -1,
     floats: [], toasts: [], modal: null, goalDone: false, missions: MISSIONS.map(() => false), mNote: MISSIONS.map(() => false), hiveCd: 0, hivePop: 0,
     disp: { honey: tune.startHoney, nectar: 0, pollen: 0, xp: 0 },
@@ -611,7 +613,17 @@ const BUILDS = [
     info() { const r = this.room(), all = 4 * state.lots; return state.lots ? `${all - r} de ${all} feitos` : 'sem terreno'; } },
 ];
 const placeCell = P => ({ i: Math.floor(P.i), j: Math.floor(P.j) }); // a bed being placed snaps to the cell under it
-const placeGood = P => P.struct ? bedOk(placeCell(P).i, placeCell(P).j, -1, P.from >= 0 ? P.struct : null) : P.bed ? bedOk(placeCell(P).i, placeCell(P).j, P.from) : placeOk(P.i, P.j, P.from);
+function bldOk(k, i, j) { // the hive or the greenhouse standing at (i, j): on land you have, clear of the beds, the structures, the other building, the scenery and the decorations
+  const r = 1 + tune.decoSceneryGap / 2 - 0.05, near = (a, b, R) => Math.hypot(i - a, j - b) < R, o = k === 'hive' ? LAB : HIVE, land = landRects();
+  for (const [a, b] of [[0, 0], [-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]]) if (!land.some(R => inRect(R, i + a, j + b))) return false;
+  if (state.plots.some(p => owned(p) && near(p.i + 0.5, p.j + 0.5, r))) return false;
+  if (state.structs.some(t => near(t.i + 0.5, t.j + 0.5, r))) return false;
+  if (near(o.i, o.j, tune.buildingGap)) return false;
+  if (DECOR.some(([, key]) => near(tune[key + 'I'], tune[key + 'J'], tune.buildingSceneryGap))) return false;
+  return !state.decos.some(d => near(d.i, d.j, r));
+}
+const turnPlace = () => { const P = state.place; if (!P || P.bed) return; P.f = P.f ? 0 : 1; sfx.tap(); }; // Girar: what is being placed faces the other way
+const placeGood = P => P.bld ? bldOk(P.bld, P.i, P.j) : P.struct ? bedOk(placeCell(P).i, placeCell(P).j, -1, P.from >= 0 ? P.struct : null) : P.bed ? bedOk(placeCell(P).i, placeCell(P).j, P.from) : placeOk(P.i, P.j, P.from);
 function startBuild() { // a new bed shows up mid-screen, ready to drag; it is built locked, and opened with honey like the others
   if (freeSlot() < 0) { toast(state.lots < LOTS.length ? 'Sem espaço: compre um terreno (toque no terreno à venda)' : 'Todos os canteiros já foram construídos'); sfx.no(); return false; }
   const best = freeCellNear(); // it shows up on the free cell nearest the middle of the screen
@@ -643,17 +655,18 @@ function startPlace(id) { // a new decoration shows up mid-screen, ready to drag
   const w = toWorld(W / 2, H / 2 + 60), ij = toIJ(w.x, w.y);
   state.place = { id, i: ij.i, j: ij.j, from: -1 }; state.tab = null; state.sel = -1; state.decoSel = -1; sfx.tap(); return true;
 }
-function movePlace(k) { const d = state.decos[k]; if (!d) return; state.place = { id: d.id, i: d.i, j: d.j, from: k }; state.decoSel = -1; sfx.tap(); }
+function movePlace(k) { const d = state.decos[k]; if (!d) return; state.place = { id: d.id, i: d.i, j: d.j, f: d.f || 0, from: k }; state.decoSel = -1; sfx.tap(); }
 function confirmPlace() {
   const P = state.place; if (!P) return false;
   if (P.bed) return confirmBed();
   if (P.struct) return confirmStruct();
+  if (P.bld) return confirmBld();
   if (!placeOk(P.i, P.j, P.from)) { toast('Escolha um lugar livre na grama'); sfx.no(); return false; }
-  if (P.from >= 0) Object.assign(state.decos[P.from], { i: P.i, j: P.j });
+  if (P.from >= 0) Object.assign(state.decos[P.from], { i: P.i, j: P.j, f: P.f ? 1 : 0 });
   else {
     const c = decoCost(P.id);
     if (state.pollen < c) { toast('Falta pólen'); sfx.no(); return false; }
-    const before = decoBonus(); state.pollen -= c; state.decos.push({ id: P.id, i: P.i, j: P.j, paid: c });
+    const before = decoBonus(); state.pollen -= c; state.decos.push({ id: P.id, i: P.i, j: P.j, paid: c, f: P.f ? 1 : 0 });
     if (decoBonus() > before) toast(`Decorações: néctar +${Math.round(decoBonus() * 100)}%`, '#2f7a12');
   }
   const p = iso(P.i, P.j); float(p.x, p.y - 50, P.from >= 0 ? 'No lugar novo!' : DECO_BY[P.id].name, '#2f7a12');
@@ -664,13 +677,21 @@ function confirmStruct() { // put down a structure: a new one is paid now, with 
   const P = state.place, { i, j } = placeCell(P), D = STRUCT_BY[P.struct];
   if (!bedOk(i, j, -1, P.from >= 0 ? P.struct : null)) { toast('Escolha um lugar livre no terreno'); sfx.no(); return false; }
   const g = iso(i + 0.5, j + 0.5);
-  if (P.from >= 0) { Object.assign(structOf(P.struct), { i, j, pop: 1 }); float(g.x, g.y - 90, 'No lugar novo!', '#2f7a12'); }
+  if (P.from >= 0) { Object.assign(structOf(P.struct), { i, j, f: P.f ? 1 : 0, pop: 1 }); float(g.x, g.y - 90, 'No lugar novo!', '#2f7a12'); }
   else {
     const c = structCost(P.struct); if (state.jelly < c) { toast('Falta Geleia Real'); sfx.no(); return false; }
-    state.jelly -= c; const t = { id: P.struct, lv: 1, i, j, fuel: 0, mode: 0, auto: true, pop: 1 }; state.structs.push(t); refuel(t); // starts at Baixa: it burns little
+    state.jelly -= c; const t = { id: P.struct, lv: 1, i, j, fuel: 0, mode: 0, auto: true, f: P.f ? 1 : 0, pop: 1 }; state.structs.push(t); refuel(t); // starts at Baixa: it burns little
     float(g.x, g.y - 90, D.name, '#2f7a12'); state.structSel = P.struct; state.tab = 'struct';
   }
   state.place = null; sfx.buy(); events.push({ type: 'struct', id: P.struct, moved: P.from >= 0 }); save(); return true;
+}
+function confirmBld() { // the hive or the greenhouse in its new place, facing the way it was turned
+  const P = state.place;
+  if (!bldOk(P.bld, P.i, P.j)) { toast('Escolha um lugar livre no terreno'); sfx.no(); return false; }
+  (state.bld = state.bld || {})[P.bld] = { i: P.i, j: P.j, f: P.f ? 1 : 0 }; state.place = null;
+  if (P.bld === 'hive') { const h = hiveBox(); state.hivePop = 1; state.bees.forEach(b => { if (b.st === 'back') fly(b, h.door, 'back'); }); float(h.top.x, h.top.y - 20, 'No lugar novo!', '#2f7a12'); } // bees on their way home turn to the new door
+  else { const lb = labBox(); state.labPop = 1; float(lb.bx, lb.top - 20, 'No lugar novo!', '#2f7a12'); }
+  sfx.plant(); events.push({ type: 'move', what: P.bld }); save(); return true;
 }
 function confirmBed() {
   const P = state.place, { i, j } = placeCell(P);
@@ -853,7 +874,7 @@ function checkGoal() {
 }
 function swarm() {
   const g = jellyGain(); if (!state.goalDone || g < 1) return false;
-  const keep = { jelly: state.jelly + g, swarms: state.swarms + 1, level: state.level, xp: state.xp, res: state.res, lab: state.lab, labCat: state.labCat, lots: state.lots, decos: state.decos, structs: state.structs, avatar: state.avatar }; // research, land, decorations and structures stay
+  const keep = { jelly: state.jelly + g, swarms: state.swarms + 1, level: state.level, xp: state.xp, res: state.res, lab: state.lab, labCat: state.labCat, lots: state.lots, decos: state.decos, structs: state.structs, bld: state.bld, avatar: state.avatar }; // research, land, decorations, structures and where the hive and greenhouse stand stay
   const beds = state.plots.map(p => ({ i: p.i, j: p.j, built: p.built })); // beds stay where they were built or moved, locked again
   reset(); Object.assign(state, keep); state.plots.forEach((p, k) => Object.assign(p, beds[k])); state.disp.honey = state.honey; camHome();
   toast(`Novo jardim! Geleia Real: ${state.jelly}. Construa no Jardim`, '#2f7a12');
@@ -918,7 +939,8 @@ function save() {
       at: Date.now(), honey: s.honey, nectar: s.nectar, pollen: s.pollen, jelly: s.jelly, gardenHoney: s.gardenHoney,
       swarms: s.swarms, xp: s.xp, level: s.level, beesBought: s.beesBought, bees: s.bees.length, up: s.up, flowerLv: s.flowerLv,
       plots: s.plots.map(p => [p.open ? 1 : 0, p.flower, p.built ? 1 : 0, p.i, p.j]), goalDone: s.goalDone, missions: s.missions,
-      rateHoney: s.rateHoney, ratePollen: s.ratePollen, muted, res: s.res, lab: s.lab, lots: s.lots, avatar: s.avatar, structs: s.structs.map(t => [t.id, t.lv, t.i, t.j, Math.round(t.fuel), t.mode, t.auto ? 1 : 0]), decos: s.decos.map(d => [d.id, +d.i.toFixed(3), +d.j.toFixed(3), d.paid || 0]),
+      rateHoney: s.rateHoney, ratePollen: s.ratePollen, muted, res: s.res, lab: s.lab, lots: s.lots, avatar: s.avatar, structs: s.structs.map(t => [t.id, t.lv, t.i, t.j, Math.round(t.fuel), t.mode, t.auto ? 1 : 0, t.f ? 1 : 0]), decos: s.decos.map(d => [d.id, +d.i.toFixed(3), +d.j.toFixed(3), d.paid || 0, d.f ? 1 : 0]),
+      bld: s.bld && Object.fromEntries(Object.entries(s.bld).map(([k, b]) => [k, [+b.i.toFixed(3), +b.j.toFixed(3), b.f ? 1 : 0]])),
     }));
   } catch (e) { /* private mode: play on without saving */ }
 }
@@ -934,10 +956,11 @@ function load() {
   if (AVATARS.includes(d.avatar)) s.avatar = d.avatar;
   if (Number.isFinite(d.lots)) s.lots = Math.max(0, Math.min(LOTS.length, Math.floor(d.lots)));
   if (Array.isArray(d.decos)) s.decos = d.decos.filter(v => Array.isArray(v) && DECO_BY[v[0]] && Number.isFinite(v[1]) && Number.isFinite(v[2]))
-    .map(v => ({ id: v[0], i: v[1], j: v[2], paid: Number.isFinite(v[3]) ? v[3] : 0 }));
+    .map(v => ({ id: v[0], i: v[1], j: v[2], paid: Number.isFinite(v[3]) ? v[3] : 0, f: v[4] ? 1 : 0 }));
+  if (d.bld && typeof d.bld === 'object') ['hive', 'lab'].forEach(k => { const v = d.bld[k]; if (Array.isArray(v) && Number.isFinite(v[0]) && Number.isFinite(v[1])) (s.bld = s.bld || {})[k] = { i: v[0], j: v[1], f: v[2] ? 1 : 0 }; });
   if (Array.isArray(d.structs)) s.structs = d.structs.filter(v => Array.isArray(v) && STRUCT_BY[v[0]] && Number.isInteger(v[2]) && Number.isInteger(v[3]))
     .filter((v, k, a) => a.findIndex(w => w[0] === v[0]) === k)
-    .map(v => ({ id: v[0], lv: Math.max(1, Math.min(tune.structMaxLevel, Math.floor(v[1]) || 1)), i: v[2], j: v[3], fuel: Math.max(0, +v[4] || 0), mode: [0, 1, 2].includes(v[5]) ? v[5] : 1, auto: v[6] !== 0, pop: 0 }));
+    .map(v => ({ id: v[0], lv: Math.max(1, Math.min(tune.structMaxLevel, Math.floor(v[1]) || 1)), i: v[2], j: v[3], fuel: Math.max(0, +v[4] || 0), mode: [0, 1, 2].includes(v[5]) ? v[5] : 1, auto: v[6] !== 0, f: v[7] ? 1 : 0, pop: 0 }));
   if (Array.isArray(d.plots)) d.plots.forEach((v, k) => {
     const p = s.plots[k]; if (!p || !Array.isArray(v)) return;
     if (p.lot >= 0) p.built = v.length < 3 ? p.lot < s.lots : !!v[2]; // a save from before building: the beds of land bought stand where they used to
@@ -1022,8 +1045,10 @@ function worldTap(x, y) {
   if (state.place) { const ij = toIJ(x, y); state.place.i = ij.i; state.place.j = ij.j; return; } // placing: a tap moves the decoration or bed there
   if (state.moveMode) { // Mover: a tap picks up a decoration, a structure or a bed
     const d = decoAt(x, y); if (d >= 0) { movePlace(d); return; }
-    const st = structAt(x, y); if (st) { const t = structOf(st); state.place = { struct: st, i: t.i + 0.5, j: t.j + 0.5, from: 0 }; sfx.tap(); return; }
-    const k = plotAt(x, y); if (k >= 0) { const p = state.plots[k]; state.place = { bed: true, i: p.i + 0.5, j: p.j + 0.5, from: k }; sfx.tap(); }
+    const st = structAt(x, y); if (st) { const t = structOf(st); state.place = { struct: st, i: t.i + 0.5, j: t.j + 0.5, f: t.f || 0, from: 0 }; sfx.tap(); return; }
+    const k = plotAt(x, y); if (k >= 0) { const p = state.plots[k]; state.place = { bed: true, i: p.i + 0.5, j: p.j + 0.5, from: k }; sfx.tap(); return; }
+    const h = hiveBox(); if (x > h.x + h.w * 0.12 && x < h.x + h.w * 0.88 && y > h.y + h.h * 0.08 && y < h.y + h.h * 0.85) { state.place = { bld: 'hive', i: HIVE.i, j: HIVE.j, f: HIVE.f, from: 0 }; sfx.tap(); return; }
+    const lb = labBox(); if (x > lb.x && x < lb.x + lb.w && y > lb.y && y < lb.y + lb.h) { state.place = { bld: 'lab', i: LAB.i, j: LAB.j, f: LAB.f, from: 0 }; sfx.tap(); }
     return;
   }
   const dk = decoAt(x, y);
@@ -1125,8 +1150,8 @@ function drawLotSign() { // a wooden post on the lot for sale: its level, or its
   ctx.strokeText('Terreno à venda', p.x, y - 14); ctx.restore(); text('Terreno à venda', p.x, y - 14, 16, '#5a3a1a');
 }
 /** A structure drawn in shapes (a stand-in until its art comes): its ground centre at (x, y), scale k; lit when it burns. */
-function drawStruct(id, x, y, k = 1, lit = true, t = null) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+function drawStruct(id, x, y, k = 1, lit = true, t = null, fl = t ? t.f : 0) { // fl: turned (drawn mirrored)
+  ctx.save(); ctx.translate(x, y); ctx.scale(fl ? -k : k, k);
   if (t && state.structSel === id && state.tab === 'struct') { ctx.lineWidth = 4; ctx.strokeStyle = `rgba(255,210,40,${0.6 + 0.4 * Math.sin(state.t * 6)})`; ctx.beginPath(); ctx.ellipse(0, 0, 58, 29, 0, 0, Math.PI * 2); ctx.stroke(); }
   if (!t) { ctx.beginPath(); ctx.ellipse(0, 4, 46, 20, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(60,90,20,0.25)'; ctx.fill(); } // its shadow off the map; on it, drawShadows
   const path = pts => { ctx.beginPath(); pts.forEach(([a, b], n) => n ? ctx.lineTo(a, b) : ctx.moveTo(a, b)); ctx.closePath(); };
@@ -1189,7 +1214,7 @@ function shadow(x, y, w, k = 1) {
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rx, 0, Math.PI * 2); ctx.fill(); ctx.restore();
 }
 function hiveShadow() { // the hive stands on a raised deck: its shadow is the deck's diamond, soft-edged, just under it and a bit to the right
-  const c = tune.hiveShadowSize, ci = HIVE.i + tune.hiveShadowI, cj = HIVE.j + tune.hiveShadowJ, a = tune.shadowAlpha;
+  const c = tune.hiveShadowSize, a = tune.shadowAlpha, ci = HIVE.i + (HIVE.f ? tune.hiveShadowJ : tune.hiveShadowI), cj = HIVE.j + (HIVE.f ? tune.hiveShadowI : tune.hiveShadowJ); // turned, the deck's offset turns with it
   ctx.save();
   for (let n = 0; n < 9; n++) { // layered from big and faint to small and dark: a blur that works everywhere
     const r = c * (1 - n * 0.05); ctx.beginPath(); rectPath({ i0: ci - r, i1: ci + r, j0: cj - r, j1: cj + r });
@@ -1198,31 +1223,42 @@ function hiveShadow() { // the hive stands on a raised deck: its shadow is the d
   ctx.restore();
 }
 function drawShadows() { // every shadow, on the ground, before anything that stands on it
-  hiveShadow();
-  const lb = labBox(); shadow(lb.bx, lb.by + 4, lb.w * 1.05, 0.95);
+  const mv = state.place && state.place.bld; // the building being moved casts its shadow in its new place, once it is put down
+  if (mv !== 'hive') hiveShadow();
+  if (mv !== 'lab') { const lb = labBox(); shadow(lb.bx, lb.by + 4, lb.w * 1.05, 0.95); }
   for (const [n, key] of DECOR) { const b = decorBox(n, key), p = iso(tune[key + 'I'], tune[key + 'J']); shadow(p.x, p.y + 2, b.w * 0.85); }
-  state.decos.forEach((d, k) => { if (state.place && !state.place.bed && !state.place.struct && state.place.from === k) return; const b = decoBox(d), p = iso(d.i, d.j); shadow(p.x, p.y + 2, b.w * 0.85); });
+  state.decos.forEach((d, k) => { if (movingDeco(k)) return; const b = decoBox(d), p = iso(d.i, d.j); shadow(p.x, p.y + 2, b.w * 0.85); });
   state.structs.forEach(t => { if (state.place && state.place.struct === t.id && state.place.from >= 0) return; const g = iso(t.i + 0.5, t.j + 0.5); shadow(g.x, g.y + 2, 104); });
 }
+const movingDeco = k => !!state.place && !state.place.bed && !state.place.struct && !state.place.bld && state.place.from === k;
 function drawDeco(d, sel) {
   const b = decoBox(d), p = iso(d.i, d.j);
   if (sel) { ctx.save(); ctx.lineWidth = 4; ctx.strokeStyle = `rgba(255,210,40,${0.6 + 0.4 * Math.sin(state.t * 6)})`; ctx.beginPath(); ctx.ellipse(p.x, p.y, b.w * 0.5, b.w * 0.25, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
-  img(d.id, b.x, b.y, b.w, b.h);
+  img(d.id, b.x, b.y, b.w, b.h, !!d.f);
 }
 function placeBox(P) { // the sprite box of what is being placed
+  if (P.bld) return P.bld === 'hive' ? hiveBox(P) : labBox(P);
   if (P.struct) { const g = iso(placeCell(P).i + 0.5, placeCell(P).j + 0.5); return { x: g.x - 54, y: g.y - 100, w: 108, h: 134 }; }
   if (!P.bed) return decoBox(P);
   const c = iso(placeCell(P).i + 0.5, placeCell(P).j + 0.5), h = PLOT_W * 159 / 220;
   return { x: c.x - PLOT_W / 2, y: c.y - h * 0.49, w: PLOT_W, h };
 }
 function drawPlacing() { // the decoration or bed being placed: a green ring (or cell) where it can stand, red where it cannot
-  const P = state.place, good = placeGood(P);
+  const P = state.place, good = placeGood(P), bob = Math.abs(Math.sin(state.t * 4)) * 4;
+  if (P.bld) { // the hive or the greenhouse: a ring on the ground and the building over it, turned as it will stand
+    const g = iso(P.i, P.j);
+    ctx.save(); ctx.beginPath(); ctx.ellipse(g.x, g.y, 84, 42, 0, 0, Math.PI * 2);
+    ctx.fillStyle = good ? 'rgba(92,191,42,0.3)' : 'rgba(232,69,46,0.35)'; ctx.fill();
+    ctx.setLineDash([8, 6]); ctx.lineDashOffset = -state.t * 20; ctx.lineWidth = 3; ctx.strokeStyle = good ? '#5cbf2a' : '#e8452e'; ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.globalAlpha = good ? 0.95 : 0.6; ctx.translate(0, -6 - bob); if (P.bld === 'hive') drawHive(P); else drawLab(P); ctx.restore();
+    return;
+  }
   if (P.struct) {
     const { i, j } = placeCell(P), g = iso(i + 0.5, j + 0.5);
     ctx.save(); ctx.beginPath(); rectPath({ i0: i, i1: i + 1, j0: j, j1: j + 1 });
     ctx.fillStyle = good ? 'rgba(92,191,42,0.3)' : 'rgba(232,69,46,0.35)'; ctx.fill();
     ctx.setLineDash([8, 6]); ctx.lineDashOffset = -state.t * 20; ctx.lineWidth = 3; ctx.strokeStyle = good ? '#5cbf2a' : '#e8452e'; ctx.stroke(); ctx.restore();
-    ctx.save(); ctx.globalAlpha = good ? 0.95 : 0.6; drawStruct(P.struct, g.x, g.y - 6 - Math.abs(Math.sin(state.t * 4)) * 4, 1, true); ctx.restore();
+    ctx.save(); ctx.globalAlpha = good ? 0.95 : 0.6; drawStruct(P.struct, g.x, g.y - 6 - bob, 1, true, null, P.f); ctx.restore();
     return;
   }
   if (P.bed) {
@@ -1240,13 +1276,22 @@ function drawPlacing() { // the decoration or bed being placed: a green ring (or
   ctx.save(); ctx.beginPath(); ctx.ellipse(p.x, p.y, Math.max(26, b.w * 0.5), Math.max(13, b.w * 0.25), 0, 0, Math.PI * 2);
   ctx.fillStyle = good ? 'rgba(92,191,42,0.3)' : 'rgba(232,69,46,0.35)'; ctx.fill();
   ctx.setLineDash([8, 6]); ctx.lineDashOffset = -state.t * 20; ctx.lineWidth = 3; ctx.strokeStyle = good ? '#5cbf2a' : '#e8452e'; ctx.stroke(); ctx.restore();
-  ctx.save(); ctx.globalAlpha = good ? 0.95 : 0.6; img(P.id, b.x, b.y - 6 - Math.abs(Math.sin(state.t * 4)) * 4, b.w, b.h); ctx.restore();
+  ctx.save(); ctx.globalAlpha = good ? 0.95 : 0.6; img(P.id, b.x, b.y - 6 - bob, b.w, b.h, !!P.f); ctx.restore();
 }
 function drawPlaceBar() { // while placing, in place of the tabs: what it is, its price, Cancelar and Colocar
   const P = state.place, good = placeGood(P), c = P.bed || P.struct || P.from >= 0 ? 0 : decoCost(P.id);
   card(296, 556, 388, 156, 22);
+  if (!P.bed) btn(600, 566, 70, 36, { label: 'Girar', fn: turnPlace, size: 15 }); // beds look the same either way
+  if (P.bld) {
+    icon(P.bld === 'hive' ? 'hive' : 'greenhouse', 342, 598, 52);
+    text(P.bld === 'hive' ? 'Colmeia' : 'Estufa', 378, 586, 19, '#4a2f14', 'left');
+    text(good ? 'Arraste ou toque na grama' : 'Aqui não dá: escolha grama livre', 378, 612, 14, good ? '#7a5a35' : '#d2452e', 'left', 600);
+    btn(312, 640, 160, 54, { label: 'Cancelar', fn: () => { state.place = null; sfx.tap(); }, size: 19, color: '#ffb38a', mid: '#f08a5a', dark: '#c4521f' });
+    btn(488, 640, 180, 54, { label: 'Colocar', on: good, fn: confirmPlace, size: 19 });
+    return;
+  }
   if (P.struct) {
-    drawStruct(P.struct, 342, P.struct === 'throne' ? 624 : 618, P.struct === 'throne' ? 0.34 : 0.42, true);
+    drawStruct(P.struct, 342, P.struct === 'throne' ? 624 : 618, P.struct === 'throne' ? 0.34 : 0.42, true, null, P.f);
     text(STRUCT_BY[P.struct].name, 378, 586, 19, '#4a2f14', 'left');
     text(good ? 'Arraste ou toque na grama' : 'Aqui não dá: escolha grama livre', 378, 612, 14, good ? '#7a5a35' : '#d2452e', 'left', 600);
     btn(312, 640, 160, 54, { label: 'Cancelar', fn: () => { state.place = null; sfx.tap(); }, size: 19, color: '#ffb38a', mid: '#f08a5a', dark: '#c4521f' });
@@ -1254,7 +1299,7 @@ function drawPlaceBar() { // while placing, in place of the tabs: what it is, it
     else { const sc = structCost(P.struct); btn(488, 640, 180, 54, { parts: [[null, 'Construir'], ['icon-sparkle', fmt(sc)]], on: good && state.jelly >= sc, fn: confirmPlace, size: 16 }); }
     return;
   }
-  icon(P.bed ? 'plot' : P.id, 342, 598, 52);
+  if (P.f && !P.bed) img(P.id, 316, 572, 52, 52, true); else icon(P.bed ? 'plot' : P.id, 342, 598, 52);
   text(P.bed ? 'Canteiro' : DECO_BY[P.id].name, 378, 586, 19, '#4a2f14', 'left');
   text(good ? 'Arraste ou toque na grama' : 'Aqui não dá: escolha grama livre', 378, 612, 14, good ? '#7a5a35' : '#d2452e', 'left', 600);
   if (P.bed && P.from >= 0) {
@@ -1274,7 +1319,7 @@ function drawPlaceBar() { // while placing, in place of the tabs: what it is, it
 function drawMoveBar() { // Mover mode, in place of the tabs: what to do and Pronto
   card(296, 556, 388, 156, 22);
   text('Mover', 340, 588, 20, '#4a2f14', 'left');
-  text('Toque no que quiser mudar de lugar', 340, 614, 14, '#7a5a35', 'left', 600);
+  text('Toque no que quiser mudar de lugar ou girar', 340, 614, 14, '#7a5a35', 'left', 600);
   btn(400, 640, 180, 54, { label: 'Pronto', fn: () => { state.moveMode = false; sfx.tap(); }, size: 19 });
 }
 function drawDecoMenu() { // a decoration you tapped: Mover and Vender, above it
@@ -1339,9 +1384,9 @@ function drawHint(x, y, msg) { // a bouncing arrow and a speech tag
   const tw = textW(msg, 17) + 26; rr(x - tw / 2, y - 92 + b, tw, 32, 16); ctx.fillStyle = '#fff7e6'; ctx.fill();
   ctx.lineWidth = 2; ctx.strokeStyle = '#5cbf2a'; ctx.stroke(); text(msg, x, y - 76 + b, 17, '#2f6a10');
 }
-function drawHive() {
-  const h = hiveBox(), pop = 1 + Math.sin(state.hivePop * Math.PI) * 0.05;
-  ctx.save(); ctx.translate(h.x + h.w / 2, h.y + h.h); ctx.scale(pop, 2 - pop);
+function drawHive(at = HIVE) { // at: where it stands and which way it faces
+  const h = hiveBox(at), pop = 1 + Math.sin(state.hivePop * Math.PI) * 0.05;
+  ctx.save(); ctx.translate(h.x + h.w / 2, h.y + h.h); ctx.scale(at.f ? -pop : pop, 2 - pop);
   img('hive', -h.w / 2, -h.h, h.w, h.h); ctx.restore();
   if (state.nectar >= cap() - 0.5) { // a full hive says so
     const x = h.x + h.w * 0.5, y = h.y + 10 + Math.sin(state.t * 4) * 3, tw = textW('Cheia!', 17) + 22;
@@ -1363,21 +1408,21 @@ function flask(cx, cy, s, liquid = '#7fd14a') { // the lab's sign: the research 
   ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-4, 11, 2.5, 0, Math.PI * 2); ctx.arc(5, 8, 2, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 }
-function drawLabShape(bx, by, gray = false) { // the greenhouse sprite (art: you); (bx, by) is its ground centre. Returns the roof top
-  ctx.save(); if (gray) { ctx.filter = 'grayscale(0.85) brightness(0.92)'; ctx.globalAlpha = 0.9; }
-  const k = ghK(); img('greenhouse', bx - GH.ax * k, by - GH.ay * k, GH.w); ctx.restore();
-  const A = { x: bx + (GH.roof - GH.ax) * k, y: by - GH.ay * k + 4 };
+function drawLabShape(bx, by, gray = false, f = 0) { // the greenhouse sprite (art: you); (bx, by) is its ground centre; f: turned. Returns the roof top
+  ctx.save(); if (gray) { ctx.filter = 'grayscale(0.85) brightness(0.92)'; ctx.globalAlpha *= 0.9; }
+  const k = ghK(); ctx.translate(bx, 0); if (f) ctx.scale(-1, 1); img('greenhouse', -GH.ax * k, by - GH.ay * k, GH.w); ctx.restore();
+  const A = { x: bx + (GH.roof - GH.ax) * k * (f ? -1 : 1), y: by - GH.ay * k + 4 };
   if (!gray) { // the sign on the roof: a flask on a round badge
     ctx.beginPath(); ctx.arc(A.x, A.y - 6, 17, 0, Math.PI * 2); ctx.fillStyle = '#fff7e6'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#5cbf2a'; ctx.stroke();
     flask(A.x, A.y - 7, 24);
   }
   return A;
 }
-function drawLab() {
-  if (!labOpen()) { drawLabCovered(); return; }
-  const lb = labBox(), pop = 1 + Math.sin(state.labPop * Math.PI) * 0.05;
+function drawLab(at = LAB) { // at: where it stands and which way it faces
+  if (!labOpen()) { drawLabCovered(at); return; }
+  const lb = labBox(at), pop = 1 + Math.sin(state.labPop * Math.PI) * 0.05;
   ctx.save(); ctx.translate(lb.bx, lb.by); ctx.scale(pop, 2 - pop);
-  const A = drawLabShape(0, 0); ctx.restore();
+  const A = drawLabShape(0, 0, false, at.f); ctx.restore();
   const top = { x: lb.bx + A.x * pop, y: lb.by + A.y * (2 - pop) };
   if (state.lab) {
     for (let k = 0; k < 3; k++) { // bubbles rising from the sign
@@ -1393,9 +1438,9 @@ function drawLab() {
     if (k > 0.02) { rr(x + 36, y + 22, (w - 46) * k, 10, 5); ctx.fillStyle = '#7fc14a'; ctx.fill(); }
   }
 }
-function drawLabCovered() { // before its level: the greenhouse in grey, with a level sign in front
-  const lb = labBox(), pop = 1 + Math.sin(state.labPop * Math.PI) * 0.05;
-  ctx.save(); ctx.translate(lb.bx, lb.by); ctx.scale(pop, 2 - pop); drawLabShape(0, 0, true); ctx.restore();
+function drawLabCovered(at = LAB) { // before its level: the greenhouse in grey, with a level sign in front
+  const lb = labBox(at), pop = 1 + Math.sin(state.labPop * Math.PI) * 0.05;
+  ctx.save(); ctx.translate(lb.bx, lb.by); ctx.scale(pop, 2 - pop); drawLabShape(0, 0, true, at.f); ctx.restore();
   const sx = lb.bx - 6, sy = lb.by + lb.ay - 2;
   ctx.fillStyle = '#7c441d'; ctx.fillRect(sx - 3, sy - 30, 6, 32);
   rr(sx - 38, sy - 58, 76, 32, 10); ctx.fillStyle = '#fff7e6'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#a0602e'; ctx.stroke();
@@ -1436,10 +1481,11 @@ function drawWorld() {
   for (const [n, key] of DECOR) { const b = decorBox(n, key); items.push({ d: b.d, f: () => img(n, b.x, b.y, b.w, b.h) }); }
   state.plots.forEach((p, k) => { if (owned(p) && !(state.place && state.place.bed && state.place.from === k)) items.push({ d: p.i + p.j + 1, f: () => drawPlot(p, k) }); });
   const L = LOTS[state.lots]; if (L) items.push({ d: (L.i0 + L.i1 + L.j0 + L.j1) / 2, f: drawLotSign });
-  state.decos.forEach((d, k) => { if (!state.place || state.place.from !== k) items.push({ d: d.i + d.j, f: () => drawDeco(d, k === state.decoSel) }); });
+  state.decos.forEach((d, k) => { if (!movingDeco(k)) items.push({ d: d.i + d.j, f: () => drawDeco(d, k === state.decoSel) }); });
   state.structs.forEach(t => { if (!(state.place && state.place.struct === t.id && state.place.from >= 0)) { const g = iso(t.i + 0.5, t.j + 0.5); items.push({ d: t.i + t.j + 1, f: () => drawStruct(t.id, g.x, g.y, 1 + Math.sin((t.pop || 0) * Math.PI) * 0.08, t.fuel > 0, t) }); } });
-  items.push({ d: HIVE.i + HIVE.j + 0.2, f: drawHive });
-  items.push({ d: LAB.i + LAB.j, f: drawLab });
+  const mv = state.place && state.place.bld; // the building being moved is drawn by drawPlacing
+  if (mv !== 'hive') items.push({ d: HIVE.i + HIVE.j + 0.2, f: () => drawHive() });
+  if (mv !== 'lab') items.push({ d: LAB.i + LAB.j, f: () => drawLab() });
   items.sort((a, b) => a.d - b.d).forEach(it => it.f());
   if (state.place) drawPlacing(); // the decoration being placed is drawn over everything, so it never hides
   drawTrails(); drawBees();
@@ -1979,6 +2025,7 @@ const scenes = {
   play: {
     update(dt) {
       if (pressed('Escape') && !state.modal && (state.place || state.decoSel >= 0 || state.moveMode)) { if (state.place) state.place = null; else state.moveMode = false; state.decoSel = -1; hit.delete('Escape'); }
+      if (pressed('KeyR') && !state.modal && state.place) turnPlace(); // R: Girar
       if (pressed('Escape') && !state.modal && state.tab) { state.tab = null; state.sel = -1; hit.delete('Escape'); }
       if (pressed('KeyP') || pressed('Escape')) { if (state.modal) state.modal = null; else { scene = 'pause'; return; } }
       handleTaps();

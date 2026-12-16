@@ -311,12 +311,15 @@ window.CONFIG = {
 
   // ---- Scenery layout: where each building and tree stands (tile i, tile j) and its drawn width
   // in px. Move them in the tweak panel (` key, or ?tune): "Mover objetos" drags them on the island.
+  // hiveI/J and labI/J are where the hive and the greenhouse start: once the player moves one (Mover), the save keeps its place.
   hiveI: { value: 1.16, min: -1, max: 7, step: 0.01 },
   hiveJ: { value: 1.09, min: -1, max: 5.5, step: 0.01 },
   hiveWidth: { value: 196, min: 40, max: 400, step: 1 },
   labI: { value: 0.52, min: -1, max: 7, step: 0.01 },             // the Research Lab greenhouse
   labJ: { value: 2.66, min: -1, max: 5.5, step: 0.01 },
   labWidth: { value: 200, min: 40, max: 400, step: 1 },
+  buildingGap: { value: 1.5, min: 0.5, max: 4, step: 0.1 },       // the closest the hive and the greenhouse may stand to each other when moved, in tiles
+  buildingSceneryGap: { value: 0.6, min: 0.1, max: 3, step: 0.05 }, // ...and to the fixed trees and bushes (a bush stands 0.75 from the greenhouse where it starts)
   treeBI: { value: -0.05, min: -1, max: 7, step: 0.01 },          // the tree at the back left
   treeBJ: { value: 0.35, min: -1, max: 5.5, step: 0.01 },
   treeBWidth: { value: 118, min: 20, max: 400, step: 1 },
