@@ -111,6 +111,8 @@ window.CONFIG = {
   // ---- Camera: drag to move, pinch or mouse wheel to zoom ----
   camMaxZoom: { value: 1.8, min: 1, max: 4, step: 0.1 },          // the closest zoom
   camMinZoom: { value: 0.8, min: 0.3, max: 1, step: 0.05 },       // the farthest zoom, as a share of the zoom that shows all the land
+  uiMinW: { value: 1040, min: 640, max: 1280, step: 20 },          // on a small screen the layout shows at least this many logical px across, never fewer: smaller means bigger buttons
+  uiMinH: { value: 520, min: 360, max: 720, step: 20 },           // the same, top to bottom (the 1280x720 layout's edges are cut; the HUD stays pinned to the screen edges)
   camDragPx: { value: 10, min: 2, max: 40, step: 1 },             // a finger moves this far (screen px) before a tap becomes a drag
   camWheel: { value: 0.0015, min: 0.0002, max: 0.01, step: 0.0001 }, // zoom per wheel unit
   camGlide: { value: 5, min: 1, max: 20, step: 0.5 },             // how fast the camera glides to a lot or to the centre
