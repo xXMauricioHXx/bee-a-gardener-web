@@ -1214,30 +1214,46 @@ function drawStruct(id, x, y, k = 1, lit = true, t = null, fl = t ? t.f : 0) { /
     ctx.save(); ctx.globalAlpha = 0.6; icon('icon-pollen', x, y - 119 * k, 18); ctx.restore();
   }
 }
-/** A soft shadow on the grass: (x, y) the object's ground point, w its drawn width, k how big (1 = the usual). */
-function shadow(x, y, w, k = 1) {
-  const rx = w * tune.shadowWidth * k, ry = rx * tune.shadowFlat; if (rx < 1 || tune.shadowAlpha <= 0) return;
-  ctx.save(); ctx.translate(x + w * tune.shadowShift, y); ctx.scale(1, ry / rx);
-  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx), a = tune.shadowAlpha;
+// ---- Shadows: one for each kind of thing (the hive, the greenhouse, each fixed tree and bush, each decoration
+// category, each structure). Each is sh<Kind>X, Y (where its middle sits from the object's ground point), W and H
+// (its half-width and half-height), all as shares of the object's drawn width, so it grows with it; turned, X flips.
+// Set them in config.js, or by hand in the tweak panel's Editar sombras.
+const capK = s => s[0].toUpperCase() + s.slice(1);
+function shadowSpecs() { // every shadow on the map: its kind, name, ground point, drawn width, turned
+  const L = [], mv = state.place && state.place.bld; // the building being moved casts its shadow once it is put down
+  if (mv !== 'hive') { const b = iso(HIVE.i, HIVE.j); L.push({ k: 'Hive', name: 'Colmeia', x: b.x, y: b.y, w: HIVE.w, f: HIVE.f, diamond: true }); }
+  if (mv !== 'lab') { const lb = labBox(); L.push({ k: 'Lab', name: 'Estufa', x: lb.bx, y: lb.by, w: lb.w, f: LAB.f }); }
+  for (const [n, key, name] of DECOR) { const b = decorBox(n, key), p = iso(tune[key + 'I'], tune[key + 'J']); L.push({ k: capK(key), name, x: p.x, y: p.y, w: b.w, f: 0 }); }
+  state.decos.forEach((d, n) => {
+    if (movingDeco(n)) return;
+    const D = DECO_BY[d.id], p = iso(d.i, d.j);
+    L.push({ k: 'Deco' + capK(D.cat), name: 'Decorações: ' + DECO_CATS.find(c => c[0] === D.cat)[1], x: p.x, y: p.y, w: D.w, f: d.f });
+  });
+  state.structs.forEach(t => {
+    if (state.place && state.place.struct === t.id && state.place.from >= 0) return;
+    const g = iso(t.i + 0.5, t.j + 0.5); L.push({ k: capK(t.id), name: STRUCT_BY[t.id].name, x: g.x, y: g.y, w: 104, f: t.f });
+  });
+  return L;
+}
+function shadowEll(s) { // a shadow's ellipse in world points
+  const v = a => tune['sh' + s.k + a];
+  return { x: s.x + v('X') * s.w * (s.f ? -1 : 1), y: s.y + v('Y') * s.w, rx: v('W') * s.w, ry: v('H') * s.w };
+}
+function ellShadow({ x, y, rx, ry }) { // soft on the grass: dark in the middle, fading out at the edge
+  const a = tune.shadowAlpha; if (rx < 1 || ry < 1 || a <= 0) return;
+  ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
   g.addColorStop(0, `rgba(22,44,6,${a})`); g.addColorStop(0.6, `rgba(22,44,6,${a * 0.85})`); g.addColorStop(1, 'rgba(28,58,8,0)');
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rx, 0, Math.PI * 2); ctx.fill(); ctx.restore();
 }
-function hiveShadow() { // the hive stands on a raised deck: its shadow is the deck's diamond, soft-edged, just under it and a bit to the right
-  const c = tune.hiveShadowSize, a = tune.shadowAlpha, ci = HIVE.i + (HIVE.f ? tune.hiveShadowJ : tune.hiveShadowI), cj = HIVE.j + (HIVE.f ? tune.hiveShadowI : tune.hiveShadowJ); // turned, the deck's offset turns with it
-  ctx.save();
-  for (let n = 0; n < 9; n++) { // layered from big and faint to small and dark: a blur that works everywhere
-    const r = c * (1 - n * 0.05); ctx.beginPath(); rectPath({ i0: ci - r, i1: ci + r, j0: cj - r, j1: cj + r });
-    ctx.fillStyle = `rgba(22,44,6,${a * 0.16})`; ctx.fill();
-  }
+function diamondShadow({ x, y, rx, ry }) { // the hive's raised deck: a diamond, layered from big and faint to small and dark, a blur that works everywhere
+  const a = tune.shadowAlpha; if (rx < 1 || ry < 1 || a <= 0) return;
+  ctx.save(); ctx.fillStyle = `rgba(22,44,6,${a * 0.16})`;
+  for (let n = 0; n < 9; n++) { const q = 1 - n * 0.05; ctx.beginPath(); ctx.moveTo(x, y - ry * q); ctx.lineTo(x + rx * q, y); ctx.lineTo(x, y + ry * q); ctx.lineTo(x - rx * q, y); ctx.closePath(); ctx.fill(); }
   ctx.restore();
 }
 function drawShadows() { // every shadow, on the ground, before anything that stands on it
-  const mv = state.place && state.place.bld; // the building being moved casts its shadow in its new place, once it is put down
-  if (mv !== 'hive') hiveShadow();
-  if (mv !== 'lab') { const lb = labBox(); shadow(lb.bx, lb.by + 4, lb.w * 1.05, 0.95); }
-  for (const [n, key] of DECOR) { const b = decorBox(n, key), p = iso(tune[key + 'I'], tune[key + 'J']); shadow(p.x, p.y + 2, b.w * 0.85); }
-  state.decos.forEach((d, k) => { if (movingDeco(k)) return; const b = decoBox(d), p = iso(d.i, d.j); shadow(p.x, p.y + 2, b.w * 0.85); });
-  state.structs.forEach(t => { if (state.place && state.place.struct === t.id && state.place.from >= 0) return; const g = iso(t.i + 0.5, t.j + 0.5); shadow(g.x, g.y + 2, 104); });
+  for (const s of shadowSpecs()) { const e = shadowEll(s); if (s.diamond) diamondShadow(e); else ellShadow(e); }
 }
 const movingDeco = k => !!state.place && !state.place.bed && !state.place.struct && !state.place.bld && state.place.from === k;
 function drawDeco(d, sel) {
@@ -2096,6 +2112,9 @@ window.game = {
   hold(code, on) { on ? down.add(code) : down.delete(code); },
   tap(x, y) { taps.push({ x, y }); },
   get events() { return events; },
+  shadows: { // for the tweak panel's Editar sombras: every shadow on the map, in screen pixels; unit: screen pixels per share of its width
+    items: () => shadowSpecs().map(sp => { const e = shadowEll(sp), c = toScreen(e.x, e.y); return { key: sp.k, name: sp.name, x: c.x, y: c.y, rx: e.rx * cam.z, ry: e.ry * cam.z, unit: sp.w * cam.z, f: sp.f, diamond: !!sp.diamond }; }),
+  },
   layout: { // for the tweak panel's Mover objetos: the movable scenery, front-most last, and screen ↔ tile maths
     items() {
       const list = [

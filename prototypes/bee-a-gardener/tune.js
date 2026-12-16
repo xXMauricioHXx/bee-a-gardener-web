@@ -98,6 +98,11 @@
       moverBtn.id = 'tune-move'; moverBtn.addEventListener('click', () => { setMoving(!moving); moverBtn.blur(); });
       panel.append(moverBtn, el('div', 'color:#bbb;margin-bottom:8px', 'Arraste um objeto. Setas: ajuste fino (Shift: maior). [ ]: tamanho. Esc: soltar. Save copia tudo.'));
     }
+    if (SH()) { // Editar sombras: this game's shadows can be moved and resized by hand
+      shadeBtn = el('button', FONT + 'width:100%;background:#333;border:1px solid #666;border-radius:3px;padding:4px;margin-bottom:4px', 'Editar sombras');
+      shadeBtn.id = 'tune-shadows'; shadeBtn.addEventListener('click', () => { setShading(!shading); shadeBtn.blur(); });
+      panel.append(shadeBtn, el('div', 'color:#bbb;margin-bottom:8px', 'Arraste a sombra para mover; puxe a alça da direita (largura) ou de baixo (altura). Setas movem, [ ] largura, - = altura (Shift: maior). Vale para todas do mesmo tipo. Save copia tudo.'));
+    }
     if (!keys.length) panel.appendChild(el('div', '', 'config.js has no values with min, max and step.'));
     keys.forEach(k => {
       const c = CONFIG[k], row = el(isPick(c) ? 'div' : 'label', 'display:block;margin:4px 0');
@@ -153,6 +158,7 @@
   const inside = (p, b) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
   function pick(p) { const items = L().items(); for (let n = items.length - 1; n >= 0; n--) if (inside(p, items[n].box())) return items[n]; return null; }
   function setMoving(on) {
+    if (on && shading) setShading(false);
     moving = on && !!L(); sel = null; drag = null;
     window.DEV_OVERLAY = moving ? overlay : null;
     if (moverBtn) { moverBtn.style.background = moving ? '#357' : '#333'; moverBtn.textContent = moving ? 'Mover objetos: ligado' : 'Mover objetos'; }
@@ -193,8 +199,70 @@
     if (!act) return;
     e.preventDefault(); e.stopPropagation(); act();
   }, true);
+  // ---- Editar sombras: move and resize the game's shadows (window.game.shadows) and write sh<Kind>X/Y/W/H ----
+  // Every shadow of a kind (all the flower decorations, say) shares its four values: editing one edits them all.
+  const SH = () => window.game && window.game.shadows;
+  let shading = false, shSel = null, shDrag = null, shadeBtn = null;
+  const four = k => ['X', 'Y', 'W', 'H'].map(a => 'sh' + k + a);
+  const shHas = k => four(k).every(n => CONFIG[n]);
+  const handles = it => ({ w: { x: it.x + it.rx, y: it.y }, h: { x: it.x, y: it.y + it.ry } });
+  function shPick(p) { // a handle of the chosen kind first, then the smallest shadow under the point
+    const items = SH().items().filter(it => shHas(it.key));
+    if (shSel) for (const it of items) { if (it.key !== shSel) continue; const hd = handles(it); for (const m of ['w', 'h']) if (Math.hypot(p.x - hd[m].x, p.y - hd[m].y) < 12) return { it, mode: m }; }
+    let best = null;
+    for (const it of items) { const dx = (p.x - it.x) / Math.max(1, it.rx), dy = (p.y - it.y) / Math.max(1, it.ry); if (dx * dx + dy * dy <= 1 && (!best || it.rx * it.ry < best.rx * best.ry)) best = it; }
+    return best && { it: best, mode: 'move' };
+  }
+  function setShading(on) {
+    if (on) setMoving(false);
+    shading = on && !!SH(); shSel = null; shDrag = null;
+    window.DEV_OVERLAY = shading ? shOverlay : (moving ? overlay : null);
+    if (shadeBtn) { shadeBtn.style.background = shading ? '#357' : '#333'; shadeBtn.textContent = shading ? 'Editar sombras: ligado' : 'Editar sombras'; }
+  }
+  function shOverlay(g) { // drawn by the game after each frame, in its logical pixels (1280 × 720)
+    g.save(); g.font = 'bold 14px ui-monospace,Consolas,monospace'; g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+    const items = SH().items().filter(it => shHas(it.key));
+    items.forEach(it => {
+      const on = it.key === shSel; g.setLineDash(on ? [] : [6, 4]); g.lineWidth = on ? 3 : 1.5; g.strokeStyle = on ? '#ff3d7f' : 'rgba(255,255,255,0.9)';
+      g.beginPath(); if (it.diamond) { g.moveTo(it.x, it.y - it.ry); g.lineTo(it.x + it.rx, it.y); g.lineTo(it.x, it.y + it.ry); g.lineTo(it.x - it.rx, it.y); g.closePath(); } else g.ellipse(it.x, it.y, Math.max(1, it.rx), Math.max(1, it.ry), 0, 0, Math.PI * 2); g.stroke();
+      if (on) { g.setLineDash([]); g.fillStyle = '#ff3d7f'; const hd = handles(it); for (const m of ['w', 'h']) g.fillRect(hd[m].x - 6, hd[m].y - 6, 12, 12); }
+    });
+    const it = items.find(q => q.key === shSel);
+    if (it) {
+      const [kx, ky, kw, kh] = four(it.key), t = `${it.name}  X ${CONFIG[kx].value}  Y ${CONFIG[ky].value}  L ${CONFIG[kw].value}  A ${CONFIG[kh].value}`;
+      const w = g.measureText(t).width + 12; g.setLineDash([]); g.fillStyle = 'rgba(160,20,70,0.9)'; g.fillRect(it.x - w / 2, it.y - it.ry - 30, w, 20); g.fillStyle = '#fff'; g.fillText(t, it.x - w / 2 + 6, it.y - it.ry - 15);
+    }
+    g.setLineDash([]); g.fillStyle = 'rgba(20,20,20,0.8)'; g.fillRect(8, 690, 760, 24); g.fillStyle = '#fff';
+    g.fillText('Editar sombras · arraste move · alças: largura e altura · [ ] largura · - = altura · Esc solta · Save copia', 16, 707);
+    g.restore();
+  }
+  addEventListener('pointerdown', e => {
+    if (!shading || (panel && panel.contains(e.target))) return;
+    const p = SH() && window.game.layout.toLogical(e.clientX, e.clientY);
+    if (!p || p.x < 0 || p.y < 0 || p.x > 1280 || p.y > 720) return;
+    e.stopPropagation(); e.preventDefault(); // the game never sees a tap while editing
+    const hit = shPick(p); shSel = hit ? hit.it.key : null;
+    if (hit) { const [kx, ky] = four(shSel); shDrag = { p, mode: hit.mode, it: hit.it, x: CONFIG[kx].value, y: CONFIG[ky].value }; }
+  }, true);
+  addEventListener('pointermove', e => {
+    if (!shading || !shDrag) return;
+    e.stopPropagation();
+    const p = window.game.layout.toLogical(e.clientX, e.clientY), d = shDrag, it = d.it, u = Math.max(1e-3, it.unit), [kx, ky, kw, kh] = four(shSel);
+    if (d.mode === 'move') { setv(kx, d.x + (p.x - d.p.x) / u * (it.f ? -1 : 1)); setv(ky, d.y + (p.y - d.p.y) / u); }
+    else if (d.mode === 'w') setv(kw, Math.abs(p.x - it.x) / u);
+    else setv(kh, Math.abs(p.y - it.y) / u);
+  }, true);
+  addEventListener('pointerup', e => { if (shDrag) { shDrag = null; e.stopPropagation(); } }, true);
+  addEventListener('keydown', e => {
+    if (!shading || !shSel || (panel && panel.contains(e.target))) return;
+    const [kx, ky, kw, kh] = four(shSel), f = e.shiftKey ? 10 : 1, s = 0.002 * f, add = (k, v) => setv(k, CONFIG[k].value + v);
+    const act = { ArrowLeft: () => add(kx, -s), ArrowRight: () => add(kx, s), ArrowUp: () => add(ky, -s), ArrowDown: () => add(ky, s),
+      BracketLeft: () => add(kw, -s), BracketRight: () => add(kw, s), Minus: () => add(kh, -s), Equal: () => add(kh, s), Escape: () => { shSel = null; } }[e.code];
+    if (!act) return;
+    e.preventDefault(); e.stopPropagation(); act();
+  }, true);
   function toggle(on) {
-    if (!on) setMoving(false);
+    if (!on) { setMoving(false); setShading(false); }
     if (on && !panel) build();
     if (panel) panel.style.display = on ? 'block' : 'none';
     hint.style.display = on ? 'none' : '';

@@ -50,12 +50,64 @@ window.CONFIG = {
 
   // ---- Shadows: a soft patch on the grass under the hive, the greenhouse, trees, decorations and structures ----
   shadowAlpha: { value: 0.55, min: 0, max: 0.8, step: 0.02 },     // how dark at its middle
-  shadowShift: { value: 0.22, min: -0.5, max: 0.5, step: 0.01 },  // pushed right by this share of the object's width (light from the left)
-  shadowWidth: { value: 0.56, min: 0.1, max: 1, step: 0.02 },     // half its width, as a share of the object's width
-  shadowFlat: { value: 0.4, min: 0.1, max: 1, step: 0.02 },      // its height over its width
-  hiveShadowSize: { value: 0.62, min: 0.2, max: 1.5, step: 0.02 },  // the hive's deck shadow: half its side, in tiles
-  hiveShadowI: { value: 0.18, min: -1, max: 1, step: 0.02 },         // where it sits from the hive's ground point, in tiles
-  hiveShadowJ: { value: -0.05, min: -1, max: 1, step: 0.02 },
+  // Each kind's shadow: X, Y where its middle sits from the object's ground point, W and H its half-width and half-height,
+  // all as shares of the object's drawn width (turned, X flips). Drawn by hand in the tweak panel: Editar sombras.
+  shHiveX: { value: -0.014, min: -1, max: 1, step: 0.001 },    // the hive (a diamond, under its deck)
+  shHiveY: { value: -0.131, min: -1, max: 1, step: 0.001 },
+  shHiveW: { value: 0.637, min: 0, max: 1.5, step: 0.001 },
+  shHiveH: { value: 0.348, min: 0, max: 1, step: 0.001 },
+  shLabX: { value: 0.06, min: -1, max: 1, step: 0.001 },     // the greenhouse
+  shLabY: { value: 0.129, min: -1, max: 1, step: 0.001 },
+  shLabW: { value: 0.559, min: 0, max: 1.5, step: 0.001 },
+  shLabH: { value: 0.257, min: 0, max: 1, step: 0.001 },
+  shTreeBX: { value: -0.129, min: -1, max: 1, step: 0.001 },   // the tree at the back
+  shTreeBY: { value: -0.003, min: -1, max: 1, step: 0.001 },
+  shTreeBW: { value: 0.476, min: 0, max: 1.5, step: 0.001 },
+  shTreeBH: { value: 0.19, min: 0, max: 1, step: 0.001 },
+  shTreeAX: { value: -0.188, min: -1, max: 1, step: 0.001 },   // the tree at the front
+  shTreeAY: { value: 0.023, min: -1, max: 1, step: 0.001 },
+  shTreeAW: { value: 0.476, min: 0, max: 1.5, step: 0.001 },
+  shTreeAH: { value: 0.19, min: 0, max: 1, step: 0.001 },
+  shBushDX: { value: -0.193, min: -1, max: 1, step: 0.001 },   // the bush on the right
+  shBushDY: { value: -0.006, min: -1, max: 1, step: 0.001 },
+  shBushDW: { value: 0.476, min: 0, max: 1.5, step: 0.001 },
+  shBushDH: { value: 0.19, min: 0, max: 1, step: 0.001 },
+  shBushBX: { value: -0.257, min: -1, max: 1, step: 0.001 },   // the bush by the hive
+  shBushBY: { value: 0.01, min: -1, max: 1, step: 0.001 },
+  shBushBW: { value: 0.476, min: 0, max: 1.5, step: 0.001 },
+  shBushBH: { value: 0.19, min: 0, max: 1, step: 0.001 },
+  shDecoTreesX: { value: 0.166, min: -1, max: 1, step: 0.001 },// decorations: trees
+  shDecoTreesY: { value: -0.025, min: -1, max: 1, step: 0.001 },
+  shDecoTreesW: { value: 0.476, min: 0, max: 1.5, step: 0.001 },
+  shDecoTreesH: { value: 0.19, min: 0, max: 1, step: 0.001 },
+  shDecoBushesX: { value: -0.242, min: -1, max: 1, step: 0.001 },// decorations: plants
+  shDecoBushesY: { value: -0.072, min: -1, max: 1, step: 0.001 },
+  shDecoBushesW: { value: 0.476, min: 0, max: 1.5, step: 0.001 },
+  shDecoBushesH: { value: 0.19, min: 0, max: 1, step: 0.001 },
+  shDecoFlowersX: { value: -0.178, min: -1, max: 1, step: 0.001 },// decorations: flowers
+  shDecoFlowersY: { value: 0.101, min: -1, max: 1, step: 0.001 },
+  shDecoFlowersW: { value: 0.476, min: 0, max: 1.5, step: 0.001 },
+  shDecoFlowersH: { value: 0.19, min: 0, max: 1, step: 0.001 },
+  shDecoRocksX: { value: 0.187, min: -1, max: 1, step: 0.001 },// decorations: rocks
+  shDecoRocksY: { value: 0.01, min: -1, max: 1, step: 0.001 },
+  shDecoRocksW: { value: 0.476, min: 0, max: 1.5, step: 0.001 },
+  shDecoRocksH: { value: 0.19, min: 0, max: 1, step: 0.001 },
+  shThroneX: { value: 0.22, min: -1, max: 1, step: 0.001 },   // Trono da Rainha
+  shThroneY: { value: 0.02, min: -1, max: 1, step: 0.001 },
+  shThroneW: { value: 0.629, min: 0, max: 1.5, step: 0.001 },
+  shThroneH: { value: 0.287, min: 0, max: 1, step: 0.001 },
+  shFountainX: { value: -0.135, min: -1, max: 1, step: 0.001 }, // Fonte
+  shFountainY: { value: 0.019, min: -1, max: 1, step: 0.001 },
+  shFountainW: { value: 0.836, min: 0, max: 1.5, step: 0.001 },
+  shFountainH: { value: 0.434, min: 0, max: 1, step: 0.001 },
+  shApiaryX: { value: 0.22, min: -1, max: 1, step: 0.001 },   // Apiário
+  shApiaryY: { value: 0.02, min: -1, max: 1, step: 0.001 },
+  shApiaryW: { value: 0.56, min: 0, max: 1.5, step: 0.001 },
+  shApiaryH: { value: 0.224, min: 0, max: 1, step: 0.001 },
+  shNestX: { value: 0.22, min: -1, max: 1, step: 0.001 },     // Ninho de Operárias
+  shNestY: { value: 0.02, min: -1, max: 1, step: 0.001 },
+  shNestW: { value: 0.56, min: 0, max: 1.5, step: 0.001 },
+  shNestH: { value: 0.224, min: 0, max: 1, step: 0.001 },
   // ---- Camera: drag to move, pinch or mouse wheel to zoom ----
   camMaxZoom: { value: 1.8, min: 1, max: 4, step: 0.1 },          // the closest zoom
   camMinZoom: { value: 0.8, min: 0.3, max: 1, step: 0.05 },       // the farthest zoom, as a share of the zoom that shows all the land
