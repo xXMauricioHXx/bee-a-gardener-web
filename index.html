@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Bee a Gardener</title>
-<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/fonts.css?v=2d9cba8">
 <style>
   html, body { margin: 0; width: 100%; height: 100%; height: 100dvh; background: #dcebf5; overflow: hidden; touch-action: none; overscroll-behavior: none; }
   body { font-variant-numeric: tabular-nums; -webkit-user-select: none; user-select: none; }
@@ -18,9 +18,9 @@
 </head>
 <body>
 <canvas id="game"></canvas>
-<script src="config.js"></script>
-<script src="assets/sprites.js"></script>
-<script src="assets/sounds.js"></script>
+<script src="config.js?v=2d9cba8"></script>
+<script src="assets/sprites.js?v=2d9cba8"></script>
+<script src="assets/sounds.js?v=2d9cba8"></script>
 <script>
 'use strict';
 // Bee a Gardener: a cozy idle garden. Plant flowers in isometric beds; worker bees fly out,
@@ -30,7 +30,7 @@
 
 // ---- Built to be checked ----------------------------------------------------------------
 const params = new URLSearchParams(location.search);
-const tune = new Proxy({}, { get: (_, k) => CONFIG[k].value }); // live: tune.speed is CONFIG.speed.value
+const tune = new Proxy({}, { get: (_, k) => CONFIG[k] && CONFIG[k].value }); // live: tune.speed is CONFIG.speed.value (undefined, not a crash, if an old cached config.js lacks it)
 const STEP = 1 / 60;            // simulation step in seconds; motion is per second, never per frame
 const W = 1280, H = 720;        // logical size
 const PIXEL = false;
@@ -66,7 +66,7 @@ function fit() {
   const vv = window.visualViewport, sw = vv ? vv.width : innerWidth, sh = vv ? vv.height : innerHeight;
   // the whole layout fits, unless that makes it too small to tap: then it is shown bigger, the
   // HUD pinned to the screen edges, the margins OX, OY going below zero
-  const k = Math.max(Math.min(sw / W, sh / H), Math.min(sw / tune.uiMinW, sh / tune.uiMinH, 1));
+  const k = Math.max(Math.min(sw / W, sh / H), Math.min(sw / (tune.uiMinW || 1040), sh / (tune.uiMinH || 520), 1));
   const r = k * (devicePixelRatio || 1);
   OX = (sw / k - W) / 2; OY = (sh / k - H) / 2;
   canvas.width = Math.round(sw * (devicePixelRatio || 1)); canvas.height = Math.round(sh * (devicePixelRatio || 1));
