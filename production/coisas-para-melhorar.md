@@ -1,0 +1,3 @@
+- Melhorar icone da pesquisa
+- Trocar a imagem da planta camomila
+- Na escolha de qual flor vai ser colocada no canteiro poderia mostrar um contador de quantas flores de cada especie eu tenho plantada, assim eu clico no canteiro e vejo todas as flores e seu que eu ja plantei determinada flor

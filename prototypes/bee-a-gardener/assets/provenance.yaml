@@ -495,3 +495,15 @@
   source: {vendor: "the person", product: "fonte-icon.jpeg", url: "references/fonte-icon.jpeg"}
   date: 2026-12-16
   ships: true
+- path: assets\struct-apiary.png
+  origin: you
+  tool: "supplied by the person as Gemini_Generated_Image_9715e0f4b2bdbb37.jpeg (AI-generated from a prompt Claude wrote), copied to references/apiario.jpeg; magenta background keyed out by min(R-G, B-G) with despill, trimmed and resized to 320x476 by a PIL step (Claude Code); also embedded in assets/sprites.js"
+  source: {vendor: "the person", product: "apiario.jpeg", url: "references/apiario.jpeg"}
+  date: 2026-12-16
+  ships: true
+- path: assets\struct-nest.png
+  origin: you
+  tool: "supplied by the person as ninho-3.jpeg (AI-generated from a prompt Claude wrote), copied to references/ninho-3.jpeg; magenta background keyed out by min(R-G, B-G) with despill, trimmed and resized to 320x436 by a PIL step (Claude Code); also embedded in assets/sprites.js. Earlier versions replaced: references/ninho.jpeg, references/ninho-2.jpeg"
+  source: {vendor: "the person", product: "ninho-3.jpeg", url: "references/ninho-3.jpeg"}
+  date: 2026-12-16
+  ships: true
