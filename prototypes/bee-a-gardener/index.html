@@ -63,7 +63,7 @@ function fit() {
   canvas.width = Math.round(W * r); canvas.height = Math.round(H * r);
   canvas.style.width = Math.round(W * k) + 'px'; canvas.style.height = Math.round(H * k) + 'px';
   canvas.style.marginTop = Math.max(0, Math.floor((innerHeight - H * k) / 2)) + 'px';
-  ctx.setTransform(r, 0, 0, r, 0, 0); ctx.imageSmoothingEnabled = true; viewScale = k;
+  ctx.setTransform(r, 0, 0, r, 0, 0); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; viewScale = k;
 }
 addEventListener('resize', fit); fit();
 function font(size, weight = 700) { return `${weight} ${size}px ${FONT}`; }
@@ -101,7 +101,7 @@ const IMG = {};
 ['hive', 'plot', 'plot-locked', 'bee-strip', 'grass-tex', 'flower-daisy', 'flower-bluebell',
   'flower-lavender', 'flower-sunflower', 'flower-zinnia', 'flower-chamomile', 'flower-tulip',
   'flower-poppy', 'flower-clover', 'flower-cosmos', 'flower-marigold', 'flower-lily', 'flower-rose',
-  'flower-dahlia', 'flower-foxglove', 'flower-hibiscus', 'flower-orchid', 'icon-research', 'icon-bee', 'icon-flower', 'icon-garden',
+  'flower-dahlia', 'flower-foxglove', 'flower-hibiscus', 'flower-orchid', 'icon-research', 'icon-bee', 'icon-flower', 'icon-garden', 'icon-mission', 'icon-land', 'avatar-03', 'avatar-04',
   'icon-upgrade', 'icon-nectar', 'icon-honey', 'icon-pollen', 'icon-plus', 'icon-lock', 'icon-clock',
   'icon-sparkle', 'icon-gear', 'fence-long', 'fence-corner', 'fence-short', 'bush-a', 'bush-b',
   'bush-c', 'bush-d', 'tree-a', 'tree-b', 'wild-white', 'wild-pink', 'greenhouse',
@@ -405,7 +405,7 @@ let scene, state;
 const mult = () => 1 + state.jelly * tune.jellyBonus;
 const cap = () => tune.storeBase * Math.pow(tune.storeGrowth, state.up.store - 1);
 const interval = () => Math.max(tune.minInterval, tune.convertInterval * Math.pow(tune.speedFactor, state.up.speed - 1));
-const batch = () => tune.convertBatch + tune.batchPerSpeed * (state.up.speed - 1);
+const batch = () => (tune.convertBatch + tune.batchPerSpeed * (state.up.speed - 1)) * mult(); // Royal Jelly speeds the hive as much as it speeds the bees
 const ratio = () => tune.honeyPerNectar * Math.pow(tune.effGrowth, state.up.eff - 1); // honey made from 1 nectar
 const beeCost = () => ({ honey: Math.ceil(tune.beeCostHoney * Math.pow(tune.beeCostGrowth, state.beesBought)), pollen: Math.ceil(tune.beeCostPollen * Math.pow(tune.beeCostGrowth, state.beesBought)) });
 const plotsOpen = () => state.plots.filter(p => p.open).length;
@@ -517,6 +517,7 @@ function newBee() {
   return { x: h.top.x + Math.cos(a) * 40, y: h.top.y + Math.sin(a) * 18, st: 'idle', t: 0, dur: 0, p: -1,
     from: null, to: null, ctl: null, cargoN: 0, cargoP: 0, phase: Math.floor(rng() * 12), ang: a, flip: false };
 }
+const AVATARS = ['avatar-03', 'avatar-04']; // the faces the player picks from, by tapping the level badge
 function reset() {
   seed = Number(params.get('seed')) || CONFIG.seed;
   state = {
@@ -524,7 +525,7 @@ function reset() {
     honey: tune.startHoney, nectar: 0, pollen: 0, jelly: 0, gardenHoney: 0, swarms: 0,
     xp: 0, level: 1, beesBought: 0, bees: [], convertT: 0,
     lots: 0, decos: [], place: null, decoSel: -1, decoCat: 'trees', plots: BEDS.map(([i, j, lot], k) => ({ i, j, lot, open: k < tune.startOpenPlots, flower: null, recharge: 0, reserved: false, tapCd: 0, pop: 0 })),
-    up: { speed: 1, eff: 1, store: 1 }, flowerLv: Object.fromEntries(FLOWERS.map(f => [f.id, 1])), flowerSel: 'daisy', flowerPlot: -1, buyMode: 1, tab: null, lastTab: 'bees', panelK: 0, sel: -1,
+    up: { speed: 1, eff: 1, store: 1 }, flowerLv: Object.fromEntries(FLOWERS.map(f => [f.id, 1])), flowerSel: 'daisy', flowerPlot: -1, buyMode: 1, tab: null, avatar: AVATARS[0], lastTab: 'bees', panelK: 0, sel: -1,
     floats: [], toasts: [], modal: null, goalDone: false, missions: MISSIONS.map(() => false), mNote: MISSIONS.map(() => false), hiveCd: 0, hivePop: 0,
     disp: { honey: tune.startHoney, nectar: 0, pollen: 0, xp: 0 },
     win: { honey: 0, pollen: 0, t: 0 }, rateHoney: 0, ratePollen: 0, rateNectar: 0, saveT: 0,
@@ -739,7 +740,7 @@ function checkGoal() {
 }
 function swarm() {
   const g = jellyGain(); if (!state.goalDone || g < 1) return false;
-  const keep = { jelly: state.jelly + g, swarms: state.swarms + 1, level: state.level, xp: state.xp, res: state.res, lab: state.lab, labCat: state.labCat, lots: state.lots, decos: state.decos }; // research, land and decorations stay
+  const keep = { jelly: state.jelly + g, swarms: state.swarms + 1, level: state.level, xp: state.xp, res: state.res, lab: state.lab, labCat: state.labCat, lots: state.lots, decos: state.decos, avatar: state.avatar }; // research, land and decorations stay
   reset(); Object.assign(state, keep); state.disp.honey = state.honey; camHome();
   toast(`Novo jardim! Geleia Real: ${state.jelly} (+${Math.round(state.jelly * tune.jellyBonus * 100)}% de produção)`, '#2f7a12');
   sfx.level(); events.push({ type: 'swarm', jelly: state.jelly }); save(); return true;
@@ -803,7 +804,7 @@ function save() {
       at: Date.now(), honey: s.honey, nectar: s.nectar, pollen: s.pollen, jelly: s.jelly, gardenHoney: s.gardenHoney,
       swarms: s.swarms, xp: s.xp, level: s.level, beesBought: s.beesBought, bees: s.bees.length, up: s.up, flowerLv: s.flowerLv,
       plots: s.plots.map(p => [p.open ? 1 : 0, p.flower]), goalDone: s.goalDone, missions: s.missions,
-      rateHoney: s.rateHoney, ratePollen: s.ratePollen, muted, res: s.res, lab: s.lab, lots: s.lots, decos: s.decos.map(d => [d.id, +d.i.toFixed(3), +d.j.toFixed(3), d.paid || 0]),
+      rateHoney: s.rateHoney, ratePollen: s.ratePollen, muted, res: s.res, lab: s.lab, lots: s.lots, avatar: s.avatar, decos: s.decos.map(d => [d.id, +d.i.toFixed(3), +d.j.toFixed(3), d.paid || 0]),
     }));
   } catch (e) { /* private mode: play on without saving */ }
 }
@@ -816,6 +817,7 @@ function load() {
     .forEach(k => { if (d[k] != null && (typeof d[k] !== 'number' || isFinite(d[k]))) s[k] = d[k]; });
   if (d.up) Object.assign(s.up, d.up);
   if (d.flowerLv) FLOWERS.forEach(f => { const v = d.flowerLv[f.id]; if (Number.isFinite(v) && v >= 1) s.flowerLv[f.id] = Math.floor(v); });
+  if (AVATARS.includes(d.avatar)) s.avatar = d.avatar;
   if (Number.isFinite(d.lots)) s.lots = Math.max(0, Math.min(LOTS.length, Math.floor(d.lots)));
   if (Array.isArray(d.decos)) s.decos = d.decos.filter(v => Array.isArray(v) && DECO_BY[v[0]] && Number.isFinite(v[1]) && Number.isFinite(v[2]))
     .map(v => ({ id: v[0], i: v[1], j: v[2], paid: Number.isFinite(v[3]) ? v[3] : 0 }));
@@ -900,7 +902,7 @@ function worldTap(x, y) {
     if (p.flower) { tapFlower(p); state.sel = -1; state.flowerSel = p.flower; state.flowerPlot = k; state.tab = 'flower'; return; } // the flower's own upgrade panel
     if (p.open) { state.sel = k; state.tab = 'flowers'; sfx.tap(); return; }
     const next = state.plots.findIndex(q => !q.open && owned(q));
-    state.tab = 'garden';
+    state.sel = -1; state.tab = 'plot'; // a locked bed opens its own panel, where beds are bought
     if (k !== next) toast('Os canteiros abrem em ordem: comece pelo que tem preço');
     return;
   }
@@ -908,8 +910,8 @@ function worldTap(x, y) {
   const lb = labBox();
   if (x > lb.x && x < lb.x + lb.w && y > lb.y && y < lb.y + lb.h) { if (labOpen()) tapLab(); openLab(); return; } // the greenhouse opens the Research Lab (or says its level)
   const L = LOTS[state.lots], ij = toIJ(x, y);
-  if (L && inRect(L, ij.i, ij.j)) { // the lot on sale opens the Jardim tab, where it is sold
-    state.sel = -1; state.tab = 'garden'; sfx.tap();
+  if (L && inRect(L, ij.i, ij.j)) { // the lot on sale opens its own panel, where it is sold
+    state.sel = -1; state.tab = 'land'; sfx.tap();
     if (state.level < lotLevel(state.lots)) toast(`Esse terreno abre no nível ${lotLevel(state.lots)}`);
     return;
   }
@@ -1016,7 +1018,7 @@ function drawDecoMenu() { // a decoration you tapped: Mover and Vender, above it
   btn(x + 8, y + 8, 100, 46, { label: 'Mover', fn: () => movePlace(k), size: 17 });
   btn(x + 116, y + 8, 120, 46, { parts: [[null, 'Vender'], ['icon-pollen', fmt(back)]], fn: () => sellDeco(k), size: 15, color: '#ffb38a', mid: '#f08a5a', dark: '#c4521f' });
 }
-function landIcon(cx, cy, s = 1) { // a small island: the Centralizar button and the Jardim tab's land card
+function landIcon(cx, cy, s = 1) { // a small island: the Centralizar button
   const a = 15 * s, b = 9 * s, t = 6 * s;
   ctx.beginPath(); ctx.moveTo(cx - a, cy); ctx.lineTo(cx, cy - b); ctx.lineTo(cx + a, cy); ctx.lineTo(cx + a, cy + t); ctx.lineTo(cx, cy + b + t); ctx.lineTo(cx - a, cy + t); ctx.closePath();
   ctx.fillStyle = '#a0602e'; ctx.fill();
@@ -1233,6 +1235,14 @@ function pill(x, y, w, ic, val, sub, warn) {
   num(val, x + 56, y + (sub ? 19 : 26), 24, '#4a2f14', 'left');
   if (sub) text(sub, x + 56, y + 38, 14, warn ? '#d26a00' : '#8a6a45', 'left', 600);
 }
+/** Draws face n clipped to a pointy-top hexagon of radius r at (cx, cy), with a white rim (rim: its colour). */
+function avatarHex(n, cx, cy, r, rim = '#fff') {
+  const path = () => { ctx.beginPath(); for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3; ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } ctx.closePath(); };
+  ctx.save(); path(); ctx.fillStyle = '#ffe7a3'; ctx.fill(); ctx.clip();
+  const im = IMG[n]; if (ok(im)) ctx.drawImage(im, cx - r, cy - r, r * 2, r * 2);
+  ctx.restore();
+  path(); ctx.lineWidth = Math.max(4, r / 8); ctx.strokeStyle = rim; ctx.stroke();
+}
 function drawHUD() {
   const s = state;
   // level badge and xp bar (thin stand-in)
@@ -1240,12 +1250,13 @@ function drawHUD() {
   const xr = Math.min(1, s.disp.xp / xpNeed()); const g = ctx.createLinearGradient(0, 34, 0, 64); g.addColorStop(0, '#46b6ff'); g.addColorStop(1, '#1f86d6');
   if (xr > 0.02) { rr(78, 38, 236 * xr, 22, 11); ctx.fillStyle = g; ctx.fill(); }
   num(`${fmt(s.disp.xp)} / ${fmt(xpNeed())}`, 205, 50, 16, '#fff', 'center');
-  ctx.save(); ctx.translate(62, 49); ctx.beginPath();
-  for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3; ctx.lineTo(Math.cos(a) * 33, Math.sin(a) * 33); }
-  ctx.closePath(); const hg = ctx.createLinearGradient(0, -33, 0, 33); hg.addColorStop(0, '#ffc43a'); hg.addColorStop(1, '#f08c00');
-  ctx.fillStyle = hg; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.restore();
-  ctx.save(); ctx.lineWidth = 4; ctx.strokeStyle = '#c96a00'; ctx.font = font(26); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.strokeText(String(s.level), 62, 50); ctx.restore();
-  text(String(s.level), 62, 50, 26, '#fff');
+  avatarHex(s.avatar, 62, 49, 33);
+  // the level, on a small badge at the avatar's corner
+  ctx.beginPath(); ctx.arc(90, 67, 14, 0, Math.PI * 2); const lg = ctx.createLinearGradient(0, 53, 0, 81); lg.addColorStop(0, '#ffc43a'); lg.addColorStop(1, '#f08c00');
+  ctx.fillStyle = lg; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
+  ctx.save(); ctx.lineWidth = 3; ctx.strokeStyle = '#c96a00'; ctx.font = font(s.level > 99 ? 12 : 15); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.strokeText(String(s.level), 90, 68); ctx.restore();
+  text(String(s.level), 90, 68, s.level > 99 ? 12 : 15, '#fff');
+  ui.push({ x: 26, y: 13, w: 78, h: 76, fn: () => { state.modal = { kind: 'avatar' }; sfx.tap(); }, label: 'Avatar' });
   // resources
   const full = s.nectar >= cap() - 0.5;
   pill(472, 24, 196, 'icon-nectar', fmt(s.disp.nectar), full ? `cheio · ${fmt(cap())}` : `de ${fmt(cap())}`, full);
@@ -1275,16 +1286,16 @@ function drawHUD() {
     ctx.save(); ctx.globalAlpha = a; card(490 - tw2 / 2, y - 17, tw2, 34, 17); text(t.msg, 490, y, 18, t.col); ctx.restore();
   });
 }
-const TABS = [['bees', 'ABELHAS', 'icon-bee'], ['deco', 'DECORAÇÕES', 'bush-c'], ['garden', 'JARDIM', 'icon-garden'], ['missions', 'MISSÕES', 'icon-sparkle']]; // the flower list opens from an empty bed
+const TABS = [['bees', 'ABELHAS', 'icon-bee'], ['deco', 'DECORAÇÕES', 'bush-c'], ['garden', 'JARDIM', 'icon-garden', 1.15], ['missions', 'MISSÕES', 'icon-mission']]; // the flower list opens from an empty bed; 4th item scales a wide, flat icon up to match the others
 function drawTabs() {
   if (state.place) { drawPlaceBar(); return; }
   const s = state, w = 118, h = 80, gap = 12, x0 = 490 - (w * 4 + gap * 3) / 2, y = 630;
   const bc = beeCost(), hintBee = s.beesBought === 0 && s.honey >= bc.honey && s.pollen >= bc.pollen && s.tab !== 'bees';
-  TABS.forEach(([id, label, ic], k) => {
+  TABS.forEach(([id, label, ic, sc = 1], k) => {
     const x = x0 + k * (w + gap), on = s.tab === id;
     const lift = id === 'bees' && hintBee ? Math.abs(Math.sin(s.t * 5)) * 6 : 0;
     card(x, y - lift, w, h, 18, on ? '#ffcb3d' : '#fff7e6', on ? '#e8a512' : '#efd9ad');
-    icon(ic, x + w / 2, y - lift + 30, 44); text(label, x + w / 2, y - lift + 64, 16, on ? '#5a3300' : '#5a3a1a');
+    icon(ic, x + w / 2, y - lift + 30, 44 * sc); text(label, x + w / 2, y - lift + 64, 16, on ? '#5a3300' : '#5a3a1a');
     const badge = id === 'missions' ? MISSIONS.filter((m, i) => missionReady(i)).length : 0;
     if (badge) { ctx.beginPath(); ctx.arc(x + w - 12, y - lift + 12, 13, 0, Math.PI * 2); ctx.fillStyle = '#e8452e'; ctx.fill(); text(String(badge), x + w - 12, y - lift + 13, 15, '#fff'); }
     ui.push({ x, y, w, h, fn: () => { s.tab = s.tab === id ? null : id; s.decoSel = -1; sfx.tap(); }, label });
@@ -1297,6 +1308,29 @@ function buyModes(y) { // the +1 / +10 / MAX switch, shared by every upgrade
     rr(x, y, 72, 34, 17); ctx.fillStyle = on ? '#ffcb3d' : '#efe5d2'; ctx.fill(); text(l, x + 36, y + 18, 17, on ? '#5a3300' : '#7a5a35');
     ui.push({ x, y, w: 72, h: 34, fn: () => { s.buyMode = m; sfx.tap(); }, label: l });
   });
+}
+/** The next bed: its icon of size sz centred at y, then its name (unless the title says it), count and buy button. */
+function plotSection(y, sz, named = true) {
+  const s = state;
+  let t = y + sz * 0.385; // the icon's bottom edge (the icon is 400x308)
+  icon('icon-garden', 1126, y, sz);
+  if (named) text('Novo canteiro', 1126, t + 27, 22, '#4a2f14'); else t -= 22;
+  text(`Abertos: ${plotsOpen()} de ${bedsOwned()}`, 1126, t + 53, 16, '#7a5a35', 'center', 600);
+  if (plotsOpen() < bedsOwned()) btn(1012, t + 73, 228, 54, { parts: [['icon-honey', fmt(plotCost())]], on: s.honey >= plotCost(), fn: buyPlot, size: 22 });
+  else btn(1012, t + 73, 228, 54, { label: 'Todos abertos', on: false, fn: () => {}, size: 19 });
+}
+/** The land for sale: its icon of size sz centred at y, then its name (unless the title says it), count and buy button. */
+function landSection(y, sz, named = true) {
+  const s = state, n = s.lots;
+  let t = y + sz * 0.375; // the icon's bottom edge (the icon is 4:3)
+  icon('icon-land', 1126, y, sz);
+  if (named) text('Novo terreno', 1126, t + 22, 22, '#4a2f14'); else t -= 18;
+  text(`Terrenos: ${n} de ${LOTS.length}`, 1126, t + 48, 16, '#7a5a35', 'center', 600);
+  text('+4 canteiros · fica ao Enxamear', 1126, t + 70, 14, '#7a5a35', 'center', 600);
+  const by = t + 88;
+  if (n >= LOTS.length) btn(1012, by, 228, 54, { label: 'Todos comprados', on: false, fn: () => {}, size: 19 });
+  else if (s.level < lotLevel(n)) btn(1012, by, 228, 54, { parts: [['icon-lock', `Nível ${lotLevel(n)}`]], on: false, fn: () => { toast(`Esse terreno abre no nível ${lotLevel(n)}`); sfx.no(); }, size: 20 });
+  else btn(1012, by, 228, 54, { parts: [['icon-honey', fmt(lotCost(n))]], on: s.honey >= lotCost(n), fn: buyLot, size: 22 });
 }
 function panelTitle(t, y = 132) { text(t, 1126, y, 24, '#5a3a1a'); }
 const pages = {}; // the page each paged list is on (UI only, not saved)
@@ -1401,20 +1435,15 @@ function drawPanelBody(tab) {
     text('para mover ou vender', 1126, 588, 14, '#7a5a35', 'center', 600);
   } else if (tab === 'garden') {
     panelTitle('JARDIM');
-    icon('icon-garden', 1126, 194, 70);
-    text('Novo canteiro', 1126, 248, 22, '#4a2f14');
-    text(`Abertos: ${plotsOpen()} de ${bedsOwned()}`, 1126, 274, 16, '#7a5a35', 'center', 600);
-    if (plotsOpen() < bedsOwned()) btn(1012, 294, 228, 54, { parts: [['icon-honey', fmt(plotCost())]], on: s.honey >= plotCost(), fn: buyPlot, size: 22 });
-    else btn(1012, 294, 228, 54, { label: 'Todos abertos', on: false, fn: () => {}, size: 19 });
-    const n = s.lots;
+    plotSection(194, 70);
     ctx.strokeStyle = '#efd9ad'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(1024, 372); ctx.lineTo(1228, 372); ctx.stroke();
-    landIcon(1126, 412, 2.2);
-    text('Novo terreno', 1126, 460, 22, '#4a2f14');
-    text(`Terrenos: ${n} de ${LOTS.length}`, 1126, 486, 16, '#7a5a35', 'center', 600);
-    text('+4 canteiros · fica ao Enxamear', 1126, 508, 14, '#7a5a35', 'center', 600);
-    if (n >= LOTS.length) btn(1012, 526, 228, 54, { label: 'Todos comprados', on: false, fn: () => {}, size: 19 });
-    else if (s.level < lotLevel(n)) btn(1012, 526, 228, 54, { parts: [['icon-lock', `Nível ${lotLevel(n)}`]], on: false, fn: () => { toast(`Esse terreno abre no nível ${lotLevel(n)}`); sfx.no(); }, size: 20 });
-    else btn(1012, 526, 228, 54, { parts: [['icon-honey', fmt(lotCost(n))]], on: s.honey >= lotCost(n), fn: buyLot, size: 22 });
+    landSection(410, 76);
+  } else if (tab === 'plot') { // a locked bed, tapped on the map: only the beds, not the land
+    panelTitle('NOVO CANTEIRO');
+    plotSection(290, 180, false);
+  } else if (tab === 'land') { // the lot on sale, tapped on the map: only the land, not the beds
+    panelTitle('NOVO TERRENO');
+    landSection(290, 180, false);
   } else if (tab === 'missions') {
     panelTitle('MISSÕES');
     text('Complete todas para Enxamear', 1126, 160, 15, '#7a5a35', 'center', 600);
@@ -1569,6 +1598,16 @@ function drawModal() {
     text(`O nível da ${f.name} continua para os outros canteiros.`, cx, 374, 16, '#5a3a1a', 'center', 600);
     btn(x + 40, 414, 210, 56, { label: 'Cancelar', fn: () => { state.modal = null; }, size: 21 });
     btn(x + w - 250, 414, 210, 56, { label: 'Remover', fn: () => { state.modal = null; removeFlower(m.plot); }, size: 21, color: '#ff9f6a', mid: '#f07a40', dark: '#c4521f' });
+  } else if (m.kind === 'avatar') {
+    card(x, 170, w, 360, 26);
+    text('Escolha seu avatar', cx, 220, 28, '#4a2f14');
+    AVATARS.forEach((n, k) => {
+      const ax = cx + (k - (AVATARS.length - 1) / 2) * 200, ay = 340, on = state.avatar === n;
+      avatarHex(n, ax, ay, 78, on ? '#5cb82e' : '#fff');
+      if (on) { ctx.beginPath(); ctx.arc(ax + 56, ay + 52, 18, 0, Math.PI * 2); ctx.fillStyle = '#5cb82e'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.beginPath(); ctx.moveTo(ax + 48, ay + 53); ctx.lineTo(ax + 54, ay + 59); ctx.lineTo(ax + 65, ay + 46); ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); }
+      ui.push({ x: ax - 78, y: ay - 78, w: 156, h: 156, fn: () => { state.avatar = n; state.modal = null; sfx.tap(); save(); }, label: 'Avatar ' + (k + 1) });
+    });
+    btn(cx - 90, 448, 180, 52, { label: 'Fechar', fn: () => { state.modal = null; }, size: 21 });
   } else if (m.kind === 'restart') {
     card(x, 210, w, 280, 26);
     text('Recomeçar do zero?', cx, 258, 28, '#4a2f14');
