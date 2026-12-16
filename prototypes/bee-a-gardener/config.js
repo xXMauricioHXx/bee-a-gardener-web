@@ -271,7 +271,29 @@ window.CONFIG = {
 
   // ---- Swarming (the reset) ----
   jellyDivisor: { value: 400, min: 10, max: 100000, step: 10 },  // royal jelly = floor(sqrt(honey made this garden / this))
-  jellyBonus: { value: 0.10, min: 0.01, max: 1, step: 0.01 },    // production bonus per royal jelly, kept forever
+  // ---- Structures: built and levelled with Royal Jelly in the Jardim tab, kept after swarming ----
+  // Each burns pollen from its tank while on; empty, its passive is off. The effect at a level is
+  // level x <id>Eff at Alta (a share of it at Baixa and Média); the burn is <id>Burn pollen/s at level 1 Baixa,
+  // x structBurnGrowth each level, x structMidCost at Média and x structHighCost at Alta.
+  structMaxLevel: { value: 10, min: 1, max: 30, step: 1 },
+  structLowShare: { value: 0.34, min: 0.05, max: 1, step: 0.01 },  // share of the effect at Baixa
+  structMidShare: { value: 0.67, min: 0.05, max: 1, step: 0.01 },  // share of the effect at Média (Alta is all of it)
+  structMidCost: { value: 3, min: 1, max: 20, step: 0.5 },          // pollen burnt at Média, times Baixa's
+  structHighCost: { value: 9, min: 1, max: 100, step: 0.5 },        // pollen burnt at Alta, times Baixa's
+  structBurnGrowth: { value: 2.5, min: 1, max: 10, step: 0.1 },     // each level burns this many times the last
+  structTankMinutes: { value: 10, min: 1, max: 240, step: 1 },      // the tank holds this many minutes of burning at Alta
+  throneJelly: { value: 1, min: 1, max: 100, step: 1 },     // Trono da Rainha: jelly to build; level n to n+1 costs this x (n+1)
+  throneEff: { value: 0.25, min: 0.01, max: 2, step: 0.01 },  // +production of everything per level
+  throneBurn: { value: 0.5, min: 0.1, max: 1e6, step: 0.1 },
+  fountainJelly: { value: 2, min: 1, max: 100, step: 1 },   // Fonte
+  fountainEff: { value: 0.06, min: 0.01, max: 0.09, step: 0.005 }, // -flower refill time per level
+  fountainBurn: { value: 0.5, min: 0.1, max: 1e6, step: 0.1 },
+  apiaryJelly: { value: 2, min: 1, max: 100, step: 1 },     // Apiário
+  apiaryEff: { value: 0.25, min: 0.01, max: 2, step: 0.01 },   // +pollen per visit per level
+  apiaryBurn: { value: 0.5, min: 0.1, max: 1e6, step: 0.1 },
+  nestJelly: { value: 3, min: 1, max: 100, step: 1 },       // Ninho de Operárias
+  nestEff: { value: 0.1, min: 0.01, max: 1, step: 0.01 },    // bees fly and gather faster, per level
+  nestBurn: { value: 0.75, min: 0.1, max: 1e6, step: 0.1 },
 
   // ---- Away earnings ----
   offlineRate: { value: 0.5, min: 0, max: 1, step: 0.05 },       // share of the recent rate earned while away
