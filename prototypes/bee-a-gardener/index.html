@@ -65,7 +65,9 @@ let viewScale = 1;
 let OX = 0, OY = 0;
 function fit() {
   const vv = window.visualViewport, sw = vv ? vv.width : innerWidth, sh = vv ? vv.height : innerHeight;
-  const k = Math.min(sw / W, sh / H);
+  // the whole layout fits, unless that makes it too small to tap: then it is shown bigger, the
+  // HUD pinned to the screen edges, the margins OX, OY going below zero
+  const k = Math.max(Math.min(sw / W, sh / H), Math.min(sw / tune.uiMinW, sh / tune.uiMinH, 1));
   const r = k * (devicePixelRatio || 1);
   OX = (sw / k - W) / 2; OY = (sh / k - H) / 2;
   canvas.width = Math.round(sw * (devicePixelRatio || 1)); canvas.height = Math.round(sh * (devicePixelRatio || 1));
@@ -298,8 +300,32 @@ const logical = e => { const r = canvas.getBoundingClientRect(); return { x: (e.
 // A press is a tap when it lets go without moving far; moving further drags the garden. Two fingers pinch.
 const ptrs = new Map(); // pointers down: id -> {x, y, sx, sy, moved, ui}
 let pinch = null;       // two fingers down: {d, mid}
-const canMove = () => scene === 'play' && state && !state.modal;
-const overUI = p => ui.some(u => inBox(p, u)) || !!(state && state.tab && p.x >= PANEL_X() && p.y >= 90 && p.y <= 625); // a drag here is not the camera's
+const canMove = () => scene === 'play' && state && !state.modal && !portrait();
+const overUI = p => ui.some(u => inBox(p, u)) || !!(state && state.tab && (b => p.x >= b.x && p.y >= b.y - 6 && p.y <= b.y + b.h + 5)(panelBox())); // a drag here is not the camera's
+// On a phone the game plays full screen and lying down: a tap asks for both (browsers allow it only
+// right after a tap; iPhone Safari allows neither, so there the "turn the phone" card does the work).
+const TOUCH = matchMedia('(pointer: coarse)').matches;
+const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function goFullscreen() {
+  if (!TOUCH || isFull()) return;
+  const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!req) return;
+  try {
+    const pr = req.call(el, { navigationUI: 'hide' });
+    const lock = () => { try { const o = screen.orientation; if (o && o.lock) o.lock('landscape').catch(() => {}); } catch (_) {} };
+    if (pr && pr.then) pr.then(lock, () => {}); else lock();
+  } catch (_) {}
+}
+addEventListener('pointerup', goFullscreen); addEventListener('touchend', goFullscreen);
+const portrait = () => TOUCH && innerHeight > innerWidth; // a phone held upright: the game asks to turn it
+function drawTurnPhone() { // the card over everything while the phone is upright
+  ctx.fillStyle = '#dcebf5'; fillScreen();
+  const cx = W / 2, cy = H / 2 - 40, a = Math.min(1, (clock.now() % 2.4) / 1.2) * Math.PI / 2;
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(-a); rr(-60, -100, 120, 200, 22);
+  ctx.fillStyle = '#4a2f14'; ctx.fill(); rr(-48, -82, 96, 164, 10); ctx.fillStyle = '#bfe39a'; ctx.fill(); ctx.restore();
+  text('Gire o celular', cx, cy + 170, 64, '#4a2f14');
+  text('Bee a Gardener se joga com a tela deitada', cx, cy + 236, 34, '#7a5a35', 'center', 600);
+}
 addEventListener('pointerdown', e => {
   startAudio();
   const p = logical(e), grab = placeGrab(p); ptrs.set(e.pointerId, { ...p, sx: p.x, sy: p.y, moved: false, ui: overUI(p) || !!grab, grab });
@@ -326,7 +352,7 @@ addEventListener('pointermove', e => {
 function pointerEnd(e, tap) {
   const q = ptrs.get(e.pointerId); if (!q) return;
   ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null;
-  if (tap && !q.moved) taps.push({ x: q.sx, y: q.sy });
+  if (tap && !q.moved && !portrait()) taps.push({ x: q.sx, y: q.sy });
 }
 addEventListener('pointerup', e => pointerEnd(e, true));
 addEventListener('pointercancel', e => pointerEnd(e, false));
@@ -1424,7 +1450,7 @@ function drawMoveBar() { // Mover mode, in place of the tabs: what to do and Pro
 function drawDecoMenu() { // a decoration you tapped: Mover and Vender, above it
   const k = state.decoSel, d = state.decos[k]; if (!d || state.place) return;
   const b = decoBox(d), top = toScreen(b.x + b.w / 2, b.y), back = Math.floor((d.paid || 0) * tune.decoRefund);
-  const w = 244, x = Math.max(10, Math.min(W - w - 10, top.x - w / 2)), y = Math.max(90, top.y - 76);
+  const w = 244, x = Math.max(10 - OX, Math.min(W + OX - w - 10, top.x - w / 2)), y = Math.max(90 - OY, top.y - 76);
   card(x, y, w, 64, 18);
   btn(x + 8, y + 8, 100, 46, { label: 'Mover', fn: () => movePlace(k), size: 17 });
   btn(x + 116, y + 8, 120, 46, { parts: [[null, 'Vender'], ['icon-pollen', fmt(back)]], fn: () => sellDeco(k), size: 15, color: '#ffb38a', mid: '#f08a5a', dark: '#c4521f' });
@@ -1620,14 +1646,22 @@ function drawWorld() {
 let ui = []; // buttons drawn this frame: {x, y, w, h, fn}
 let tips = []; // explanation balloons drawn this frame: {id, x, y, w, h, title, body}; hover shows one, a tap pins it
 function tip(id, x, y, w, h, title, body) { tips.push({ id, x, y, w, h, title, body }); }
-/** Draws fn shifted by dx, dy (to pin a HUD group to a screen edge), its buttons and balloons shifted with it. */
-function anchored(dx, dy, fn) {
+/** Draws fn shifted by dx, dy (to pin a HUD group to a screen edge) and scaled by sc around (px, py),
+ *  its buttons and balloons moved with it. */
+function anchored(dx, dy, fn, sc = 1, px = 0, py = 0) {
   const n0 = ui.length, t0 = tips.length;
-  ctx.save(); ctx.translate(dx, dy); fn(); ctx.restore();
-  for (let i = n0; i < ui.length; i++) { ui[i].x += dx; ui[i].y += dy; }
-  for (let i = t0; i < tips.length; i++) { tips[i].x += dx; tips[i].y += dy; }
+  ctx.save(); ctx.translate(px + dx, py + dy); ctx.scale(sc, sc); ctx.translate(-px, -py); fn(); ctx.restore();
+  const move = b => { b.x = px + dx + (b.x - px) * sc; b.y = py + dy + (b.y - py) * sc; b.w *= sc; b.h *= sc; };
+  for (let i = n0; i < ui.length; i++) move(ui[i]);
+  for (let i = t0; i < tips.length; i++) move(tips[i]);
 }
-const PANEL_X = () => 992 + OX; // where the side panel starts on screen, once pinned to the right edge
+const PANEL = { x: 992, y: 96, w: 268, h: 524 }; // the side panel in the layout
+const panelScale = () => Math.min(1, (H + 2 * OY - PANEL.y - 8) / PANEL.h); // shrinks to fit a short screen
+function panelBox() { // where the side panel sits on screen: pinned to the right edge, under the top bar
+  const sc = panelScale(), px = PANEL.x + PANEL.w, py = PANEL.y;
+  return { x: px + OX - PANEL.w * sc, y: py - OY, w: PANEL.w * sc, h: PANEL.h * sc, sc, px, py, dy: -OY };
+}
+const PANEL_X = () => panelBox().x; // where the side panel starts on screen
 const inBox = (p, b) => p && p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
 function drawTip() {
   if (state.modal) return;
@@ -1802,7 +1836,7 @@ function pager(key, total, per, y) { // ◀ 1/3 ▶ under a list; returns the pa
 function drawPanel() { // the side panel: shown only while a tab is open, sliding in from the right
   const k = state.panelK; if (k < 0.01) return;
   const n0 = ui.length, t0 = tips.length; ctx.save(); ctx.translate((1 - k) * 320, 0); ctx.globalAlpha = Math.min(1, k * 1.5);
-  anchored(OX, 0, () => drawPanelBody(state.tab || state.lastTab));
+  const pb = panelBox(); anchored(OX, pb.dy, () => drawPanelBody(state.tab || state.lastTab), pb.sc, pb.px, pb.py);
   ctx.restore();
   if (k < 0.95) { ui.length = n0; tips.length = t0; } // buttons answer once it has slid in
 }
@@ -2203,7 +2237,7 @@ function tick() {
   ALPHA = acc / STEP;
   drawFrame();
 }
-function drawFrame() { scenes[scene].draw(); if (window.DEV_OVERLAY) window.DEV_OVERLAY(ctx); } // the overlay: the tweak panel's Mover objetos, on this computer only
+function drawFrame() { scenes[scene].draw(); if (portrait()) drawTurnPhone(); if (window.DEV_OVERLAY) window.DEV_OVERLAY(ctx); } // the overlay: the tweak panel's Mover objetos, on this computer only
 function frame() { tick(); requestAnimationFrame(frame); }
 function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
 
