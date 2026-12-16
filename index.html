@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Bee a Gardener</title>
-<link rel="stylesheet" href="assets/fonts.css?v=2d9cba8">
+<link rel="stylesheet" href="assets/fonts.css?v=30ea098">
 <style>
   html, body { margin: 0; width: 100%; height: 100%; height: 100dvh; background: #dcebf5; overflow: hidden; touch-action: none; overscroll-behavior: none; }
   body { font-variant-numeric: tabular-nums; -webkit-user-select: none; user-select: none; }
@@ -18,9 +18,9 @@
 </head>
 <body>
 <canvas id="game"></canvas>
-<script src="config.js?v=2d9cba8"></script>
-<script src="assets/sprites.js?v=2d9cba8"></script>
-<script src="assets/sounds.js?v=2d9cba8"></script>
+<script src="config.js?v=30ea098"></script>
+<script src="assets/sprites.js?v=30ea098"></script>
+<script src="assets/sounds.js?v=30ea098"></script>
 <script>
 'use strict';
 // Bee a Gardener: a cozy idle garden. Plant flowers in isometric beds; worker bees fly out,
@@ -118,7 +118,7 @@ const IMG = {};
   'bush-c', 'bush-d', 'tree-a', 'tree-b', 'wild-white', 'wild-pink', 'greenhouse',
   'rock-pebbles', 'rock-pile', 'rock-stone', 'rock-pebbled', 'rock-slab', 'rock-cairn', 'rock-crag', 'rock-arch',
   'deco-grass-tuft', 'deco-grass-clump', 'deco-grass-bunch', 'deco-grass-low', 'deco-grass-tall', 'deco-grass-reed',
-  'deco-daisy', 'deco-daisies', 'deco-daisy-bouquet', 'deco-daisy-bush', 'deco-pink', 'deco-pinks', 'deco-pink-bouquet', 'deco-pink-bush', 'struct-throne', 'struct-fountain'].forEach(n => {
+  'deco-daisy', 'deco-daisies', 'deco-daisy-bouquet', 'deco-daisy-bush', 'deco-pink', 'deco-pinks', 'deco-pink-bouquet', 'deco-pink-bush', 'struct-throne', 'struct-fountain', 'struct-apiary', 'struct-nest'].forEach(n => {
   const im = new Image(); im.src = (window.SPRITES && SPRITES[n]) || `assets/${n}.png`; IMG[n] = im;
 });
 const ok = im => im && im.complete && im.naturalWidth > 0;
@@ -241,6 +241,17 @@ function labBox(at = LAB) { // the greenhouse's tap area, from its sprite: half 
   const b = iso(at.i, at.j), k = ghK(), ax = 0.91 * GH.ax * k, ay = 0.4 * GH.ax * k, tall = Math.round(GH.ay * k);
   return { x: b.x - ax, y: b.y - tall - 8, w: ax * 2, h: tall + 8 + ay, bx: b.x, by: b.y, top: b.y - tall, ay };
 }
+const NEST = { get i() { return bldAt('nest', 'i'); }, get j() { return bldAt('nest', 'j'); }, get f() { return bldAt('nest', 'f'); } }; // the Ninho de Operárias
+const NEST_ART_W = 70; // the code-drawn nest's width at scale 1
+const NEST_OLD_JELLY = 3; // what each level of the old Ninho structure cost in Royal Jelly, paid back to saves that built it
+const nestK = () => tune.nestWidth / NEST_ART_W;
+function nestBox(at = NEST) { // the nest's tap area, from its sprite (art: you) once it has loaded; (bx, by) its ground point, top its roof
+  const b = iso(at.i, at.j), im = IMG['struct-nest'], w = tune.nestWidth;
+  const h = ok(im) ? w * im.naturalHeight / im.naturalWidth : 112 * nestK(), ay = ok(im) ? tune.nestGround : 106 / 112;
+  return { x: b.x - w / 2, y: b.y - h * ay, w, h, bx: b.x, by: b.y, top: b.y - h * ay, ay: h * (1 - ay) };
+}
+const BLD = { hive: () => HIVE, lab: () => LAB, nest: () => NEST }; // the buildings that move
+const houseBox = (h, at) => h === 'lab' ? labBox(at) : nestBox(at);
 const plotCenter = p => iso(p.i + 0.5, p.j + 0.5);
 const flowerPoint = p => { const c = plotCenter(p); return { x: c.x, y: c.y - 30 }; };
 
@@ -443,7 +454,8 @@ let scene, state;
 const mult = () => 1 + structEff('throne'); // the Trono da Rainha, while it burns pollen
 const cap = () => tune.storeBase * Math.pow(tune.storeGrowth, state.up.store - 1);
 const interval = () => Math.max(tune.minInterval, tune.convertInterval * Math.pow(tune.speedFactor, state.up.speed - 1));
-const batch = () => (tune.convertBatch + tune.batchPerSpeed * (state.up.speed - 1)) * mult(); // Royal Jelly speeds the hive as much as it speeds the bees
+const batch = () => tune.convertBatch * Math.pow(tune.batchGrowth ?? 1.25, state.up.speed - 1) * mult(); // grows by a share per level, as the nectar coming in does; the Trono speeds the hive as much as it speeds the bees
+const convertRate = () => batch() / interval(); // nectar the hive turns into honey a second, at most
 const ratio = () => tune.honeyPerNectar * Math.pow(tune.effGrowth, state.up.eff - 1); // honey made from 1 nectar
 const beeCost = () => ({ honey: Math.ceil(tune.beeCostHoney * Math.pow(tune.beeCostGrowth, state.beesBought)), pollen: Math.ceil(tune.beeCostPollen * Math.pow(tune.beeCostGrowth, state.beesBought)) });
 const plotsOpen = () => state.plots.filter(p => p.open).length;
@@ -480,7 +492,7 @@ const UPG = {
   store: { name: 'Armazém', icon: 'icon-nectar', base: 'storeUpCost', growth: 'storeUpGrowth' },
 };
 const UPG_TIP = { // what each hive upgrade does, with today's numbers
-  speed: () => `A cada ${interval().toFixed(2)}s a colmeia pega até ${fmt(batch())} néctar e transforma em mel. Cada nível deixa isso mais rápido e o lote um pouco maior.`,
+  speed: () => `A cada ${interval().toFixed(2)}s a colmeia pega até ${fmt(batch())} néctar e transforma em mel. Cada nível deixa isso mais rápido e o lote ${pct(tune.batchGrowth - 1)}% maior: hoje são até ${fmt(convertRate())} néctar por segundo.`,
   eff: () => `Quanto mel sai de 1 néctar: agora ${ratio().toFixed(2)}. A colmeia gasta o mesmo néctar, mas cada nível tira mais mel dele.`,
   store: () => `A colmeia guarda até ${fmt(cap())} néctar. Quando enche, as abelhas esperam na porta até abrir espaço: nada se perde, mas o trabalho para.`,
 };
@@ -500,7 +512,7 @@ const upQuote = k => quote(state.up[k], tune.upgradeMaxLevel, l => upCost(k, l))
 // Flower upgrades (the Unity flower management panel): each flower kind has a level; every
 // level adds a share of its base nectar and pollen per visit, for every bed of that kind.
 const flowerMult = id => 1 + tune.flowerYieldPerLevel * (state.flowerLv[id] - 1);
-const yieldOf = (id, k) => fv(id, k) * flowerMult(id) * mult() * (k === 'Nectar' ? fertN() * (1 + decoBonus()) : fertP() * (1 + structEff('apiary'))); // k: 'Nectar' or 'Pollen'
+const yieldOf = (id, k) => fv(id, k) * flowerMult(id) * mult() * (k === 'Nectar' ? fertN() * (1 + decoBonus()) : fertP()); // k: 'Nectar' or 'Pollen'
 const flowerUpCost = (id, lvl) => Math.ceil(Math.max(1, fv(id, 'Cost')) * tune.flowerUpCostMult * Math.pow(tune.flowerUpGrowth, lvl - 1));
 const flowerQuote = id => quote(state.flowerLv[id], tune.flowerMaxLevel, l => flowerUpCost(id, l));
 
@@ -532,7 +544,17 @@ const RES_TIP = { // what each research does, with today's numbers (the hover ba
   gather: () => `A abelha passa menos tempo colhendo em cada flor: cada nível corta ${pct(tune.techGather)}% do tempo. Agora: ${collectTimeNow().toFixed(2)}s por flor.`,
 };
 const resTip = r => r.flower ? RES_TIP.flower(r) : RES_TIP[r.id]();
-const LAB_CATS = [['flowers', 'Flores'], ['fert', 'Adubos'], ['bees', 'Abelhas']];
+// Two research houses, each with its own timer: the Estufa researches plants, the Ninho de Operárias bees.
+// run: the state key of what each is researching now; pop, cd: its tap bounce and tap cooldown.
+const HOUSES = {
+  lab: { name: 'Estufa', title: 'LABORATÓRIO', run: 'lab', cats: [['flowers', 'Flores'], ['fert', 'Adubos']], level: () => tune.labLevel, icon: 'flask',
+    tip: 'Pesquisa uma coisa de planta de cada vez, pagando mel e pólen. O tempo corre mesmo com o jogo fechado, e o que foi pesquisado fica depois de Enxamear.' },
+  nest: { name: 'Ninho de Operárias', title: 'NINHO DE OPERÁRIAS', run: 'nestRun', cats: [['bees', 'Abelhas']], level: () => tune.nestLevel, icon: 'icon-bee',
+    tip: 'Pesquisa uma coisa das abelhas de cada vez, ao mesmo tempo que a Estufa. O tempo corre mesmo com o jogo fechado, e o que foi pesquisado fica depois de Enxamear.' },
+};
+/** The house that researches r: bee research in the Ninho, the rest in the Estufa. */
+const houseOf = r => r.cat === 'bees' ? 'nest' : 'lab';
+const runOf = h => state[HOUSES[h].run];
 const rl = id => state.res[id];
 const resMax = r => r.flower ? 1 : tune.labMaxLevel;
 const resCost = r => { const g = Math.pow(tune.labCostGrowth, rl(r.id)); return { honey: Math.ceil(tune[`res${r.key}Honey`] * g), pollen: Math.ceil(tune[`res${r.key}Pollen`] * g) }; };
@@ -540,15 +562,17 @@ const resTime = r => tune[`res${r.key}Time`] * Math.pow(tune.labTimeGrowth, rl(r
 const fertN = () => 1 + tune.fertNectar * rl('nectar');
 const fertP = () => 1 + tune.fertPollen * rl('pollen');
 const rechargeOf = id => fv(id, 'Recharge') * Math.pow(1 - tune.fertRecharge, rl('recharge')) * (1 - structEff('fountain'));
-const beeSpeedNow = () => tune.beeSpeed * (1 + tune.techWings * rl('wings')) * (1 + structEff('nest'));
+const beeSpeedNow = () => tune.beeSpeed * (1 + tune.techWings * rl('wings'));
 const cargoMult = () => 1 + tune.techBasket * rl('basket');
-const collectTimeNow = () => tune.collectTime * Math.pow(1 - tune.techGather, rl('gather')) / (1 + structEff('nest'));
+const collectTimeNow = () => tune.collectTime * Math.pow(1 - tune.techGather, rl('gather'));
 const flowerOpen = id => state.level >= fv(id, 'Level') && (!FL(id).res || rl(id) >= 1);
-const labOpen = () => state.level >= tune.labLevel; // the greenhouse opens at a player level
-function openLab(cat) { // every way into the lab goes through here
-  if (!labOpen()) { toast(`O Laboratório abre no nível ${tune.labLevel}`); sfx.no(); return false; }
-  state.sel = -1; state.tab = 'lab'; if (cat) state.labCat = cat; sfx.tap(); return true;
+const houseOpen = h => state.level >= HOUSES[h].level(); // each house opens at a player level
+const labOpen = () => houseOpen('lab');
+function openHouse(h, cat) { // every way into a research house goes through here
+  if (!houseOpen(h)) { toast(`${h === 'lab' ? 'O Laboratório' : 'O ' + HOUSES[h].name} abre no nível ${HOUSES[h].level()}`); sfx.no(); return false; }
+  state.sel = -1; state.tab = h; if (cat) state.labCat = cat; sfx.tap(); return true;
 }
+const openLab = cat => openHouse('lab', cat);
 
 function newBee() {
   const h = hiveBox(), a = rng() * Math.PI * 2;
@@ -567,7 +591,7 @@ function reset() {
     floats: [], toasts: [], modal: null, goalDone: false, missions: MISSIONS.map(() => false), mNote: MISSIONS.map(() => false), hiveCd: 0, hivePop: 0,
     disp: { honey: tune.startHoney, nectar: 0, pollen: 0, xp: 0 },
     win: { honey: 0, pollen: 0, t: 0 }, rateHoney: 0, ratePollen: 0, rateNectar: 0, saveT: 0,
-    res: Object.fromEntries(RES.map(r => [r.id, 0])), lab: null, pinTip: null, labCat: 'flowers', labCd: 0, labPop: 0,
+    res: Object.fromEntries(RES.map(r => [r.id, 0])), lab: null, nestRun: null, pinTip: null, labCat: 'flowers', labCd: 0, labPop: 0, nestCd: 0, nestPop: 0,
   };
   for (let k = 0; k < tune.startBees; k++) state.bees.push(newBee());
   camHome();
@@ -575,27 +599,34 @@ function reset() {
 const owned = p => p.built && p.lot < state.lots; // a bed on land you have (a lot's beds once built)
 const bedsOwned = () => state.plots.filter(owned).length;
 const freeSlot = () => state.plots.findIndex(p => p.lot >= 0 && p.lot < state.lots && !p.built); // room for one more bed on the land bought
-function bedOk(i, j, skip = -1, skipStruct = null) { // a whole free cell of land you have: off the beds (but skip, the one being moved), the buildings, the scenery and the decorations
+function bedOk(i, j, skip = -1, skipStruct = -1) { // a whole free cell of land you have: off the beds (but skip, the one being moved), the buildings, the scenery and the decorations; skipStruct: the index of the structure being moved
   const m = 0.2, cx = i + 0.5, cy = j + 0.5, near = (a, b, r) => Math.hypot(cx - a, cy - b) < r;
   const land = landRects(); // every part of the cell on land you have (it may sit across the island's edge and a lot's)
   for (let a = 0; a <= 2; a++) for (let b = 0; b <= 2; b++) if (!land.some(r => inRect(r, i + a / 2, j + b / 2))) return false;
   if (state.plots.some((p, k) => k !== skip && owned(p) && p.i === i && p.j === j)) return false;
   if (structCell(i, j, skipStruct)) return false;
-  if (near(HIVE.i, HIVE.j, 1 + tune.decoSceneryGap / 2) || near(LAB.i, LAB.j, 1 + tune.decoSceneryGap / 2)) return false;
+  if ([HIVE, LAB, NEST].some(o => near(o.i, o.j, 1 + tune.decoSceneryGap / 2))) return false;
   if (DECOR.some(([, key]) => near(tune[key + 'I'], tune[key + 'J'], tune.decoSceneryGap))) return false;
   return !state.decos.some(d => d.i > i - m && d.i < i + 1 + m && d.j > j - m && d.j < j + 1 + m);
 }
 // What the Jardim tab builds: one card each. room: how many more fit on the land bought.
 // Structures: built and levelled with Royal Jelly; each burns pollen from its tank to keep its passive on.
+// multi: built many times, no tank and no levels (the Apiário: each one makes room for apiaryBees more bees).
 const STRUCTS = [
   { id: 'throne', name: 'Trono da Rainha', what: 'produção de tudo', eff: e => `+${pct(e)}% produção` },
   { id: 'fountain', name: 'Fonte', what: 'recarga das flores', eff: e => `−${pct(e)}% recarga` },
-  { id: 'apiary', name: 'Apiário', what: 'pólen por visita', eff: e => `+${pct(e)}% pólen` },
-  { id: 'nest', name: 'Ninho de Operárias', what: 'abelhas mais rápidas', eff: e => `+${pct(e)}% velocidade` },
+  { id: 'apiary', name: 'Apiário', what: 'mais vagas de abelha', multi: true },
 ];
 const STRUCT_BY = Object.fromEntries(STRUCTS.map(t => [t.id, t]));
 const MODES = ['Baixa', 'Média', 'Alta'];
-const structOf = id => state && state.structs ? state.structs.find(t => t.id === id) : null;
+const structOf = id => state && state.structs ? state.structs.find(t => t.id === id) : null; // the one built of a kind (never multi)
+const selStruct = () => state.structs[state.structSel]; // the structure whose panel is open: structSel is its index
+const tank = t => !STRUCT_BY[t.id].multi; // it burns pollen from a tank
+const structLit = t => !tank(t) || t.fuel > 0;
+/** How many Apiários stand in the garden. */
+const apiaries = () => state.structs.filter(t => t.id === 'apiary').length;
+/** The most bees the hive can have: beeBaseCap, plus apiaryBees for each Apiário. */
+const beeCap = () => (tune.beeBaseCap ?? 5) + (tune.apiaryBees ?? 5) * apiaries(); // defaults for an old cached config.js
 const modeShare = m => [tune.structLowShare, tune.structMidShare, 1][m];
 const modeCost = m => [1, tune.structMidCost, tune.structHighCost][m];
 const structMaxEff = t => t.lv * tune[t.id + 'Eff']; // the effect at Alta
@@ -603,10 +634,11 @@ const structFull = t => structMaxEff(t) * modeShare(t.mode); // the effect while
 function structEff(id) { const t = structOf(id); return t && t.fuel > 0 ? structFull(t) : 0; }
 const structBurn = (t, m = t.mode) => tune[t.id + 'Burn'] * Math.pow(tune.structBurnGrowth, t.lv - 1) * modeCost(m); // pollen a second
 const structCap = t => structBurn(t, 2) * tune.structTankMinutes * 60;
-const structCost = (id, lv = 0) => tune[id + 'Jelly'] * (lv + 1); // jelly to build (lv 0) or to go from lv to lv + 1
+const structCost = (id, lv = 0) => tune[id + 'Jelly'] * ((STRUCT_BY[id].multi ? apiaries() : lv) + 1); // jelly to build (lv 0) or to go from lv to lv + 1; a multi one costs more with each built
 function refuel(t) { const n = Math.min(state.pollen, structCap(t) - t.fuel); if (n > 0) { state.pollen -= n; t.fuel += n; } return n; }
 function burnStructs(dt) { // the tanks burn; with Abastecer sozinho on, they top up from the pollen you have
   for (const t of state.structs) {
+    if (!tank(t)) continue;
     if (t.auto) refuel(t);
     const had = t.fuel > 0; t.fuel = Math.max(0, t.fuel - structBurn(t) * dt);
     if (t.auto) refuel(t);
@@ -615,25 +647,26 @@ function burnStructs(dt) { // the tanks burn; with Abastecer sozinho on, they to
   }
 }
 function startBuildStruct(id) {
-  if (structOf(id)) { state.structSel = id; state.tab = 'struct'; return false; }
+  const D = STRUCT_BY[id], have = structOf(id);
+  if (!D.multi && have) { state.structSel = state.structs.indexOf(have); state.tab = 'struct'; return false; }
+  if (D.multi && apiaries() >= tune.apiaryMax) { toast(`No máximo ${tune.apiaryMax} apiários`); sfx.no(); return false; }
   const c = structCost(id);
   if (state.jelly < c) { toast('Falta Geleia Real: ganhe ao Enxamear'); sfx.no(); return false; }
   const at = freeCellNear(); if (!at) { toast('Sem lugar livre: mova ou venda algo'); sfx.no(); return false; }
   state.place = { struct: id, i: at.i, j: at.j, from: -1 }; state.tab = null; state.sel = -1; state.decoSel = -1; sfx.tap(); return true;
 }
-function levelStruct(id) {
-  const t = structOf(id); if (!t) return false;
-  if (t.lv >= tune.structMaxLevel) return false;
-  const c = structCost(id, t.lv);
+function levelStruct(t) {
+  if (!t || !tank(t) || t.lv >= tune.structMaxLevel) return false;
+  const id = t.id, c = structCost(id, t.lv);
   if (state.jelly < c) { toast('Falta Geleia Real: ganhe ao Enxamear'); sfx.no(); return false; }
   state.jelly -= c; t.lv++; t.pop = 1; if (t.auto) refuel(t);
   const g = iso(t.i + 0.5, t.j + 0.5); float(g.x, g.y - 90, `Nível ${t.lv}!`, '#2f7a12');
   sfx.level(); events.push({ type: 'struct', id, lv: t.lv }); save(); return true;
 }
-const structCell = (i, j, skip = null) => state.structs.some(t => t.id !== skip && t.i === i && t.j === j);
+const structCell = (i, j, skip = -1) => state.structs.some((t, k) => k !== skip && t.i === i && t.j === j); // skip: the index of the one being moved
 function structAt(x, y) { // the structure under a world point
-  for (const t of state.structs) { const g = iso(t.i + 0.5, t.j + 0.5); if (Math.abs(x - g.x) < 60 && y > g.y - 100 && y < g.y + TH / 2) return t.id; }
-  return null;
+  for (let k = state.structs.length - 1; k >= 0; k--) { const t = state.structs[k], g = iso(t.i + 0.5, t.j + 0.5); if (Math.abs(x - g.x) < 60 && y > g.y - 100 && y < g.y + TH / 2) return k; } // its index; front-most first
+  return -1;
 }
 function freeCellNear() { // the free cell nearest the middle of the screen
   const w = toWorld(W / 2, H / 2 + 60), ij = toIJ(w.x, w.y);
@@ -649,17 +682,17 @@ const BUILDS = [
     info() { const r = this.room(), all = 4 * state.lots; return state.lots ? `${all - r} de ${all} feitos` : 'sem terreno'; } },
 ];
 const placeCell = P => ({ i: Math.floor(P.i), j: Math.floor(P.j) }); // a bed being placed snaps to the cell under it
-function bldOk(k, i, j) { // the hive or the greenhouse standing at (i, j): on land you have, clear of the beds, the structures, the other building, the scenery and the decorations
-  const r = 1 + tune.decoSceneryGap / 2 - 0.05, near = (a, b, R) => Math.hypot(i - a, j - b) < R, o = k === 'hive' ? LAB : HIVE, land = landRects();
+function bldOk(k, i, j) { // the hive or the greenhouse standing at (i, j): on land you have, clear of the beds, the structures, the other building, the scenery and the decorations; skipStruct: the index of the structure being moved
+  const r = 1 + tune.decoSceneryGap / 2 - 0.05, near = (a, b, R) => Math.hypot(i - a, j - b) < R, others = Object.keys(BLD).filter(x => x !== k).map(x => BLD[x]()), land = landRects();
   for (const [a, b] of [[0, 0], [-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]]) if (!land.some(R => inRect(R, i + a, j + b))) return false;
   if (state.plots.some(p => owned(p) && near(p.i + 0.5, p.j + 0.5, r))) return false;
   if (state.structs.some(t => near(t.i + 0.5, t.j + 0.5, r))) return false;
-  if (near(o.i, o.j, tune.buildingGap)) return false;
+  if (others.some(o => near(o.i, o.j, tune.buildingGap))) return false;
   if (DECOR.some(([, key]) => near(tune[key + 'I'], tune[key + 'J'], tune.buildingSceneryGap))) return false;
   return !state.decos.some(d => near(d.i, d.j, r));
 }
 const turnPlace = () => { const P = state.place; if (!P || P.bed) return; P.f = P.f ? 0 : 1; sfx.tap(); }; // Girar: what is being placed faces the other way
-const placeGood = P => P.bld ? bldOk(P.bld, P.i, P.j) : P.struct ? bedOk(placeCell(P).i, placeCell(P).j, -1, P.from >= 0 ? P.struct : null) : P.bed ? bedOk(placeCell(P).i, placeCell(P).j, P.from) : placeOk(P.i, P.j, P.from);
+const placeGood = P => P.bld ? bldOk(P.bld, P.i, P.j) : P.struct ? bedOk(placeCell(P).i, placeCell(P).j, -1, P.from) : P.bed ? bedOk(placeCell(P).i, placeCell(P).j, P.from) : placeOk(P.i, P.j, P.from);
 function startBuild() { // a new bed shows up mid-screen, ready to drag; it is built locked, and opened with honey like the others
   if (freeSlot() < 0) { toast(state.lots < LOTS.length ? 'Sem espaço: compre um terreno (toque no terreno à venda)' : 'Todos os canteiros já foram construídos'); sfx.no(); return false; }
   const best = freeCellNear(); // it shows up on the free cell nearest the middle of the screen
@@ -681,7 +714,7 @@ function placeOk(i, j, skip = -1) { // free grass: on land you have, off the bed
   if (!landRects().some(r => i > r.i0 + m && i < r.i1 - m && j > r.j0 + m && j < r.j1 - m)) return false;
   if (state.plots.some(p => owned(p) && i > p.i - m && i < p.i + 1 + m && j > p.j - m && j < p.j + 1 + m)) return false;
   if (state.structs.some(t => i > t.i - m && i < t.i + 1 + m && j > t.j - m && j < t.j + 1 + m)) return false;
-  if (near(HIVE.i, HIVE.j, 1 + tune.decoSceneryGap / 2) || near(LAB.i, LAB.j, 1 + tune.decoSceneryGap / 2)) return false;
+  if ([HIVE, LAB, NEST].some(o => near(o.i, o.j, 1 + tune.decoSceneryGap / 2))) return false;
   if (DECOR.some(([, key]) => near(tune[key + 'I'], tune[key + 'J'], tune.decoSceneryGap))) return false;
   return !state.decos.some((d, k) => k !== skip && near(d.i, d.j, tune.decoGap));
 }
@@ -711,13 +744,13 @@ function confirmPlace() {
 }
 function confirmStruct() { // put down a structure: a new one is paid now, with Royal Jelly
   const P = state.place, { i, j } = placeCell(P), D = STRUCT_BY[P.struct];
-  if (!bedOk(i, j, -1, P.from >= 0 ? P.struct : null)) { toast('Escolha um lugar livre no terreno'); sfx.no(); return false; }
+  if (!bedOk(i, j, -1, P.from)) { toast('Escolha um lugar livre no terreno'); sfx.no(); return false; }
   const g = iso(i + 0.5, j + 0.5);
-  if (P.from >= 0) { Object.assign(structOf(P.struct), { i, j, f: P.f ? 1 : 0, pop: 1 }); float(g.x, g.y - 90, 'No lugar novo!', '#2f7a12'); }
+  if (P.from >= 0) { Object.assign(state.structs[P.from], { i, j, f: P.f ? 1 : 0, pop: 1 }); float(g.x, g.y - 90, 'No lugar novo!', '#2f7a12'); }
   else {
     const c = structCost(P.struct); if (state.jelly < c) { toast('Falta Geleia Real'); sfx.no(); return false; }
-    state.jelly -= c; const t = { id: P.struct, lv: 1, i, j, fuel: 0, mode: 0, auto: true, f: P.f ? 1 : 0, pop: 1, fa: 0 }; state.structs.push(t); refuel(t); // starts at Baixa: it burns little
-    float(g.x, g.y - 90, D.name, '#2f7a12'); state.structSel = P.struct; state.tab = 'struct';
+    state.jelly -= c; const t = { id: P.struct, lv: 1, i, j, fuel: 0, mode: 0, auto: true, f: P.f ? 1 : 0, pop: 1, fa: 0 }; state.structs.push(t); if (tank(t)) refuel(t); // starts at Baixa: it burns little
+    float(g.x, g.y - 90, D.multi ? `+${tune.apiaryBees} vagas de abelha` : D.name, '#2f7a12'); state.structSel = state.structs.length - 1; state.tab = 'struct';
   }
   state.place = null; sfx.buy(); events.push({ type: 'struct', id: P.struct, moved: P.from >= 0 }); save(); return true;
 }
@@ -726,7 +759,7 @@ function confirmBld() { // the hive or the greenhouse in its new place, facing t
   if (!bldOk(P.bld, P.i, P.j)) { toast('Escolha um lugar livre no terreno'); sfx.no(); return false; }
   (state.bld = state.bld || {})[P.bld] = { i: P.i, j: P.j, f: P.f ? 1 : 0 }; state.place = null;
   if (P.bld === 'hive') { const h = hiveBox(); state.hivePop = 1; state.bees.forEach(b => { if (b.st === 'back') fly(b, h.door, 'back'); }); float(h.top.x, h.top.y - 20, 'No lugar novo!', '#2f7a12'); } // bees on their way home turn to the new door
-  else { const lb = labBox(); state.labPop = 1; float(lb.bx, lb.top - 20, 'No lugar novo!', '#2f7a12'); }
+  else { const lb = houseBox(P.bld); state[P.bld + 'Pop'] = 1; float(lb.bx, lb.top - 20, 'No lugar novo!', '#2f7a12'); }
   sfx.plant(); events.push({ type: 'move', what: P.bld }); save(); return true;
 }
 function confirmBed() {
@@ -811,6 +844,7 @@ function bestFlower() { // the dearest flower the player can plant now
   return can.length ? can[can.length - 1].id : null;
 }
 function buyBee() {
+  if (state.bees.length >= beeCap()) { toast(`Limite de ${beeCap()} abelhas: construa um Apiário`); sfx.no(); return false; }
   const c = beeCost();
   if (state.honey < c.honey || state.pollen < c.pollen) { toast(state.honey < c.honey ? 'Falta mel' : 'Falta pólen'); sfx.no(); return false; }
   state.honey -= c.honey; state.pollen -= c.pollen; state.beesBought++;
@@ -870,27 +904,28 @@ function tapFlower(p) {
   sfx.tap(); return true;
 }
 function startResearch(id) {
-  const r = RES_BY[id];
-  if (state.lab) { toast('O laboratório já está pesquisando'); sfx.no(); return false; }
+  const r = RES_BY[id], h = houseOf(r), H = HOUSES[h];
+  if (runOf(h)) { toast(`${h === 'lab' ? 'O laboratório' : 'O ninho'} já está pesquisando`); sfx.no(); return false; }
   if (rl(id) >= resMax(r)) { toast('Pesquisa completa'); return false; }
   const c = resCost(r);
   if (state.honey < c.honey || state.pollen < c.pollen) { toast(state.honey < c.honey ? 'Falta mel' : 'Falta pólen'); sfx.no(); return false; }
   state.honey -= c.honey; state.pollen -= c.pollen;
-  const t = resTime(r); state.lab = { id, left: t, total: t };
-  const lb = labBox(); float(lb.bx, lb.top - 20, 'Pesquisando...', '#2a6f8a');
+  const t = resTime(r); state[H.run] = { id, left: t, total: t };
+  const lb = houseBox(h); float(lb.bx, lb.top - 20, 'Pesquisando...', '#2a6f8a');
   sfx.buy(); events.push({ type: 'research', id, level: rl(id) + 1 }); return true;
 }
-function finishResearch() {
-  const r = RES_BY[state.lab.id]; state.res[r.id]++; state.lab = null; state.labPop = 1;
+function finishResearch(h = 'lab') {
+  const r = RES_BY[runOf(h).id]; state.res[r.id]++; state[HOUSES[h].run] = null; state[h + 'Pop'] = 1;
   toast(r.flower ? `Pesquisa pronta: ${r.name} já pode ser plantada!` : `Pesquisa pronta: ${r.name} nível ${rl(r.id)}`, '#2f7a12');
-  const lb = labBox(); float(lb.bx, lb.top - 20, 'Pronto!', '#2f7a12', 'icon-sparkle');
+  const lb = houseBox(h); float(lb.bx, lb.top - 20, 'Pronto!', '#2f7a12', 'icon-sparkle');
   sfx.level(); events.push({ type: 'researchDone', id: r.id, level: rl(r.id) }); return r.name;
 }
-function tapLab() { // a tap helps the running research along
-  state.labPop = 1; sfx.tap();
-  if (!state.lab || state.labCd > 0 || tune.labTapSeconds <= 0) return false;
-  state.labCd = tune.tapCooldown; state.lab.left -= tune.labTapSeconds;
-  const lb = labBox(); float(lb.bx + (rng() - 0.5) * 40, lb.top - 10, `-${tune.labTapSeconds}s`, '#2a6f8a', 'icon-clock');
+function tapHouse(h = 'lab') { // a tap helps the running research along
+  state[h + 'Pop'] = 1; sfx.tap();
+  const run = runOf(h);
+  if (!run || state[h + 'Cd'] > 0 || tune.labTapSeconds <= 0) return false;
+  state[h + 'Cd'] = tune.tapCooldown; run.left -= tune.labTapSeconds;
+  const lb = houseBox(h); float(lb.bx + (rng() - 0.5) * 40, lb.top - 10, `-${tune.labTapSeconds}s`, '#2a6f8a', 'icon-clock');
   return true;
 }
 function claimMission(k) {
@@ -910,7 +945,7 @@ function checkGoal() {
 }
 function swarm() {
   const g = jellyGain(); if (!state.goalDone || g < 1) return false;
-  const keep = { jelly: state.jelly + g, swarms: state.swarms + 1, level: state.level, xp: state.xp, res: state.res, lab: state.lab, labCat: state.labCat, lots: state.lots, decos: state.decos, structs: state.structs, bld: state.bld, avatar: state.avatar }; // research, land, decorations, structures and where the hive and greenhouse stand stay
+  const keep = { jelly: state.jelly + g, swarms: state.swarms + 1, level: state.level, xp: state.xp, res: state.res, lab: state.lab, nestRun: state.nestRun, labCat: state.labCat, lots: state.lots, decos: state.decos, structs: state.structs, bld: state.bld, avatar: state.avatar }; // research, land, decorations, structures and where the hive and greenhouse stand stay
   const beds = state.plots.map(p => ({ i: p.i, j: p.j, built: p.built })); // beds stay where they were built or moved, locked again
   reset(); Object.assign(state, keep); state.plots.forEach((p, k) => Object.assign(p, beds[k])); state.disp.honey = state.honey; camHome();
   toast(`Novo jardim! Geleia Real: ${state.jelly}. Construa no Jardim`, '#2f7a12');
@@ -975,7 +1010,7 @@ function save() {
       at: Date.now(), honey: s.honey, nectar: s.nectar, pollen: s.pollen, jelly: s.jelly, gardenHoney: s.gardenHoney,
       swarms: s.swarms, xp: s.xp, level: s.level, beesBought: s.beesBought, bees: s.bees.length, up: s.up, flowerLv: s.flowerLv,
       plots: s.plots.map(p => [p.open ? 1 : 0, p.flower, p.built ? 1 : 0, p.i, p.j]), goalDone: s.goalDone, missions: s.missions,
-      rateHoney: s.rateHoney, ratePollen: s.ratePollen, muted, res: s.res, lab: s.lab, lots: s.lots, avatar: s.avatar, structs: s.structs.map(t => [t.id, t.lv, t.i, t.j, Math.round(t.fuel), t.mode, t.auto ? 1 : 0, t.f ? 1 : 0]), decos: s.decos.map(d => [d.id, +d.i.toFixed(3), +d.j.toFixed(3), d.paid || 0, d.f ? 1 : 0]),
+      rateHoney: s.rateHoney, ratePollen: s.ratePollen, muted, res: s.res, lab: s.lab, nestRun: s.nestRun, lots: s.lots, avatar: s.avatar, structs: s.structs.map(t => [t.id, t.lv, t.i, t.j, Math.round(t.fuel), t.mode, t.auto ? 1 : 0, t.f ? 1 : 0]), decos: s.decos.map(d => [d.id, +d.i.toFixed(3), +d.j.toFixed(3), d.paid || 0, d.f ? 1 : 0]),
       bld: s.bld && Object.fromEntries(Object.entries(s.bld).map(([k, b]) => [k, [+b.i.toFixed(3), +b.j.toFixed(3), b.f ? 1 : 0]])),
     }));
   } catch (e) { /* private mode: play on without saving */ }
@@ -993,10 +1028,13 @@ function load() {
   if (Number.isFinite(d.lots)) s.lots = Math.max(0, Math.min(LOTS.length, Math.floor(d.lots)));
   if (Array.isArray(d.decos)) s.decos = d.decos.filter(v => Array.isArray(v) && DECO_BY[v[0]] && Number.isFinite(v[1]) && Number.isFinite(v[2]))
     .map(v => ({ id: v[0], i: v[1], j: v[2], paid: Number.isFinite(v[3]) ? v[3] : 0, f: v[4] ? 1 : 0 }));
-  if (d.bld && typeof d.bld === 'object') ['hive', 'lab'].forEach(k => { const v = d.bld[k]; if (Array.isArray(v) && Number.isFinite(v[0]) && Number.isFinite(v[1])) (s.bld = s.bld || {})[k] = { i: v[0], j: v[1], f: v[2] ? 1 : 0 }; });
+  if (d.bld && typeof d.bld === 'object') Object.keys(BLD).forEach(k => { const v = d.bld[k]; if (Array.isArray(v) && Number.isFinite(v[0]) && Number.isFinite(v[1])) (s.bld = s.bld || {})[k] = { i: v[0], j: v[1], f: v[2] ? 1 : 0 }; });
+  if (Array.isArray(d.structs)) d.structs.forEach(v => { if (Array.isArray(v) && v[0] === 'nest') { // the Ninho was a structure: its jelly and its tank come back
+    const lv = Math.max(1, Math.floor(v[1]) || 1); s.jelly += NEST_OLD_JELLY * lv * (lv + 1) / 2; s.pollen += Math.max(0, +v[4] || 0); } });
   if (Array.isArray(d.structs)) s.structs = d.structs.filter(v => Array.isArray(v) && STRUCT_BY[v[0]] && Number.isInteger(v[2]) && Number.isInteger(v[3]))
-    .filter((v, k, a) => a.findIndex(w => w[0] === v[0]) === k)
+    .filter((v, k, a) => STRUCT_BY[v[0]].multi || a.findIndex(w => w[0] === v[0]) === k)
     .map(v => ({ id: v[0], lv: Math.max(1, Math.min(tune.structMaxLevel, Math.floor(v[1]) || 1)), i: v[2], j: v[3], fuel: Math.max(0, +v[4] || 0), mode: [0, 1, 2].includes(v[5]) ? v[5] : 1, auto: v[6] !== 0, f: v[7] ? 1 : 0, pop: 0 }));
+  s.structs.forEach(t => { if (!tank(t) && t.fuel > 0) { s.pollen += t.fuel; t.fuel = 0; } }); // an Apiário from an older save: its tank comes back as pollen
   if (Array.isArray(d.plots)) d.plots.forEach((v, k) => {
     const p = s.plots[k]; if (!p || !Array.isArray(v)) return;
     if (p.lot >= 0) p.built = v.length < 3 ? p.lot < s.lots : !!v[2]; // a save from before building: the beds of land bought stand where they used to
@@ -1010,10 +1048,13 @@ function load() {
   setMuted(!!d.muted);
   const away = Math.max(0, (Date.now() - (d.at || Date.now())) / 1000);
   let done = null; // research runs on real time, the whole time away
-  if (d.lab && RES_BY[d.lab.id] && Number.isFinite(d.lab.left) && rl(d.lab.id) < resMax(RES_BY[d.lab.id])) {
-    s.lab = { id: d.lab.id, left: d.lab.left - away, total: Number.isFinite(d.lab.total) ? d.lab.total : d.lab.left };
-    if (s.lab.left <= 0) done = finishResearch();
+  for (const v of [d.lab, d.nestRun]) { // a bee research left running in the Estufa by an older save goes on in the Ninho
+    if (!v || !RES_BY[v.id] || !Number.isFinite(v.left) || rl(v.id) >= resMax(RES_BY[v.id])) continue;
+    const h = houseOf(RES_BY[v.id]); if (runOf(h)) continue;
+    s[HOUSES[h].run] = { id: v.id, left: v.left - away, total: Number.isFinite(v.total) ? v.total : v.left };
+    if (runOf(h).left <= 0) done = finishResearch(h);
   }
+  if (s.labCat === 'bees') s.labCat = 'flowers';
   if (away > 0) for (const t of s.structs) { // the tanks burnt while you were away; Abastecer sozinho drew on the pollen you had
     let need = structBurn(t) * away; const a = Math.min(need, t.fuel); t.fuel -= a; need -= a;
     if (t.auto && need > 0) { const b = Math.min(need, s.pollen); s.pollen -= b; }
@@ -1036,9 +1077,9 @@ function update(dt) {
   for (const p of s.plots) { p.recharge = Math.max(0, p.recharge - dt); p.tapCd = Math.max(0, p.tapCd - dt); p.pop = Math.max(0, p.pop - dt * 2.5); }
   for (const b of s.bees) updateBee(b, dt);
   if (s.pinTip) { s.pinTip.t -= dt; if (s.pinTip.t <= 0) s.pinTip = null; }
-  s.labCd = Math.max(0, s.labCd - dt); s.labPop = Math.max(0, s.labPop - dt * 4);
+  for (const h of Object.keys(HOUSES)) { s[h + 'Cd'] = Math.max(0, s[h + 'Cd'] - dt); s[h + 'Pop'] = Math.max(0, s[h + 'Pop'] - dt * 4); }
   burnStructs(dt); for (const t of s.structs) t.pop = Math.max(0, (t.pop || 0) - dt * 2.5);
-  if (s.lab) { s.lab.left -= dt; if (s.lab.left <= 0) finishResearch(); }
+  for (const h of Object.keys(HOUSES)) { const run = runOf(h); if (run) { run.left -= dt; if (run.left <= 0) finishResearch(h); } }
   if (scene === 'play') MISSIONS.forEach((m, k) => { if (!s.mNote[k] && missionReady(k)) { s.mNote[k] = true; toast('Missão pronta! Resgate em Missões', '#2f7a12'); } });
   // The hive turns nectar into honey, a batch at a time.
   s.convertT += dt;
@@ -1081,17 +1122,17 @@ function worldTap(x, y) {
   if (state.place) { const ij = toIJ(x, y); state.place.i = ij.i; state.place.j = ij.j; return; } // placing: a tap moves the decoration or bed there
   if (state.moveMode) { // Mover: a tap picks up a decoration, a structure or a bed
     const d = decoAt(x, y); if (d >= 0) { movePlace(d); return; }
-    const st = structAt(x, y); if (st) { const t = structOf(st); state.place = { struct: st, i: t.i + 0.5, j: t.j + 0.5, f: t.f || 0, from: 0 }; sfx.tap(); return; }
+    const st = structAt(x, y); if (st >= 0) { const t = state.structs[st]; state.place = { struct: t.id, i: t.i + 0.5, j: t.j + 0.5, f: t.f || 0, from: st }; sfx.tap(); return; }
     const k = plotAt(x, y); if (k >= 0) { const p = state.plots[k]; state.place = { bed: true, i: p.i + 0.5, j: p.j + 0.5, from: k }; sfx.tap(); return; }
     const h = hiveBox(); if (x > h.x + h.w * 0.12 && x < h.x + h.w * 0.88 && y > h.y + h.h * 0.08 && y < h.y + h.h * 0.85) { state.place = { bld: 'hive', i: HIVE.i, j: HIVE.j, f: HIVE.f, from: 0 }; sfx.tap(); return; }
-    const lb = labBox(); if (x > lb.x && x < lb.x + lb.w && y > lb.y && y < lb.y + lb.h) { state.place = { bld: 'lab', i: LAB.i, j: LAB.j, f: LAB.f, from: 0 }; sfx.tap(); }
+    for (const h of ['nest', 'lab']) { const lb = houseBox(h), B = BLD[h](); if (x > lb.x && x < lb.x + lb.w && y > lb.y && y < lb.y + lb.h) { state.place = { bld: h, i: B.i, j: B.j, f: B.f, from: 0 }; sfx.tap(); return; } }
     return;
   }
   const dk = decoAt(x, y);
   if (dk >= 0 && dk !== state.decoSel) { state.decoSel = dk; state.tab = null; state.sel = -1; sfx.tap(); return; } // its Mover / Vender menu
   if (state.decoSel >= 0) { state.decoSel = -1; return; } // a tap away closes the menu
   const st = structAt(x, y);
-  if (st) { const t = structOf(st); t.pop = 1; state.structSel = st; state.tab = 'struct'; state.sel = -1; sfx.tap(); return; } // its own panel
+  if (st >= 0) { const t = state.structs[st]; t.pop = 1; state.structSel = st; state.tab = 'struct'; state.sel = -1; sfx.tap(); return; } // its own panel
   const h = hiveBox();
   const k = plotAt(x, y);
   if (k >= 0) {
@@ -1104,8 +1145,9 @@ function worldTap(x, y) {
     return;
   }
   if (x > h.x + h.w * 0.12 && x < h.x + h.w * 0.88 && y > h.y + h.h * 0.08 && y < h.y + h.h * 0.85) { tapHive(); state.tab = 'upgrades'; return; } // the hive opens its upgrades
-  const lb = labBox();
-  if (x > lb.x && x < lb.x + lb.w && y > lb.y && y < lb.y + lb.h) { if (labOpen()) tapLab(); openLab(); return; } // the greenhouse opens the Research Lab (or says its level)
+  for (const h of ['nest', 'lab']) { // each house opens its research (or says its level)
+    const lb = houseBox(h); if (x > lb.x && x < lb.x + lb.w && y > lb.y && y < lb.y + lb.h) { if (houseOpen(h)) tapHouse(h); openHouse(h); return; }
+  }
   const L = LOTS[state.lots], ij = toIJ(x, y);
   if (L && inRect(L, ij.i, ij.j)) { // the lot on sale opens its own panel, where it is sold
     state.sel = -1; state.tab = 'land'; sfx.tap();
@@ -1256,15 +1298,16 @@ function drawFountainWater(x0, y0, w, h, k, T) {
   }
   ctx.drawImage(fwCanvas, x0, y0, w, h);
 }
-function drawStruct(id, x, y, k = 1, lit = true, t = null, fl = t ? t.f : 0) { // fl: turned (drawn mirrored)
+function drawStruct(id, x, y, k = 1, lit = true, t = null, fl = t ? t.f : 0, bare = false) { // fl: turned (drawn mirrored); bare: no shadow of its own (the Ninho, whose shadow is drawShadows')
   ctx.save(); ctx.translate(x, y); ctx.scale(fl ? -k : k, k);
-  if (t && state.structSel === id && state.tab === 'struct') { ctx.lineWidth = 4; ctx.strokeStyle = `rgba(255,210,40,${0.6 + 0.4 * Math.sin(state.t * 6)})`; ctx.beginPath(); ctx.ellipse(0, 0, 58, 29, 0, 0, Math.PI * 2); ctx.stroke(); }
-  if (!t) { ctx.beginPath(); ctx.ellipse(0, 4, 46, 20, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(60,90,20,0.25)'; ctx.fill(); } // its shadow off the map; on it, drawShadows
+  if (t && selStruct() === t && state.tab === 'struct') { ctx.lineWidth = 4; ctx.strokeStyle = `rgba(255,210,40,${0.6 + 0.4 * Math.sin(state.t * 6)})`; ctx.beginPath(); ctx.ellipse(0, 0, 58, 29, 0, 0, Math.PI * 2); ctx.stroke(); }
+  if (!t && !bare) { ctx.beginPath(); ctx.ellipse(0, 4, 46, 20, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(60,90,20,0.25)'; ctx.fill(); } // its shadow off the map; on it, drawShadows
   const path = pts => { ctx.beginPath(); pts.forEach(([a, b], n) => n ? ctx.lineTo(a, b) : ctx.moveTo(a, b)); ctx.closePath(); };
   const fillS = (f, sc = '#5a3a1a', lw = 2.5) => { ctx.fillStyle = f; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = sc; ctx.stroke(); };
   const T = state ? state.t : 0;
-  const SPR = { throne: { w: 118, ax: 0.5, ay: 0.863, crown: [0.32, 0.07] }, fountain: { w: tune.fountainWidth, ax: 0.5, ay: tune.fountainGround, water: true } }[id], sim = SPR && IMG['struct-' + id]; // a structure with its art: ground point at (ax, ay) of the sprite; water: its water is drawn in code
+  const SPR = { throne: { w: 118, ax: 0.5, ay: 0.863, crown: [0.32, 0.07] }, fountain: { w: tune.fountainWidth, ax: 0.5, ay: tune.fountainGround, water: true }, apiary: { w: tune.apiaryWidth, ax: 0.5, ay: tune.apiaryGround, bees: true }, nest: { w: NEST_ART_W, ax: 0.5, ay: tune.nestGround, bees: true } }[id], sim = SPR && IMG['struct-' + id]; // a structure with its art: ground point at (ax, ay) of the sprite; water: its water is drawn in code
   if (sim && ok(sim)) {
+    ctx.rotate((tune[id + 'Tilt'] || 0) * Math.PI / 180); // <id>Tilt: a small turn about its ground point, to stand the art up straight (tweak panel)
     const w = SPR.w, h = w * sim.naturalHeight / sim.naturalWidth, x0 = -w * SPR.ax, y0 = -h * SPR.ay;
     const wl = SPR.water ? waterLevel(t, lit) : 0; // the fountain's water: 0 dry, 1 full
     const cx = SPR.crown ? x0 + w * SPR.crown[0] : 0, cy = SPR.crown ? y0 + h * SPR.crown[1] : 0;
@@ -1275,6 +1318,9 @@ function drawStruct(id, x, y, k = 1, lit = true, t = null, fl = t ? t.f : 0) { /
     }
     ctx.save(); if (!lit && wl <= 0) ctx.filter = 'grayscale(0.85) brightness(0.92)'; ctx.drawImage(sim, x0, y0, w, h); ctx.restore();
     if (SPR.water) drawFountainWater(x0, y0, w, h, wl, T);
+    if (lit && SPR.bees) for (let n = 0; n < 3; n++) { // bees circling the hive boxes while it burns pollen
+      const a = T * 2 + n * 2.1; drawBee(Math.cos(a) * w * 0.48, y0 + h * 0.45 + Math.sin(a * 1.3) * h * 0.18, 18, Math.floor(T * 30) + n * 5, Math.sin(a) > 0);
+    }
     if (lit && SPR.crown) for (let n = 0; n < 6; n++) { // golden sparkles drifting up from the throne
       const a = (T * 0.45 + n / 6) % 1, sx = Math.sin(n * 2.4 + T * 0.7) * w * 0.38, sy = y0 + h * (0.75 - a * 0.85), sz = 3.5 * Math.sin(a * Math.PI) + 0.5;
       ctx.save(); ctx.globalAlpha = Math.sin(a * Math.PI); ctx.translate(sx, sy); ctx.rotate(T + n); ctx.fillStyle = '#fff3a8';
@@ -1322,14 +1368,15 @@ function shadowSpecs() { // every shadow on the map: its kind, name, ground poin
   const L = [], mv = state.place && state.place.bld; // the building being moved casts its shadow once it is put down
   if (mv !== 'hive') { const b = iso(HIVE.i, HIVE.j); L.push({ k: 'Hive', name: 'Colmeia', x: b.x, y: b.y, w: HIVE.w, f: HIVE.f, diamond: true }); }
   if (mv !== 'lab') { const lb = labBox(); L.push({ k: 'Lab', name: 'Estufa', x: lb.bx, y: lb.by, w: lb.w, f: LAB.f }); }
+  if (mv !== 'nest') { const nb = nestBox(); L.push({ k: 'Nest', name: 'Ninho de Operárias', x: nb.bx, y: nb.by, w: 104 * nestK(), f: NEST.f }); }
   for (const [n, key, name] of DECOR) { const b = decorBox(n, key), p = iso(tune[key + 'I'], tune[key + 'J']); L.push({ k: capK(key), name, x: p.x, y: p.y, w: b.w, f: 0 }); }
   state.decos.forEach((d, n) => {
     if (movingDeco(n)) return;
     const D = DECO_BY[d.id], p = iso(d.i, d.j);
     L.push({ k: 'Deco' + capK(D.cat), name: 'Decorações: ' + DECO_CATS.find(c => c[0] === D.cat)[1], x: p.x, y: p.y, w: D.w, f: d.f });
   });
-  state.structs.forEach(t => {
-    if (state.place && state.place.struct === t.id && state.place.from >= 0) return;
+  state.structs.forEach((t, k) => {
+    if (state.place && state.place.struct && state.place.from === k) return;
     const g = iso(t.i + 0.5, t.j + 0.5); L.push({ k: capK(t.id), name: STRUCT_BY[t.id].name, x: g.x, y: g.y, w: 104, f: t.f });
   });
   return L;
@@ -1361,7 +1408,7 @@ function drawDeco(d, sel) {
   img(d.id, b.x, b.y, b.w, b.h, !!d.f);
 }
 function placeBox(P) { // the sprite box of what is being placed
-  if (P.bld) return P.bld === 'hive' ? hiveBox(P) : labBox(P);
+  if (P.bld) return P.bld === 'hive' ? hiveBox(P) : houseBox(P.bld, P);
   if (P.struct) { const g = iso(placeCell(P).i + 0.5, placeCell(P).j + 0.5); return { x: g.x - 54, y: g.y - 100, w: 108, h: 134 }; }
   if (!P.bed) return decoBox(P);
   const c = iso(placeCell(P).i + 0.5, placeCell(P).j + 0.5), h = PLOT_W * 159 / 220;
@@ -1374,7 +1421,7 @@ function drawPlacing() { // the decoration or bed being placed: a green ring (or
     ctx.save(); ctx.beginPath(); ctx.ellipse(g.x, g.y, 84, 42, 0, 0, Math.PI * 2);
     ctx.fillStyle = good ? 'rgba(92,191,42,0.3)' : 'rgba(232,69,46,0.35)'; ctx.fill();
     ctx.setLineDash([8, 6]); ctx.lineDashOffset = -state.t * 20; ctx.lineWidth = 3; ctx.strokeStyle = good ? '#5cbf2a' : '#e8452e'; ctx.stroke(); ctx.restore();
-    ctx.save(); ctx.globalAlpha = good ? 0.95 : 0.6; ctx.translate(0, -6 - bob); if (P.bld === 'hive') drawHive(P); else drawLab(P); ctx.restore();
+    ctx.save(); ctx.globalAlpha = good ? 0.95 : 0.6; ctx.translate(0, -6 - bob); if (P.bld === 'hive') drawHive(P); else if (P.bld === 'lab') drawLab(P); else drawNest(P); ctx.restore();
     return;
   }
   if (P.struct) {
@@ -1407,8 +1454,8 @@ function drawPlaceBar() { // while placing, in place of the tabs: what it is, it
   card(296, 556, 388, 156, 22);
   if (!P.bed) btn(600, 566, 70, 36, { label: 'Girar', fn: turnPlace, size: 15 }); // beds look the same either way
   if (P.bld) {
-    icon(P.bld === 'hive' ? 'hive' : 'greenhouse', 342, 598, 52);
-    text(P.bld === 'hive' ? 'Colmeia' : 'Estufa', 378, 586, 19, '#4a2f14', 'left');
+    if (P.bld === 'nest') drawStruct('nest', 342, 624, 0.46, true, null, P.f, true); else icon(P.bld === 'hive' ? 'hive' : 'greenhouse', 342, 598, 52);
+    text({ hive: 'Colmeia', lab: 'Estufa', nest: 'Ninho' }[P.bld], 378, 586, 19, '#4a2f14', 'left');
     text(good ? 'Arraste ou toque na grama' : 'Aqui não dá: escolha grama livre', 378, 612, 14, good ? '#7a5a35' : '#d2452e', 'left', 600);
     btn(312, 640, 160, 54, { label: 'Cancelar', fn: () => { state.place = null; sfx.tap(); }, size: 19, color: '#ffb38a', mid: '#f08a5a', dark: '#c4521f' });
     btn(488, 640, 180, 54, { label: 'Colocar', on: good, fn: confirmPlace, size: 19 });
@@ -1571,21 +1618,36 @@ function drawLab(at = LAB) { // at: where it stands and which way it faces
       ctx.save(); ctx.globalAlpha = 1 - f; ctx.beginPath(); ctx.arc(top.x + Math.sin(f * 9 + k) * 8, top.y - 28 - f * 34, 3 + k, 0, Math.PI * 2);
       ctx.fillStyle = '#9fe06a'; ctx.fill(); ctx.restore();
     }
-    const r = RES_BY[state.lab.id], k = Math.min(1, 1 - state.lab.left / state.lab.total), w = 150, x = top.x - w / 2, y = top.y - 74;
-    card(x, y, w, 40, 14);
-    flask(x + 20, y + 20, 22);
-    text(r.name, x + 36, y + 13, 13, '#4a2f14', 'left');
-    rr(x + 36, y + 22, w - 46, 10, 5); ctx.fillStyle = '#e8dcc4'; ctx.fill();
-    if (k > 0.02) { rr(x + 36, y + 22, (w - 46) * k, 10, 5); ctx.fillStyle = '#7fc14a'; ctx.fill(); }
+    drawRunCard('lab', top);
   }
+}
+const RUN_CARD_MIN_Y = 92; // the highest a research card goes on screen: just under the resource bar
+function drawRunCard(h, top) { // what a house is researching: a card with its progress over the roof
+  const run = runOf(h), r = RES_BY[run.id], k = Math.min(1, 1 - run.left / run.total), w = 150, x = top.x - w / 2;
+  let y = top.y - 74; const sy = toScreen(x, y).y; if (sy < RUN_CARD_MIN_Y) y += (RUN_CARD_MIN_Y - sy) / cam.z; // never under the resource bar: it comes down over the roof
+  card(x, y, w, 40, 14);
+  if (h === 'lab') flask(x + 20, y + 20, 22); else icon('icon-bee', x + 20, y + 20, 26);
+  text(r.name, x + 36, y + 13, 13, '#4a2f14', 'left');
+  rr(x + 36, y + 22, w - 46, 10, 5); ctx.fillStyle = '#e8dcc4'; ctx.fill();
+  if (k > 0.02) { rr(x + 36, y + 22, (w - 46) * k, 10, 5); ctx.fillStyle = '#7fc14a'; ctx.fill(); }
+}
+function levelSign(sx, sy, lv) { // a locked building's sign: a padlock and the level that opens it
+  ctx.fillStyle = '#7c441d'; ctx.fillRect(sx - 3, sy - 30, 6, 32);
+  rr(sx - 38, sy - 58, 76, 32, 10); ctx.fillStyle = '#fff7e6'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#a0602e'; ctx.stroke();
+  icon('icon-lock', sx - 20, sy - 42, 20); text(`Nv ${lv}`, sx + 10, sy - 41, 16, '#5a3a1a');
+}
+function drawNest(at = NEST) { // the Ninho de Operárias: grey with a level sign until it opens; a card over it while it researches
+  const nb = nestBox(at), open = houseOpen('nest'), pop = 1 + Math.sin(state.nestPop * Math.PI) * 0.05;
+  ctx.save(); ctx.translate(nb.bx, nb.by); ctx.scale(pop, 2 - pop);
+  if (!open) ctx.filter = 'grayscale(0.85) brightness(0.92)';
+  drawStruct('nest', 0, 0, nestK(), open, null, at.f, true); ctx.restore();
+  if (!open) { levelSign(nb.bx - 6, nb.by + nb.ay + 14, tune.nestLevel); return; }
+  if (state.nestRun) drawRunCard('nest', { x: nb.bx, y: nb.top + 10 });
 }
 function drawLabCovered(at = LAB) { // before its level: the greenhouse in grey, with a level sign in front
   const lb = labBox(at), pop = 1 + Math.sin(state.labPop * Math.PI) * 0.05;
   ctx.save(); ctx.translate(lb.bx, lb.by); ctx.scale(pop, 2 - pop); drawLabShape(0, 0, true, at.f); ctx.restore();
-  const sx = lb.bx - 6, sy = lb.by + lb.ay - 2;
-  ctx.fillStyle = '#7c441d'; ctx.fillRect(sx - 3, sy - 30, 6, 32);
-  rr(sx - 38, sy - 58, 76, 32, 10); ctx.fillStyle = '#fff7e6'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#a0602e'; ctx.stroke();
-  icon('icon-lock', sx - 20, sy - 42, 20); text(`Nv ${tune.labLevel}`, sx + 10, sy - 41, 16, '#5a3a1a');
+  levelSign(lb.bx - 6, lb.by + lb.ay - 2, tune.labLevel);
 }
 function drawTrails() { // the signature: a dashed path behind every bee in flight
   ctx.save(); ctx.setLineDash([7, 9]); ctx.lineCap = 'round'; ctx.lineWidth = 3;
@@ -1623,10 +1685,11 @@ function drawWorld() {
   state.plots.forEach((p, k) => { if (owned(p) && !(state.place && state.place.bed && state.place.from === k)) items.push({ d: p.i + p.j + 1, f: () => drawPlot(p, k) }); });
   const L = LOTS[state.lots]; if (L) items.push({ d: (L.i0 + L.i1 + L.j0 + L.j1) / 2, f: drawLotSign });
   state.decos.forEach((d, k) => { if (!movingDeco(k)) items.push({ d: d.i + d.j, f: () => drawDeco(d, k === state.decoSel) }); });
-  state.structs.forEach(t => { if (!(state.place && state.place.struct === t.id && state.place.from >= 0)) { const g = iso(t.i + 0.5, t.j + 0.5); items.push({ d: t.i + t.j + 1, f: () => drawStruct(t.id, g.x, g.y, 1 + Math.sin((t.pop || 0) * Math.PI) * 0.08, t.fuel > 0, t) }); } });
+  state.structs.forEach((t, k) => { if (!(state.place && state.place.struct && state.place.from === k)) { const g = iso(t.i + 0.5, t.j + 0.5); items.push({ d: t.i + t.j + 1, f: () => drawStruct(t.id, g.x, g.y, 1 + Math.sin((t.pop || 0) * Math.PI) * 0.08, structLit(t), t) }); } });
   const mv = state.place && state.place.bld; // the building being moved is drawn by drawPlacing
   if (mv !== 'hive') items.push({ d: HIVE.i + HIVE.j + 0.2, f: () => drawHive() });
   if (mv !== 'lab') items.push({ d: LAB.i + LAB.j, f: () => drawLab() });
+  if (mv !== 'nest') items.push({ d: NEST.i + NEST.j, f: () => drawNest() });
   items.sort((a, b) => a.d - b.d).forEach(it => it.f());
   if (state.place) drawPlacing(); // the decoration being placed is drawn over everything, so it never hides
   drawTrails(); drawBees();
@@ -1772,7 +1835,7 @@ function drawTabsAt() {
   if (state.place) { drawPlaceBar(); return; }
   if (state.moveMode) { drawMoveBar(); return; }
   const s = state, w = 118, h = 80, gap = 12, x0 = 490 - (w * 4 + gap * 3) / 2, y = 630;
-  const bc = beeCost(), hintBee = s.beesBought === 0 && s.honey >= bc.honey && s.pollen >= bc.pollen && s.tab !== 'bees';
+  const bc = beeCost(), hintBee = s.beesBought === 0 && s.bees.length < beeCap() && s.honey >= bc.honey && s.pollen >= bc.pollen && s.tab !== 'bees';
   TABS.forEach(([id, label, ic, sc = 1], k) => {
     const x = x0 + k * (w + gap), on = s.tab === id;
     const lift = id === 'bees' && hintBee ? Math.abs(Math.sin(s.t * 5)) * 6 : 0;
@@ -1855,12 +1918,13 @@ function drawPanelBody(tab) {
     text('+1 Abelha', 1126, 312, 26, '#4a2f14');
     text('Mais abelhas trazem', 1126, 342, 17, '#7a5a35', 'center', 600);
     text('mais néctar e pólen.', 1126, 364, 17, '#7a5a35', 'center', 600);
-    const c = beeCost(), can = s.honey >= c.honey && s.pollen >= c.pollen;
+    const c = beeCost(), room = s.bees.length < beeCap(), can = room && s.honey >= c.honey && s.pollen >= c.pollen;
     btn(1012, 392, 228, 58, { parts: [['icon-honey', fmt(c.honey)], ['icon-pollen', fmt(c.pollen)]], on: can, fn: buyBee, size: 22 });
-    text(`Abelhas: ${s.bees.length}`, 1126, 484, 21, '#4a2f14');
+    text(`Abelhas: ${s.bees.length} / ${beeCap()}`, 1126, 484, 21, '#4a2f14');
     const cnt = st => s.bees.filter(b => st.includes(b.st)).length;
     text(`voando ${cnt(['out', 'back'])} · na flor ${cnt(['collect'])} · em casa ${cnt(['idle', 'unload', 'wait'])}`, 1126, 512, 15, '#7a5a35', 'center', 600);
-    if (s.bees.some(b => b.st === 'wait')) { text('A colmeia está cheia!', 1126, 548, 17, '#d26a00'); text('Melhore o Armazém.', 1126, 572, 16, '#d26a00', 'center', 600); }
+    if (!room) { text('Colmeia lotada!', 1126, 548, 17, '#d26a00'); text(`Apiário (Jardim): +${tune.apiaryBees} vagas`, 1126, 572, 16, '#d26a00', 'center', 600); }
+    else if (s.bees.some(b => b.st === 'wait')) { text('A colmeia está cheia!', 1126, 548, 17, '#d26a00'); text('Melhore o Armazém.', 1126, 572, 16, '#d26a00', 'center', 600); }
     else if (!s.plots.some(p => p.flower)) { text('Plante uma flor para', 1126, 548, 16, '#2f7a12', 'center', 600); text('as abelhas trabalharem.', 1126, 570, 16, '#2f7a12', 'center', 600); }
   } else if (tab === 'flowers') {
     panelTitle('FLORES');
@@ -1926,18 +1990,32 @@ function drawPanelBody(tab) {
     };
     BUILDS.forEach((b, k) => cardAt(178, (x, y) => icon(b.icon, x, y, 46), b.name, b.info(), y => btn(1158, y + 10, 84, 36, { label: 'Construir', on: b.room() > 0, fn: b.fn, size: 13 })));
     STRUCTS.forEach((d, k) => {
-      const t = structOf(d.id), c = structCost(d.id);
-      cardAt(238 + k * 60, (x, y) => drawStruct(d.id, x, y + 18, d.id === 'throne' ? 0.3 : 0.36, true), d.name, t ? `Nv ${t.lv} · ${t.fuel > 0 ? d.eff(structFull(t)) : 'sem pólen'}` : d.what,
-        y => t ? btn(1158, y + 10, 84, 36, { label: 'Ver', fn: () => { s.structSel = d.id; s.tab = 'struct'; sfx.tap(); }, size: 15 })
+      const t = d.multi ? null : structOf(d.id), c = structCost(d.id), full = d.multi && apiaries() >= tune.apiaryMax;
+      const info = d.multi ? `Abelhas ${s.bees.length}/${beeCap()}` : t ? `Nv ${t.lv} · ${t.fuel > 0 ? d.eff(structFull(t)) : 'sem pólen'}` : d.what;
+      cardAt(238 + k * 60, (x, y) => drawStruct(d.id, x, y + 18, d.id === 'throne' ? 0.3 : 0.36, true), d.name, info,
+        y => full ? btn(1158, y + 10, 84, 36, { label: 'Máx', on: false, fn: () => {}, size: 15 })
+          : t ? btn(1158, y + 10, 84, 36, { label: 'Ver', fn: () => { s.structSel = s.structs.indexOf(t); s.tab = 'struct'; sfx.tap(); }, size: 15 })
                : btn(1158, y + 10, 84, 36, { parts: [['icon-sparkle', fmt(c)]], on: s.jelly >= c, fn: () => startBuildStruct(d.id), size: 15 }));
     });
     btn(1012, 484, 228, 46, { label: 'Mover', fn: () => { s.moveMode = true; s.tab = null; s.sel = -1; s.decoSel = -1; sfx.tap(); }, size: 19 });
     const tip = s.lots ? 'Canteiro novo começa trancado' : 'Canteiros pedem um terreno comprado';
     text(tip, 1126, 560, 13, '#7a5a35', 'center', 600); text('Estruturas: Geleia Real, ao Enxamear', 1126, 580, 13, '#7a5a35', 'center', 600);
   } else if (tab === 'struct') { // a structure: its level (Royal Jelly), its tank of pollen and how hard it burns
-    const d = STRUCT_BY[s.structSel], t = structOf(s.structSel);
-    if (!d || !t) { s.tab = 'garden'; return; }
+    const t = selStruct(), d = t && STRUCT_BY[t.id];
+    if (!d) { s.tab = 'garden'; return; }
     panelTitle(d.name.toUpperCase());
+    if (d.multi) { // the Apiário: room for more bees, no tank and no levels
+      drawStruct(d.id, 1126, 250, 0.78, true);
+      text(`Cada apiário: +${tune.apiaryBees} vagas de abelha`, 1126, 282, 16, '#2f7a12', 'center', 600);
+      text('Não gasta pólen', 1126, 306, 14, '#7a5a35', 'center', 600);
+      text(`Abelhas: ${s.bees.length} / ${beeCap()}`, 1126, 350, 22, '#4a2f14');
+      text(`${tune.beeBaseCap} da colmeia + ${apiaries()} apiário${apiaries() === 1 ? '' : 's'} × ${tune.apiaryBees}`, 1126, 378, 14, '#7a5a35', 'center', 600);
+      text(`Apiários: ${apiaries()} de ${tune.apiaryMax}`, 1126, 410, 15, '#7a5a35', 'center', 600);
+      if (apiaries() >= tune.apiaryMax) btn(1012, 498, 228, 50, { label: 'Máximo de apiários', on: false, fn: () => {}, size: 16 });
+      else { const c = structCost(d.id); btn(1012, 498, 228, 50, { parts: [[null, 'Mais um'], ['icon-sparkle', fmt(c)]], on: s.jelly >= c, fn: () => startBuildStruct(d.id), size: 18 }); }
+      text(`Geleia Real: ${s.jelly}`, 1126, 592, 13, '#8a5a00', 'center', 600);
+      return;
+    }
     drawStruct(d.id, 1126, { throne: 240, fountain: 226 }[d.id] || 238, { throne: 0.48, fountain: 0.62 }[d.id] || 0.78, t.fuel > 0);
     text(`Nível ${t.lv} de ${tune.structMaxLevel} · ${d.what}`, 1126, 262, 14, '#7a5a35', 'center', 600);
     text(t.fuel > 0 ? `Agora: ${d.eff(structFull(t))}` : 'Desligada: sem pólen no tanque', 1126, 286, 17, t.fuel > 0 ? '#2f7a12' : '#d2452e');
@@ -1956,7 +2034,7 @@ function drawPanelBody(tab) {
     btn(1160, 424, 80, 40, { label: 'Encher', on: s.pollen >= 1 && t.fuel < structCap(t), fn: () => { if (refuel(t) > 0) sfx.buy(); }, size: 14 });
     text('Abastecer sozinho tira do seu pólen', 1126, 482, 12, '#7a5a35', 'center', 600);
     if (t.lv >= tune.structMaxLevel) btn(1012, 498, 228, 50, { label: 'Nível máximo', on: false, fn: () => {}, size: 18 });
-    else { const c = structCost(d.id, t.lv); btn(1012, 498, 228, 50, { parts: [[null, `Nível ${t.lv + 1}`], ['icon-sparkle', fmt(c)]], on: s.jelly >= c, fn: () => levelStruct(d.id), size: 18 }); }
+    else { const c = structCost(d.id, t.lv); btn(1012, 498, 228, 50, { parts: [[null, `Nível ${t.lv + 1}`], ['icon-sparkle', fmt(c)]], on: s.jelly >= c, fn: () => levelStruct(t), size: 18 }); }
     text(`Nível ${Math.min(t.lv + 1, tune.structMaxLevel)}: até ${d.eff(Math.min(t.lv + 1, tune.structMaxLevel) * tune[d.id + 'Eff'])} na Alta`, 1126, 572, 12, '#7a5a35', 'center', 600);
     text(`Geleia Real: ${s.jelly}`, 1126, 592, 13, '#8a5a00', 'center', 600);
   } else if (tab === 'plot') { // a locked bed, tapped on the map: only the beds, not the land
@@ -2008,28 +2086,31 @@ function drawPanelBody(tab) {
     text(planted === 1 ? `Vale para o 1 canteiro de ${f.name}` : `Vale para os ${planted} canteiros de ${f.name}`, 1126, 552, 14, '#5a3a1a', 'center', 600);
     const fp = s.plots[s.flowerPlot];
     if (fp && fp.flower === id) btn(1012, 568, 228, 40, { label: 'Remover deste canteiro', fn: () => { s.modal = { kind: 'remove', plot: s.flowerPlot }; sfx.tap(); }, size: 16, color: '#efe5d2', mid: '#e2d6bf', dark: '#c4b59a', fg: '#5a3a1a' });
-  } else if (tab === 'lab') {
-    if (!labOpen()) { s.tab = null; return; } // an old tab state never shows a closed lab
-    panelTitle('LABORATÓRIO');
+  } else if (tab === 'lab' || tab === 'nest') { // a research house: the Estufa (plants) or the Ninho (bees)
+    const h = tab, H = HOUSES[h], run = runOf(h);
+    if (!houseOpen(h)) { s.tab = null; return; } // an old tab state never shows a closed house
+    panelTitle(H.title);
     // what is running now
-    rr(1004, 152, 244, 62, 14); ctx.fillStyle = state.lab ? '#eaf7ee' : '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = state.lab ? '#9fd27a' : '#efd9ad'; ctx.stroke();
-    flask(1030, 183, 34, state.lab ? '#7fd14a' : '#cfe8f2');
-    tip('lab-now', 1004, 152, 244, 62, 'Laboratório', 'Pesquisa uma coisa de cada vez, pagando mel e pólen. O tempo corre mesmo com o jogo fechado, e o que foi pesquisado fica depois de Enxamear.');
-    if (s.lab) {
-      const r = RES_BY[s.lab.id], k = Math.min(1, 1 - s.lab.left / s.lab.total);
-      text(r.name, 1052, 168, 16, '#4a2f14', 'left'); text(fmtClock(s.lab.left), 1238, 168, 15, '#2f7a12', 'right');
+    rr(1004, 152, 244, 62, 14); ctx.fillStyle = run ? '#eaf7ee' : '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = run ? '#9fd27a' : '#efd9ad'; ctx.stroke();
+    if (h === 'lab') flask(1030, 183, 34, run ? '#7fd14a' : '#cfe8f2'); else icon('icon-bee', 1030, 183, 38);
+    tip(h + '-now', 1004, 152, 244, 62, h === 'lab' ? 'Laboratório' : H.name, H.tip);
+    if (run) {
+      const r = RES_BY[run.id], k = Math.min(1, 1 - run.left / run.total);
+      text(r.name, 1052, 168, 16, '#4a2f14', 'left'); text(fmtClock(run.left), 1238, 168, 15, '#2f7a12', 'right');
       rr(1052, 180, 184, 12, 6); ctx.fillStyle = '#d8e6cc'; ctx.fill();
       if (k > 0.02) { rr(1052, 180, 184 * k, 12, 6); ctx.fillStyle = '#5cbf2a'; ctx.fill(); }
-      text('Toque na estufa para adiantar', 1052, 204, 12, '#5a7a45', 'left', 600);
+      text(h === 'lab' ? 'Toque na estufa para adiantar' : 'Toque no ninho para adiantar', 1052, 204, 12, '#5a7a45', 'left', 600);
     } else { text('Nada pesquisando agora.', 1052, 174, 15, '#5a3a1a', 'left', 600); text('Escolha uma pesquisa:', 1052, 196, 15, '#7a5a35', 'left', 600); }
-    LAB_CATS.forEach(([id, label], k) => {
-      const x = 1008 + k * 80, on = s.labCat === id;
+    const cat = H.cats.some(([id]) => id === s.labCat) ? s.labCat : H.cats[0][0];
+    if (H.cats.length > 1) H.cats.forEach(([id, label], k) => {
+      const x = 1008 + k * 80, on = cat === id;
       rr(x, 224, 76, 32, 16); ctx.fillStyle = on ? '#ffcb3d' : '#efe5d2'; ctx.fill(); text(label, x + 38, 241, 15, on ? '#5a3300' : '#7a5a35');
       ui.push({ x, y: 224, w: 76, h: 32, fn: () => { s.labCat = id; sfx.tap(); }, label });
     });
-    const list = RES.filter(r => r.cat === s.labCat), per = 3, pg = pager('lab-' + s.labCat, list.length, per, 580);
+    else text('Pesquisas das abelhas', 1126, 241, 15, '#7a5a35', 'center', 600);
+    const list = RES.filter(r => r.cat === cat), per = 3, pg = pager('lab-' + cat, list.length, per, 580);
     list.slice(pg * per, pg * per + per).forEach((r, n) => {
-      const y = 266 + n * 104, lv = rl(r.id), max = resMax(r), done = lv >= max, running = s.lab && s.lab.id === r.id;
+      const y = 266 + n * 104, lv = rl(r.id), max = resMax(r), done = lv >= max, running = run && run.id === r.id;
       rr(1004, y, 244, 98, 14); ctx.fillStyle = done ? '#f3f8ec' : '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#efd9ad'; ctx.stroke();
       if (r.flower && !done) mystery('flower-' + r.flower, 1030, y + 28, 42); else if (r.flower) icon('flower-' + r.flower, 1030, y + 28, 42); else icon(r.icon, 1030, y + 28, 34);
       // title, what it does now, what the next level does, then the button: each line clear of the next
@@ -2041,9 +2122,9 @@ function drawPanelBody(tab) {
       text(r.flower && done ? 'Pronta: plante num canteiro' : lv === 0 && !r.flower ? 'ainda sem efeito' : r.desc(lv), 1056, y + 35, 13, '#5a3a1a', 'left', 600);
       if (!r.flower && !done) text(`próximo: ${r.desc(lv + 1)}`, 1056, y + 51, 13, '#2f7a12', 'left', 600);
       if (done) btn(1016, y + 62, 220, 30, { label: r.flower ? 'Descoberta' : 'Completa', on: false, fn: () => {}, size: 16 });
-      else if (running) btn(1016, y + 62, 220, 30, { label: `Pesquisando · ${fmtClock(s.lab.left)}`, on: false, fn: () => {}, size: 15 });
+      else if (running) btn(1016, y + 62, 220, 30, { label: `Pesquisando · ${fmtClock(run.left)}`, on: false, fn: () => {}, size: 15 });
       else {
-        const c = resCost(r), can = !s.lab && s.honey >= c.honey && s.pollen >= c.pollen;
+        const c = resCost(r), can = !run && s.honey >= c.honey && s.pollen >= c.pollen;
         btn(1016, y + 62, 220, 30, { parts: [['icon-honey', fmt(c.honey)], ['icon-pollen', fmt(c.pollen)], ['icon-clock', fmtTime(resTime(r))]], on: can, fn: () => startResearch(r.id), size: 14 });
       }
     });
@@ -2051,7 +2132,7 @@ function drawPanelBody(tab) {
     panelTitle('COLMEIA');
     buyModes(154);
     const desc = {
-      speed: [`um lote a cada ${interval().toFixed(2)}s`, () => { s.up.speed++; const v = interval(); s.up.speed--; return `próximo: ${v.toFixed(2)}s`; }],
+      speed: [`converte ${fmt(convertRate())} néctar/s`, () => { s.up.speed++; const v = convertRate(); s.up.speed--; return `próximo: ${fmt(v)}/s`; }],
       eff: [`1 néctar = ${ratio().toFixed(2)} mel`, () => { s.up.eff++; const v = ratio(); s.up.eff--; return `próximo: ${v.toFixed(2)} mel`; }],
       store: [`guarda ${fmt(cap())} néctar`, () => { s.up.store++; const v = cap(); s.up.store--; return `próximo: ${fmt(v)} néctar`; }],
     };
@@ -2196,7 +2277,7 @@ const scenes = {
       if (pressed('KeyP') || pressed('Escape')) { if (state.modal) state.modal = null; else { scene = 'pause'; return; } }
       handleTaps();
       if (!state.modal) {
-        [['Digit1', 'bees'], ['Digit2', 'deco'], ['Digit3', 'garden'], ['Digit4', 'missions'], ['Digit5', 'lab']].forEach(([c, t]) => { if (pressed(c)) { if (t === 'lab' && state.tab !== 'lab') openLab(); else state.tab = state.tab === t ? null : t; } });
+        [['Digit1', 'bees'], ['Digit2', 'deco'], ['Digit3', 'garden'], ['Digit4', 'missions'], ['Digit5', 'lab'], ['Digit6', 'nest']].forEach(([c, t]) => { if (pressed(c)) { if (HOUSES[t] && state.tab !== t) openHouse(t); else state.tab = state.tab === t ? null : t; } });
         if (pressed('KeyB')) buyBee();
         if (pressed('KeyG')) buyPlot();
         if (pressed('KeyF')) { const f = bestFlower(); if (f) plant(f); else { toast('Falta mel para uma flor'); sfx.no(); } }
@@ -2261,6 +2342,7 @@ window.game = {
       const list = [
         { name: 'Colmeia', key: 'hive', box: () => scr(hiveBox()), d: HIVE.i + HIVE.j + 0.2 },
         { name: 'Estufa', key: 'lab', box: () => scr(labBox()), d: LAB.i + LAB.j },
+        { name: 'Ninho de Operárias', key: 'nest', box: () => scr(nestBox()), d: NEST.i + NEST.j },
         ...DECOR.map(([n, key, name]) => ({ name, key, box: () => scr(decorBox(n, key)), d: decorBox(n, key).d })),
       ];
       return list.sort((a, b) => a.d - b.d);

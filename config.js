@@ -104,10 +104,10 @@ window.CONFIG = {
   shApiaryY: { value: 0.02, min: -1, max: 1, step: 0.001 },
   shApiaryW: { value: 0.56, min: 0, max: 1.5, step: 0.001 },
   shApiaryH: { value: 0.224, min: 0, max: 1, step: 0.001 },
-  shNestX: { value: 0.22, min: -1, max: 1, step: 0.001 },     // Ninho de Operárias
+  shNestX: { value: 0.06, min: -1, max: 1, step: 0.001 },     // Ninho de Operárias (the building)
   shNestY: { value: 0.02, min: -1, max: 1, step: 0.001 },
-  shNestW: { value: 0.56, min: 0, max: 1.5, step: 0.001 },
-  shNestH: { value: 0.224, min: 0, max: 1, step: 0.001 },
+  shNestW: { value: 0.3, min: 0, max: 1.5, step: 0.001 },
+  shNestH: { value: 0.12, min: 0, max: 1, step: 0.001 },
   // ---- Camera: drag to move, pinch or mouse wheel to zoom ----
   camMaxZoom: { value: 1.8, min: 1, max: 4, step: 0.1 },          // the closest zoom
   camMinZoom: { value: 0.8, min: 0.3, max: 1, step: 0.05 },       // the farthest zoom, as a share of the zoom that shows all the land
@@ -138,7 +138,7 @@ window.CONFIG = {
   speedFactor: { value: 0.94, min: 0.5, max: 0.99, step: 0.01 }, // interval multiplier per speed level
   minInterval: { value: 0.25, min: 0.05, max: 2, step: 0.05 },   // the fastest a batch can be, seconds
   effGrowth: { value: 1.05, min: 1.01, max: 1.5, step: 0.005 },  // honey-per-nectar multiplier per efficiency level, no ceiling
-  batchPerSpeed: { value: 6, min: 0, max: 20, step: 1 },         // extra nectar per batch per speed level
+  batchGrowth: { value: 1.25, min: 1, max: 2, step: 0.01 },      // each speed level makes the batch this many times bigger, so the hive keeps up with nectar that grows by multiplying
 
   // ---- Upgrade prices (honey) ----
   speedUpCost: { value: 30, min: 1, max: 1000, step: 1 },
@@ -259,6 +259,7 @@ window.CONFIG = {
   // Research is kept through a swarm. Each track: first price (honey, pollen), first time (s),
   // then price and time grow per level; flower research has one level.
   labLevel: { value: 4, min: 1, max: 30, step: 1 },              // player level that opens the greenhouse
+  nestLevel: { value: 5, min: 1, max: 30, step: 1 },             // player level that opens the Ninho de Operárias, where the bee research is
   labTapSeconds: { value: 1, min: 0, max: 30, step: 0.5 },        // tapping the lab takes this off the running research
   labMaxLevel: { value: 10, min: 1, max: 50, step: 1 },           // levels in each fertilizer and bee track
   labCostGrowth: { value: 1.8, min: 1.05, max: 4, step: 0.05 },   // each level's price is this many times the last
@@ -319,7 +320,7 @@ window.CONFIG = {
   mission4Reward: { value: 150, min: 0, max: 1500, step: 10 },
   mission5Goal: { value: 5000, min: 1, max: 50000, step: 1 },   // honey made in this garden
   mission5Reward: { value: 1500, min: 0, max: 15000, step: 10 },
-  mission6Goal: { value: 8, min: 1, max: 100, step: 1 },   // bees
+  mission6Goal: { value: 5, min: 1, max: 100, step: 1 },   // bees: no more than beeBaseCap, since the first Apiário needs a swarm's jelly
   mission6Reward: { value: 600, min: 0, max: 6000, step: 10 },
   mission7Goal: { value: 5, min: 1, max: 100, step: 1 },   // level of the best flower
   mission7Reward: { value: 5000, min: 0, max: 50000, step: 10 },
@@ -350,17 +351,22 @@ window.CONFIG = {
   fountainJelly: { value: 2, min: 1, max: 100, step: 1 },   // Fonte
   fountainEff: { value: 0.06, min: 0.01, max: 0.09, step: 0.005 }, // -flower refill time per level
   fountainBurn: { value: 0.5, min: 0.1, max: 1e6, step: 0.1 },
+  // <id>Tilt: turns a structure's art about its ground point, in degrees (+ clockwise), to stand it up straight
+  throneTilt: { value: 0, min: -15, max: 15, step: 0.5 },
+  fountainTilt: { value: 0, min: -15, max: 15, step: 0.5 },
+  apiaryTilt: { value: 0, min: -15, max: 15, step: 0.5 },
+  nestTilt: { value: 0, min: -15, max: 15, step: 0.5 },
   fountainWidth: { value: 136, min: 60, max: 240, step: 1 },     // the fountain's art: drawn width
   fountainGround: { value: 0.77, min: 0.5, max: 1, step: 0.01 },  // ...the height in its frame where it touches the ground (0 top, 1 bottom)
   fountainFill: { value: 1.2, min: 0.1, max: 6, step: 0.1 },      // ...seconds its water takes to rise when it turns on, and to drain when its tank runs dry
   fountainFlow: { value: 1, min: 0.2, max: 3, step: 0.05 },        // ...how fast its water moves (waves, falls, jet)
   fountainWaterAlpha: { value: 0.8, min: 0.2, max: 1, step: 0.05 }, // ...how much the pools hide the stones under them
-  apiaryJelly: { value: 2, min: 1, max: 100, step: 1 },     // Apiário
-  apiaryEff: { value: 0.25, min: 0.01, max: 2, step: 0.01 },   // +pollen per visit per level
-  apiaryBurn: { value: 0.5, min: 0.1, max: 1e6, step: 0.1 },
-  nestJelly: { value: 3, min: 1, max: 100, step: 1 },       // Ninho de Operárias
-  nestEff: { value: 0.1, min: 0.01, max: 1, step: 0.01 },    // bees fly and gather faster, per level
-  nestBurn: { value: 0.75, min: 0.1, max: 1e6, step: 0.1 },
+  apiaryWidth: { value: 100, min: 50, max: 200, step: 1 },         // the apiary's art: drawn width
+  apiaryGround: { value: 0.9, min: 0.5, max: 1, step: 0.01 },      // ...the height in its frame where it touches the ground (0 top, 1 bottom)
+  apiaryJelly: { value: 2, min: 1, max: 100, step: 1 },     // Apiário: jelly for the first; each next one costs this much more
+  apiaryBees: { value: 5, min: 1, max: 50, step: 1 },       // ...more bees the hive can have, for each one built (it burns no pollen)
+  apiaryMax: { value: 9, min: 1, max: 30, step: 1 },        // ...the most that can be built
+  beeBaseCap: { value: 5, min: 1, max: 100, step: 1 },      // the most bees with no Apiário
 
   // ---- Away earnings ----
   offlineRate: { value: 0.5, min: 0, max: 1, step: 0.05 },       // share of the recent rate earned while away
@@ -385,6 +391,10 @@ window.CONFIG = {
   labI: { value: 0.52, min: -1, max: 7, step: 0.01 },             // the Research Lab greenhouse
   labJ: { value: 2.66, min: -1, max: 5.5, step: 0.01 },
   labWidth: { value: 200, min: 40, max: 400, step: 1 },
+  nestI: { value: 2.06, min: -1, max: 7, step: 0.01 },            // the Ninho de Operárias (bee research)
+  nestJ: { value: 0.53, min: -1, max: 5.5, step: 0.01 },
+  nestWidth: { value: 96, min: 40, max: 300, step: 1 },          // ...its art's drawn width
+  nestGround: { value: 0.88, min: 0.5, max: 1, step: 0.01 },        // ...the height in its frame where it touches the ground (0 top, 1 bottom)
   buildingGap: { value: 1.5, min: 0.5, max: 4, step: 0.1 },       // the closest the hive and the greenhouse may stand to each other when moved, in tiles
   buildingSceneryGap: { value: 0.6, min: 0.1, max: 3, step: 0.05 }, // ...and to the fixed trees and bushes (a bush stands 0.75 from the greenhouse where it starts)
   treeBI: { value: -0.05, min: -1, max: 7, step: 0.01 },          // the tree at the back left
