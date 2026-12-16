@@ -483,3 +483,15 @@
   source: {vendor: "the person", product: "avatar-04.jpeg", url: "references/avatar-04.jpeg"}
   date: 2026-12-15
   ships: true
+- path: assets\struct-throne.png
+  origin: you
+  tool: "supplied by the person as trono.jpeg (AI-generated from a prompt Claude wrote), copied to references/; magenta background keyed out with despill, trimmed and resized to 320x445 by a PIL step (Claude Code)"
+  source: {vendor: "the person", product: "trono.jpeg", url: "references/trono.jpeg"}
+  date: 2026-12-16
+  ships: true
+- path: assets\struct-fountain.webp
+  origin: you
+  tool: "supplied by the person as fonte-icon.jpeg (AI-generated, the fountain dry), copied to references/; magenta background keyed out by min(R-G, B-G) with despill on the fringe only, trimmed and resized to 512x455, saved as WebP by a PIL step (Claude Code). Its water is drawn in code. Earlier animated versions: references/fonte/, references/fonte-v2/"
+  source: {vendor: "the person", product: "fonte-icon.jpeg", url: "references/fonte-icon.jpeg"}
+  date: 2026-12-16
+  ships: true

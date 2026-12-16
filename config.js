@@ -48,6 +48,66 @@ window.CONFIG = {
   lot6Level: { value: 28, min: 1, max: 60, step: 1 },
   lot6Cost: { value: 2000000, min: 1, max: 1e9, step: 100 },
 
+  // ---- Shadows: a soft patch on the grass under the hive, the greenhouse, trees, decorations and structures ----
+  shadowAlpha: { value: 0.55, min: 0, max: 0.8, step: 0.02 },     // how dark at its middle
+  // Each kind's shadow: X, Y where its middle sits from the object's ground point, W and H its half-width and half-height,
+  // all as shares of the object's drawn width (turned, X flips). Drawn by hand in the tweak panel: Editar sombras.
+  shHiveX: { value: -0.014, min: -1, max: 1, step: 0.001 },    // the hive (a diamond, under its deck)
+  shHiveY: { value: -0.131, min: -1, max: 1, step: 0.001 },
+  shHiveW: { value: 0.637, min: 0, max: 1.5, step: 0.001 },
+  shHiveH: { value: 0.348, min: 0, max: 1, step: 0.001 },
+  shLabX: { value: -0.077, min: -1, max: 1, step: 0.001 },     // the greenhouse
+  shLabY: { value: 0.148, min: -1, max: 1, step: 0.001 },
+  shLabW: { value: 0.559, min: 0, max: 1.5, step: 0.001 },
+  shLabH: { value: 0.257, min: 0, max: 1, step: 0.001 },
+  shTreeBX: { value: -0.129, min: -1, max: 1, step: 0.001 },   // the tree at the back
+  shTreeBY: { value: -0.003, min: -1, max: 1, step: 0.001 },
+  shTreeBW: { value: 0.476, min: 0, max: 1.5, step: 0.001 },
+  shTreeBH: { value: 0.19, min: 0, max: 1, step: 0.001 },
+  shTreeAX: { value: -0.188, min: -1, max: 1, step: 0.001 },   // the tree at the front
+  shTreeAY: { value: 0.023, min: -1, max: 1, step: 0.001 },
+  shTreeAW: { value: 0.476, min: 0, max: 1.5, step: 0.001 },
+  shTreeAH: { value: 0.19, min: 0, max: 1, step: 0.001 },
+  shBushDX: { value: -0.193, min: -1, max: 1, step: 0.001 },   // the bush on the right
+  shBushDY: { value: -0.006, min: -1, max: 1, step: 0.001 },
+  shBushDW: { value: 0.476, min: 0, max: 1.5, step: 0.001 },
+  shBushDH: { value: 0.19, min: 0, max: 1, step: 0.001 },
+  shBushBX: { value: -0.257, min: -1, max: 1, step: 0.001 },   // the bush by the hive
+  shBushBY: { value: 0.01, min: -1, max: 1, step: 0.001 },
+  shBushBW: { value: 0.476, min: 0, max: 1.5, step: 0.001 },
+  shBushBH: { value: 0.19, min: 0, max: 1, step: 0.001 },
+  shDecoTreesX: { value: 0.166, min: -1, max: 1, step: 0.001 },// decorations: trees
+  shDecoTreesY: { value: -0.025, min: -1, max: 1, step: 0.001 },
+  shDecoTreesW: { value: 0.476, min: 0, max: 1.5, step: 0.001 },
+  shDecoTreesH: { value: 0.19, min: 0, max: 1, step: 0.001 },
+  shDecoBushesX: { value: -0.242, min: -1, max: 1, step: 0.001 },// decorations: plants
+  shDecoBushesY: { value: -0.072, min: -1, max: 1, step: 0.001 },
+  shDecoBushesW: { value: 0.476, min: 0, max: 1.5, step: 0.001 },
+  shDecoBushesH: { value: 0.19, min: 0, max: 1, step: 0.001 },
+  shDecoFlowersX: { value: -0.178, min: -1, max: 1, step: 0.001 },// decorations: flowers
+  shDecoFlowersY: { value: 0.101, min: -1, max: 1, step: 0.001 },
+  shDecoFlowersW: { value: 0.476, min: 0, max: 1.5, step: 0.001 },
+  shDecoFlowersH: { value: 0.19, min: 0, max: 1, step: 0.001 },
+  shDecoRocksX: { value: 0.187, min: -1, max: 1, step: 0.001 },// decorations: rocks
+  shDecoRocksY: { value: 0.01, min: -1, max: 1, step: 0.001 },
+  shDecoRocksW: { value: 0.476, min: 0, max: 1.5, step: 0.001 },
+  shDecoRocksH: { value: 0.19, min: 0, max: 1, step: 0.001 },
+  shThroneX: { value: 0.154, min: -1, max: 1, step: 0.001 },   // Trono da Rainha
+  shThroneY: { value: 0.061, min: -1, max: 1, step: 0.001 },
+  shThroneW: { value: 0.629, min: 0, max: 1.5, step: 0.001 },
+  shThroneH: { value: 0.287, min: 0, max: 1, step: 0.001 },
+  shFountainX: { value: 0.17, min: -1, max: 1, step: 0.001 }, // Fonte
+  shFountainY: { value: 0.102, min: -1, max: 1, step: 0.001 },
+  shFountainW: { value: 0.836, min: 0, max: 1.5, step: 0.001 },
+  shFountainH: { value: 0.434, min: 0, max: 1, step: 0.001 },
+  shApiaryX: { value: 0.22, min: -1, max: 1, step: 0.001 },   // Apiário
+  shApiaryY: { value: 0.02, min: -1, max: 1, step: 0.001 },
+  shApiaryW: { value: 0.56, min: 0, max: 1.5, step: 0.001 },
+  shApiaryH: { value: 0.224, min: 0, max: 1, step: 0.001 },
+  shNestX: { value: 0.22, min: -1, max: 1, step: 0.001 },     // Ninho de Operárias
+  shNestY: { value: 0.02, min: -1, max: 1, step: 0.001 },
+  shNestW: { value: 0.56, min: 0, max: 1.5, step: 0.001 },
+  shNestH: { value: 0.224, min: 0, max: 1, step: 0.001 },
   // ---- Camera: drag to move, pinch or mouse wheel to zoom ----
   camMaxZoom: { value: 1.8, min: 1, max: 4, step: 0.1 },          // the closest zoom
   camMinZoom: { value: 0.8, min: 0.3, max: 1, step: 0.05 },       // the farthest zoom, as a share of the zoom that shows all the land
@@ -271,7 +331,34 @@ window.CONFIG = {
 
   // ---- Swarming (the reset) ----
   jellyDivisor: { value: 400, min: 10, max: 100000, step: 10 },  // royal jelly = floor(sqrt(honey made this garden / this))
-  jellyBonus: { value: 0.10, min: 0.01, max: 1, step: 0.01 },    // production bonus per royal jelly, kept forever
+  // ---- Structures: built and levelled with Royal Jelly in the Jardim tab, kept after swarming ----
+  // Each burns pollen from its tank while on; empty, its passive is off. The effect at a level is
+  // level x <id>Eff at Alta (a share of it at Baixa and Média); the burn is <id>Burn pollen/s at level 1 Baixa,
+  // x structBurnGrowth each level, x structMidCost at Média and x structHighCost at Alta.
+  structMaxLevel: { value: 10, min: 1, max: 30, step: 1 },
+  structLowShare: { value: 0.34, min: 0.05, max: 1, step: 0.01 },  // share of the effect at Baixa
+  structMidShare: { value: 0.67, min: 0.05, max: 1, step: 0.01 },  // share of the effect at Média (Alta is all of it)
+  structMidCost: { value: 3, min: 1, max: 20, step: 0.5 },          // pollen burnt at Média, times Baixa's
+  structHighCost: { value: 9, min: 1, max: 100, step: 0.5 },        // pollen burnt at Alta, times Baixa's
+  structBurnGrowth: { value: 2.5, min: 1, max: 10, step: 0.1 },     // each level burns this many times the last
+  structTankMinutes: { value: 10, min: 1, max: 240, step: 1 },      // the tank holds this many minutes of burning at Alta
+  throneJelly: { value: 1, min: 1, max: 100, step: 1 },     // Trono da Rainha: jelly to build; level n to n+1 costs this x (n+1)
+  throneEff: { value: 0.25, min: 0.01, max: 2, step: 0.01 },  // +production of everything per level
+  throneBurn: { value: 0.5, min: 0.1, max: 1e6, step: 0.1 },
+  fountainJelly: { value: 2, min: 1, max: 100, step: 1 },   // Fonte
+  fountainEff: { value: 0.06, min: 0.01, max: 0.09, step: 0.005 }, // -flower refill time per level
+  fountainBurn: { value: 0.5, min: 0.1, max: 1e6, step: 0.1 },
+  fountainWidth: { value: 136, min: 60, max: 240, step: 1 },     // the fountain's art: drawn width
+  fountainGround: { value: 0.77, min: 0.5, max: 1, step: 0.01 },  // ...the height in its frame where it touches the ground (0 top, 1 bottom)
+  fountainFill: { value: 1.2, min: 0.1, max: 6, step: 0.1 },      // ...seconds its water takes to rise when it turns on, and to drain when its tank runs dry
+  fountainFlow: { value: 1, min: 0.2, max: 3, step: 0.05 },        // ...how fast its water moves (waves, falls, jet)
+  fountainWaterAlpha: { value: 0.8, min: 0.2, max: 1, step: 0.05 }, // ...how much the pools hide the stones under them
+  apiaryJelly: { value: 2, min: 1, max: 100, step: 1 },     // Apiário
+  apiaryEff: { value: 0.25, min: 0.01, max: 2, step: 0.01 },   // +pollen per visit per level
+  apiaryBurn: { value: 0.5, min: 0.1, max: 1e6, step: 0.1 },
+  nestJelly: { value: 3, min: 1, max: 100, step: 1 },       // Ninho de Operárias
+  nestEff: { value: 0.1, min: 0.01, max: 1, step: 0.01 },    // bees fly and gather faster, per level
+  nestBurn: { value: 0.75, min: 0.1, max: 1e6, step: 0.1 },
 
   // ---- Away earnings ----
   offlineRate: { value: 0.5, min: 0, max: 1, step: 0.05 },       // share of the recent rate earned while away
@@ -281,12 +368,23 @@ window.CONFIG = {
 
   // ---- Scenery layout: where each building and tree stands (tile i, tile j) and its drawn width
   // in px. Move them in the tweak panel (` key, or ?tune): "Mover objetos" drags them on the island.
+  // hiveI/J and labI/J are where the hive and the greenhouse start: once the player moves one (Mover), the save keeps its place.
   hiveI: { value: 1.16, min: -1, max: 7, step: 0.01 },
   hiveJ: { value: 1.09, min: -1, max: 5.5, step: 0.01 },
   hiveWidth: { value: 196, min: 40, max: 400, step: 1 },
+  hiveChimneyX: { value: 0.23, min: 0, max: 1, step: 0.005 },    // where the chimney's mouth is in the hive's sprite (share of its width, from the left)
+  hiveChimneyY: { value: 0.07, min: 0, max: 1, step: 0.005 },    // ...and of its height, from the top
+  smokePuffs: { value: 4, min: 0, max: 10, step: 1 },             // little clouds out of the chimney at once (0: none)
+  smokeSeconds: { value: 3.2, min: 0.5, max: 10, step: 0.1 },     // how long one takes to rise and fade
+  smokeRise: { value: 52, min: 0, max: 200, step: 1 },            // how high it rises, in px
+  smokeDrift: { value: 18, min: -80, max: 80, step: 1 },          // how far the wind carries it to the right, in px
+  smokeSize: { value: 11, min: 2, max: 30, step: 0.5 },            // its size, in px, when it leaves the chimney (it grows as it rises)
+  smokeAlpha: { value: 0.8, min: 0, max: 1, step: 0.05 },
   labI: { value: 0.52, min: -1, max: 7, step: 0.01 },             // the Research Lab greenhouse
   labJ: { value: 2.66, min: -1, max: 5.5, step: 0.01 },
   labWidth: { value: 200, min: 40, max: 400, step: 1 },
+  buildingGap: { value: 1.5, min: 0.5, max: 4, step: 0.1 },       // the closest the hive and the greenhouse may stand to each other when moved, in tiles
+  buildingSceneryGap: { value: 0.6, min: 0.1, max: 3, step: 0.05 }, // ...and to the fixed trees and bushes (a bush stands 0.75 from the greenhouse where it starts)
   treeBI: { value: -0.05, min: -1, max: 7, step: 0.01 },          // the tree at the back left
   treeBJ: { value: 0.35, min: -1, max: 5.5, step: 0.01 },
   treeBWidth: { value: 118, min: 20, max: 400, step: 1 },
