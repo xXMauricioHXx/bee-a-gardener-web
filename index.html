@@ -855,8 +855,10 @@ function buyBee() {
   float(h.door.x, h.door.y - 30, '+1 abelha', '#7a4a10', 'icon-bee');
   sfx.buy(); events.push({ type: 'bee', count: state.bees.length }); return true;
 }
+/** The locked bed to open next: the one tapped (selected) if it is locked, else the first locked one. */
+const nextLocked = () => { const q = state.plots[state.sel]; return q && !q.open && owned(q) ? state.sel : state.plots.findIndex(p => !p.open && owned(p)); };
 function buyPlot() {
-  const idx = state.plots.findIndex(p => !p.open && owned(p));
+  const idx = nextLocked();
   if (idx < 0) return startBuild(); // nothing locked: build a new one on the land
   const c = plotCost();
   if (state.honey < c) { toast('Falta mel'); sfx.no(); return false; }
@@ -1143,9 +1145,7 @@ function worldTap(x, y) {
     const p = state.plots[k];
     if (p.flower) { tapFlower(p); state.sel = -1; state.flowerSel = p.flower; state.flowerPlot = k; state.tab = 'flower'; return; } // the flower's own upgrade panel
     if (p.open) { state.sel = k; state.tab = 'flowers'; sfx.tap(); return; }
-    const next = state.plots.findIndex(q => !q.open && owned(q));
-    state.sel = -1; state.tab = 'plot'; // a locked bed opens its own panel, where beds are bought
-    if (k !== next) toast('Os canteiros abrem em ordem: comece pelo que tem preço');
+    state.sel = k; state.tab = 'plot'; sfx.tap(); // a locked bed is picked and opens its own panel, where it is bought
     return;
   }
   if (x > h.x + h.w * 0.12 && x < h.x + h.w * 0.88 && y > h.y + h.h * 0.08 && y < h.y + h.h * 0.85) { tapHive(); state.tab = 'upgrades'; return; } // the hive opens its upgrades
@@ -1548,7 +1548,7 @@ function drawPlot(p, k) {
     ctx.save(); ctx.lineWidth = 4; ctx.strokeStyle = `rgba(255,210,40,${0.6 + 0.4 * Math.sin(state.t * 6)})`;
     ctx.beginPath(); ctx.moveTo(c.x, c.y - TH / 2 + 4); ctx.lineTo(c.x + TW / 2 - 8, c.y); ctx.lineTo(c.x, c.y + TH / 2 - 4); ctx.lineTo(c.x - TW / 2 + 8, c.y); ctx.closePath(); ctx.stroke(); ctx.restore();
   }
-  if (!p.open && k === state.plots.findIndex(q => !q.open && owned(q))) { // the next bed to buy shows its price
+  if (!p.open && k === nextLocked()) { // the bed to buy (the one picked, else the first locked) shows its price
     const c2 = plotCost(), afford = state.honey >= c2, s = fmt(c2), tw = textW(s, 18) + 40;
     rr(c.x - tw / 2, c.y - 4, tw, 30, 15); ctx.fillStyle = afford ? '#fff7e6' : 'rgba(255,247,230,0.85)'; ctx.fill();
     ctx.lineWidth = 2; ctx.strokeStyle = afford ? '#5cbf2a' : '#d9c29a'; ctx.stroke();
