@@ -75,6 +75,7 @@ After play: Acho que o jogo esta muito equilibrado e ficando muito bom, porém s
 After play: Gere um prompt da casa de favos (veio o casa-de-favos.jpeg)
 After play: A sombra deveria ser quadrada e a estrutura maior
 After play: Eu amentei o tamanho da casa de favos mas ao mover a construção ele ainda ocupa espaço pequeno, fazendo com que fique sobreposto em alguns lugares no mapa e no menu jardim esta muito diferente de outros
+After play: Queria que fosse possivel comprar mais espaços da ilha (escolha: mais terrenos depois dos 6 atuais)
 
 **Pitch:** Um jardim aconchegante visto de cima, onde você planta flores e suas abelhas operárias voam sozinhas para buscar néctar e pólen, enquanto a colmeia transforma tudo em mel e cresce devagar. *(inferred (strong))*
 
@@ -132,6 +133,7 @@ Não há como perder. Por volta do minuto 3, o armazém de néctar enche e a con
 - [x] Som de depósito: o drop-item.mp3 inteiro toca quando uma abelha termina de entregar a carga na colmeia
 - [x] HUD: nível/XP, néctar, mel, pólen e produção por segundo; números curtos (12.4K) que sobem suave
 - [x] Terrenos (fase 1): 6 lotes de grama em volta da ilha, vendidos em ordem por mel e liberados por nível do jogador (placa no lote seguinte e cartão na aba Jardim); cada lote vem vazio, só grama, com espaço para até 4 canteiros que você constrói onde quiser pela aba Jardim (Construir: grátis, arrastar como decoração, encaixa na grade, vermelho onde não cabe, nasce trancado e abre com mel na mesma ordem e preço dos outros); o terreno fica depois de Enxamear, os canteiros construídos ficam no lugar e voltam a fechar como os da ilha; a câmera desliza até o lote comprado
+- [x] Mais terrenos (iteração 95): de 6 para 12. O 7 e o 8 fecham os dois cantos que faltavam (a ilha vira um retângulo), e do 9 ao 12 começa um segundo anel para a direita e para a frente; cada um com espaço para 4 canteiros, no nível 30, 32, 34, 36, 38 e 40, por 5M, 10M, 20M, 40M, 80M e 160M de mel (lot7Level a lot12Cost em config.js)
 - [x] Aba Jardim virou o menu de construção: um cartão por coisa que se constrói no terreno (por enquanto o Canteiro, com quantos já foram feitos) e o botão Mover: no modo Mover, tocar num canteiro (da ilha ou construído, com a flor junto) ou numa decoração pega para arrastar, até Pronto; os canteiros ficam onde foram postos, também ao Enxamear; abrir canteiro trancado e comprar terreno ficam no toque no próprio canteiro ou no terreno à venda
 - [x] Câmera: arrastar move o jardim (um toque rápido continua abrindo as coisas), pinça e roda do mouse dão zoom no ponto do dedo ou do mouse, limites de zoom e de distância da ilha, botão Centralizar
 - [x] Estruturas no menu Jardim, uma de cada, construídas e niveladas (até 10) com Geleia Real: Trono da Rainha (+produção de tudo), Fonte (recarga das flores), Apiário (pólen por visita) e Ninho de Operárias (abelhas voam e coletam mais rápido); cada uma queima pólen de um tanque para manter a passiva ligada (vazia, desliga), com intensidade Baixa/Média/Alta (mais efeito, gasto bem maior) e Abastecer sozinho (tira do seu pólen); ocupam uma célula, movem no modo Mover e ficam ao Enxamear
