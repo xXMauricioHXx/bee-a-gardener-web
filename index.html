@@ -473,9 +473,9 @@ const MISSIONS = [
   { label: n => `Entregar ${fmt(n)} de mel`, deliver: 'honey', grow: 'missionHoneyGrowth', reward: 'pollen' },
   { label: n => `Entregar ${fmt(n)} de pólen`, deliver: 'pollen', grow: 'missionHoneyGrowth', reward: 'honey' },
   { label: n => `Entregar ${fmt(n)} de néctar`, deliver: 'nectar', grow: 'missionNectarGrowth', reward: 'honey' },
-  { label: n => `Velocidade nível ${n}`, prog: () => state.up.speed, add: 5, limit: () => tune.upgradeMaxLevel, reward: 'pollen' },
-  { label: n => `Armazém nível ${n}`, prog: () => state.up.store, add: 4, limit: () => tune.upgradeMaxLevel, reward: 'honey' },
-  { label: n => `Uma flor no nível ${n}`, prog: () => Math.max(...Object.values(state.flowerLv)), add: 4, limit: () => tune.flowerMaxLevel, reward: 'honey' },
+  { label: n => `Velocidade nível ${n}`, prog: () => state.up.speed, add: 5, limit: () => upCap(), reward: 'pollen' },
+  { label: n => `Armazém nível ${n}`, prog: () => state.up.store, add: 4, limit: () => upCap(), reward: 'honey' },
+  { label: n => `Uma flor no nível ${n}`, prog: () => Math.max(...Object.values(state.flowerLv)), add: 4, limit: () => flowerCap(), reward: 'honey' },
   { label: n => `Ter ${n} abelhas`, prog: () => state.bees.length, add: 5, limit: () => beeCap(), reward: 'pollen' },
   { label: n => `Abrir ${n} canteiros`, prog: () => plotsOpen(), add: 4, limit: bedsReachable, reward: 'honey' },
   { label: n => `Fazer ${fmt(n)} de mel`, prog: () => state.gardenHoney, grow: 'missionHoneyGrowth', reward: 'pollen' },
@@ -515,13 +515,13 @@ function quote(lvl0, maxLvl, costAt) { // how many levels the buy mode buys, and
   if (state.buyMode === 'max' && n === 0 && lvl0 < maxLvl) return { n: 1, cost: costAt(lvl0) };
   return { n, cost };
 }
-const upQuote = k => quote(state.up[k], tune.upgradeMaxLevel, l => upCost(k, l));
+const upQuote = k => quote(state.up[k], upCap(), l => upCost(k, l));
 // Flower upgrades (the Unity flower management panel): each flower kind has a level; every
 // level adds a share of its base nectar and pollen per visit, for every bed of that kind.
 const flowerMult = id => 1 + tune.flowerYieldPerLevel * (state.flowerLv[id] - 1);
 const yieldOf = (id, k) => fv(id, k) * flowerMult(id) * mult() * (k === 'Nectar' ? fertN() * (1 + decoBonus()) : fertP()); // k: 'Nectar' or 'Pollen'
 const flowerUpCost = (id, lvl) => Math.ceil(Math.max(1, fv(id, 'Cost')) * tune.flowerUpCostMult * Math.pow(tune.flowerUpGrowth, lvl - 1));
-const flowerQuote = id => quote(state.flowerLv[id], tune.flowerMaxLevel, l => flowerUpCost(id, l));
+const flowerQuote = id => quote(state.flowerLv[id], flowerCap(), l => flowerUpCost(id, l));
 
 // Research Lab: one research at a time, paid in honey + pollen, running on real time (also while
 // away). Each entry reads res<key>Honey / Pollen / Time from config; levels are kept through a swarm.
@@ -564,6 +564,23 @@ const houseOf = r => r.cat === 'bees' ? 'nest' : 'lab';
 const runOf = h => state[HOUSES[h].run];
 const rl = id => state.res[id];
 const resMax = r => r.flower ? 1 : tune.labMaxLevel;
+// Building levels: the Colmeia, the Estufa and the Ninho. Each level costs Royal Jelly and a build time
+// (bldRun, real time, also while away); it raises the caps below. Building goes on while it works.
+const BLD_LV = {
+  hive: { name: 'Colmeia', key: 'hiveLv', max: () => tune.hiveMaxLevel },
+  lab: { name: 'Estufa', key: 'houseLv', max: () => tune.houseMaxLevel },
+  nest: { name: 'Ninho', key: 'houseLv', max: () => tune.houseMaxLevel },
+};
+const bLv = b => state.bldLv[b];
+const bNext = b => ({ jelly: tune[`${BLD_LV[b].key}${bLv(b) + 1}Jelly`] ?? 0, time: tune[`${BLD_LV[b].key}${bLv(b) + 1}Time`] ?? 0 });
+/** The highest Velocidade, Eficiência and Armazém level the Colmeia allows now. */
+const upCap = () => Math.min(tune.upgradeMaxLevel, tune.hiveUpPerLevel * bLv('hive'));
+/** The highest flower level the Estufa allows now. */
+const flowerCap = () => Math.min(tune.flowerMaxLevel, tune.flowerPerLabLevel * bLv('lab'));
+/** The highest level of research r its house allows now (a flower: 1). */
+const resCap = r => r.flower ? 1 : Math.min(tune.labMaxLevel, tune.houseResPerLevel * bLv(houseOf(r)));
+/** The Estufa level a flower research needs (0 for the others). */
+const resLabNeed = r => r.flower ? tune[`res${r.key}Lab`] ?? 1 : 0;
 const resCost = r => { const g = Math.pow(tune.labCostGrowth, rl(r.id)); return { honey: Math.ceil(tune[`res${r.key}Honey`] * g), pollen: Math.ceil(tune[`res${r.key}Pollen`] * g) }; };
 const resTime = r => tune[`res${r.key}Time`] * Math.pow(tune.labTimeGrowth, rl(r.id));
 const fertN = () => 1 + tune.fertNectar * rl('nectar');
@@ -598,7 +615,7 @@ function reset() {
     floats: [], toasts: [], modal: null, goalDone: false, missions: MISSIONS.map(() => false), mDel: MISSIONS.map(() => 0), mNote: MISSIONS.map(() => false), hiveCd: 0, hivePop: 0,
     disp: { honey: tune.startHoney, nectar: 0, pollen: 0, xp: 0 },
     win: { honey: 0, pollen: 0, t: 0 }, rateHoney: 0, ratePollen: 0, rateNectar: 0, saveT: 0,
-    res: Object.fromEntries(RES.map(r => [r.id, 0])), lab: null, nestRun: null, pinTip: null, labCat: 'flowers', labCd: 0, labPop: 0, nestCd: 0, nestPop: 0,
+    res: Object.fromEntries(RES.map(r => [r.id, 0])), lab: null, nestRun: null, bldLv: { hive: 1, lab: 1, nest: 1 }, bldRun: { hive: null, lab: null, nest: null }, pinTip: null, labCat: 'flowers', labCd: 0, labPop: 0, nestCd: 0, nestPop: 0,
   };
   for (let k = 0; k < tune.startBees; k++) state.bees.push(newBee());
   camHome();
@@ -886,7 +903,7 @@ function buyLot() { // the next lot of land: kept for good, empty grass with roo
 }
 function buyUp(k) {
   const q = upQuote(k);
-  if (q.n === 0) { toast('Nível máximo'); return false; }
+  if (q.n === 0) { toast(state.up[k] < tune.upgradeMaxLevel ? `Evolua a Colmeia para passar do nível ${upCap()}` : 'Nível máximo'); sfx.no(); return false; }
   if (state.honey < q.cost) { toast('Falta mel'); sfx.no(); return false; }
   state.honey -= q.cost; state.up[k] += q.n;
   const h = hiveBox(); float(h.top.x, h.top.y - 20, `${UPG[k].name} +${q.n}`, '#2f7a12');
@@ -894,7 +911,7 @@ function buyUp(k) {
 }
 function buyFlowerUp(id) {
   const q = flowerQuote(id);
-  if (q.n === 0) { toast('Nível máximo'); return false; }
+  if (q.n === 0) { toast(state.flowerLv[id] < tune.flowerMaxLevel ? `Evolua a Estufa para passar do nível ${flowerCap()}` : 'Nível máximo'); sfx.no(); return false; }
   if (state.honey < q.cost) { toast('Falta mel'); sfx.no(); return false; }
   state.honey -= q.cost; state.flowerLv[id] += q.n;
   state.plots.forEach(p => { if (p.flower === id) { p.pop = 1; const fp = flowerPoint(p); float(fp.x, fp.y - 40, `Nv ${state.flowerLv[id]}`, '#2f7a12'); } });
@@ -919,12 +936,31 @@ function startResearch(id) {
   const r = RES_BY[id], h = houseOf(r), H = HOUSES[h];
   if (runOf(h)) { toast(`${h === 'lab' ? 'O laboratório' : 'O ninho'} já está pesquisando`); sfx.no(); return false; }
   if (rl(id) >= resMax(r)) { toast('Pesquisa completa'); return false; }
+  if (bLv('lab') < resLabNeed(r)) { toast(`Precisa da Estufa nível ${resLabNeed(r)}`); sfx.no(); return false; }
+  if (rl(id) >= resCap(r)) { toast(`Evolua ${h === 'lab' ? 'a Estufa' : 'o Ninho'} para passar do nível ${resCap(r)}`); sfx.no(); return false; }
   const c = resCost(r);
   if (state.honey < c.honey || state.pollen < c.pollen) { toast(state.honey < c.honey ? 'Falta mel' : 'Falta pólen'); sfx.no(); return false; }
   state.honey -= c.honey; state.pollen -= c.pollen;
   const t = resTime(r); state[H.run] = { id, left: t, total: t };
   const lb = houseBox(h); float(lb.bx, lb.top - 20, 'Pesquisando...', '#2a6f8a');
   sfx.buy(); events.push({ type: 'research', id, level: rl(id) + 1 }); return true;
+}
+/** Starts raising a building one level: pays its Royal Jelly; the level comes when the build time ends. */
+function upgradeBld(b) {
+  const B = BLD_LV[b];
+  if (state.bldRun[b]) { toast(`${B.name} já está em obra`); sfx.no(); return false; }
+  if (bLv(b) >= B.max()) { toast('Nível máximo'); return false; }
+  if (b !== 'hive' && !houseOpen(b)) return false;
+  const c = bNext(b);
+  if (state.jelly < c.jelly) { toast('Falta Geleia Real: ganhe completando as Missões'); sfx.no(); return false; }
+  state.jelly -= c.jelly; state.bldRun[b] = { left: c.time, total: Math.max(1, c.time) };
+  if (c.time <= 0) return finishBld(b);
+  sfx.buy(); events.push({ type: 'build', what: b, level: bLv(b) + 1 }); return true;
+}
+function finishBld(b) {
+  state.bldLv[b]++; state.bldRun[b] = null;
+  toast(`${BLD_LV[b].name} nível ${bLv(b)}!`, '#2f7a12');
+  sfx.level(); events.push({ type: 'built', what: b, level: bLv(b) }); return true;
 }
 function finishResearch(h = 'lab') {
   const r = RES_BY[runOf(h).id]; state.res[r.id]++; state[HOUSES[h].run] = null; state[h + 'Pop'] = 1;
@@ -1031,7 +1067,7 @@ function save() {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       at: Date.now(), honey: s.honey, nectar: s.nectar, pollen: s.pollen, jelly: s.jelly, gardenHoney: s.gardenHoney,
       swarms: s.swarms, xp: s.xp, level: s.level, beesBought: s.beesBought, bees: s.bees.length, up: s.up, flowerLv: s.flowerLv,
-      plots: s.plots.map(p => [p.open ? 1 : 0, p.flower, p.built ? 1 : 0, p.i, p.j]), goalDone: s.goalDone, missions: s.missions, mDel: s.mDel, mv: 2,
+      plots: s.plots.map(p => [p.open ? 1 : 0, p.flower, p.built ? 1 : 0, p.i, p.j]), goalDone: s.goalDone, missions: s.missions, mDel: s.mDel, mv: 2, bldLv: s.bldLv, bldRun: s.bldRun,
       rateHoney: s.rateHoney, ratePollen: s.ratePollen, muted, res: s.res, lab: s.lab, nestRun: s.nestRun, lots: s.lots, avatar: s.avatar, structs: s.structs.map(t => [t.id, t.lv, t.i, t.j, Math.round(t.fuel), t.mode, t.auto ? 1 : 0, t.f ? 1 : 0]), decos: s.decos.map(d => [d.id, +d.i.toFixed(3), +d.j.toFixed(3), d.paid || 0, d.f ? 1 : 0]),
       bld: s.bld && Object.fromEntries(Object.entries(s.bld).map(([k, b]) => [k, [+b.i.toFixed(3), +b.j.toFixed(3), b.f ? 1 : 0]])),
     }));
@@ -1068,6 +1104,22 @@ function load() {
     const v = Array.isArray(d.mDel) ? +d.mDel[k] : 0; s.mDel[k] = Number.isFinite(v) && v > 0 ? v : 0;
   });
   s.goalDone = goalMet(); // a save from before missions starts its list now
+  { // building levels; a save from before them gets, free, the levels that cover what it already has
+    const lv = (b, v) => Math.max(1, Math.min(BLD_LV[b].max(), Math.floor(v) || 1)), dr = d.res || {}, rv = id => Number.isFinite(dr[id]) ? dr[id] : 0;
+    if (d.bldLv && typeof d.bldLv === 'object') Object.keys(BLD_LV).forEach(b => { s.bldLv[b] = lv(b, d.bldLv[b]); });
+    else {
+      s.bldLv.hive = lv('hive', Math.ceil(Math.max(s.up.speed, s.up.eff, s.up.store) / tune.hiveUpPerLevel));
+      s.bldLv.lab = lv('lab', Math.max(...RES.filter(r => houseOf(r) === 'lab').map(r => r.flower ? (rv(r.id) >= 1 ? resLabNeed(r) : 1) : Math.ceil(rv(r.id) / tune.houseResPerLevel)),
+        Math.ceil(Math.max(...Object.values(s.flowerLv)) / tune.flowerPerLabLevel)));
+      s.bldLv.nest = lv('nest', Math.max(...RES.filter(r => houseOf(r) === 'nest').map(r => Math.ceil(rv(r.id) / tune.houseResPerLevel))));
+    }
+    const away = Math.max(0, (Date.now() - (d.at || Date.now())) / 1000);
+    if (d.bldRun && typeof d.bldRun === 'object') Object.keys(BLD_LV).forEach(b => { const v = d.bldRun[b];
+      if (!v || !Number.isFinite(v.left) || s.bldLv[b] >= BLD_LV[b].max()) return;
+      s.bldRun[b] = { left: v.left - away, total: Number.isFinite(v.total) ? v.total : v.left };
+      if (s.bldRun[b].left <= 0) finishBld(b);
+    });
+  }
   if (d.res) RES.forEach(r => { const v = d.res[r.id]; if (Number.isFinite(v) && v >= 0) s.res[r.id] = Math.min(resMax(r), Math.floor(v)); });
   s.bees = []; for (let k = 0; k < Math.max(1, d.bees | 0); k++) s.bees.push(newBee());
   setMuted(!!d.muted);
@@ -1106,6 +1158,7 @@ function update(dt) {
   for (const h of Object.keys(HOUSES)) { s[h + 'Cd'] = Math.max(0, s[h + 'Cd'] - dt); s[h + 'Pop'] = Math.max(0, s[h + 'Pop'] - dt * 4); }
   burnStructs(dt); for (const t of s.structs) t.pop = Math.max(0, (t.pop || 0) - dt * 2.5);
   for (const h of Object.keys(HOUSES)) { const run = runOf(h); if (run) { run.left -= dt; if (run.left <= 0) finishResearch(h); } }
+  for (const b of Object.keys(BLD_LV)) { const run = s.bldRun[b]; if (run) { run.left -= dt; if (run.left <= 0) finishBld(b); } }
   if (scene === 'play') MISSIONS.forEach((m, k) => { if (!s.mNote[k] && missionReady(k)) { s.mNote[k] = true; toast('Missão pronta! Resgate em Missões', '#2f7a12'); } });
   // The hive turns nectar into honey, a batch at a time.
   s.convertT += dt;
@@ -1619,6 +1672,7 @@ function drawHive(at = HIVE) { // at: where it stands and which way it faces
   ctx.save(); ctx.translate(h.x + h.w / 2, h.y + h.h); ctx.scale(at.f ? -pop : pop, 2 - pop);
   img('hive', -h.w / 2, -h.h, h.w, h.h); ctx.restore();
   hiveSmoke(h, at.f);
+  if (state.bldRun.hive && at === HIVE) drawBuildCard('hive', { x: h.x + h.w / 2, y: h.y + h.h * 0.45 + 74 }); // over the hive's body: its roof is under the HUD
   if (state.nectar >= cap() - 0.5) { // a full hive says so
     const x = h.x + h.w * 0.5, y = h.y + 10 + Math.sin(state.t * 4) * 3, tw = textW('Cheia!', 17) + 22;
     rr(x - tw / 2, y - 14, tw, 28, 14); ctx.fillStyle = '#ff9f1c'; ctx.fill(); text('Cheia!', x, y, 17, '#fff');
@@ -1663,6 +1717,7 @@ function drawLab(at = LAB) { // at: where it stands and which way it faces
     }
     drawRunCard('lab', top);
   }
+  if (state.bldRun.lab) drawBuildCard('lab', top, state.lab ? -46 : 0);
 }
 const RUN_CARD_MIN_Y = 92; // the highest a research card goes on screen: just under the resource bar
 function drawRunCard(h, top) { // what a house is researching: a card with its progress over the roof
@@ -1686,6 +1741,15 @@ function drawNest(at = NEST) { // the Ninho de Operárias: grey with a level sig
   drawStruct('nest', 0, 0, nestK(), open, null, at.f, true); ctx.restore();
   if (!open) { levelSign(nb.bx - 6, nb.by + nb.ay + 14, tune.nestLevel); return; }
   if (state.nestRun) drawRunCard('nest', { x: nb.bx, y: nb.top + 10 });
+  if (state.bldRun.nest) drawBuildCard('nest', { x: nb.bx, y: nb.top + 10 }, state.nestRun ? -46 : 0);
+}
+function drawBuildCard(b, top, dy = 0) { // a building rising a level: a card with its build time over the roof
+  const run = state.bldRun[b], k = Math.min(1, 1 - run.left / run.total), w = 150, x = top.x - w / 2;
+  let y = top.y - 74 + dy; const sy = toScreen(x, y).y; if (sy < RUN_CARD_MIN_Y) y += (RUN_CARD_MIN_Y - sy) / cam.z;
+  card(x, y, w, 40, 14); icon('icon-clock', x + 20, y + 20, 24);
+  text(`Obra · Nv ${bLv(b) + 1}`, x + 36, y + 13, 13, '#4a2f14', 'left'); text(fmtClock(run.left), x + w - 10, y + 13, 12, '#2f7a12', 'right');
+  rr(x + 36, y + 22, w - 46, 10, 5); ctx.fillStyle = '#e8dcc4'; ctx.fill();
+  if (k > 0.02) { rr(x + 36, y + 22, (w - 46) * k, 10, 5); ctx.fillStyle = '#f5a512'; ctx.fill(); }
 }
 function drawLabCovered(at = LAB) { // before its level: the greenhouse in grey, with a level sign in front
   const lb = labBox(at), pop = 1 + Math.sin(state.labPop * Math.PI) * 0.05;
@@ -1949,7 +2013,25 @@ function landSection(y, sz, named = true) {
   else if (s.level < lotLevel(n)) btn(1012, by, 228, 54, { parts: [['icon-lock', `Nível ${lotLevel(n)}`]], on: false, fn: () => { toast(`Esse terreno abre no nível ${lotLevel(n)}`); sfx.no(); }, size: 20 });
   else btn(1012, by, 228, 54, { parts: [['icon-honey', fmt(lotCost(n))]], on: s.honey >= lotCost(n), fn: buyLot, size: 22 });
 }
-function panelTitle(t, y = 132) { text(t, 1126, y, 24, '#5a3a1a'); }
+const shortTime = s => s >= 3600 ? `${Math.round(s / 3600)}h` : s >= 60 ? `${Math.round(s / 60)}min` : `${Math.ceil(s)}s`;
+/** A building's level strip at the top of its panel: its level, what that allows, and the button to raise it. */
+function bldStrip(b, y) {
+  const s = state, B = BLD_LV[b], lv = bLv(b), run = s.bldRun[b], top = lv >= B.max();
+  const allows = b === 'hive' ? `melhorias até Nv ${upCap()}` : b === 'lab' ? `adubos Nv ${resCap(RES_BY.nectar)} · flores Nv ${flowerCap()}` : `pesquisas até Nv ${resCap(RES_BY.wings)}`;
+  rr(1004, y, 244, 40, 12); ctx.fillStyle = '#fff4d6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#efd9ad'; ctx.stroke();
+  text(`${B.name} Nv ${lv}`, 1014, y + 13, 15, '#4a2f14', 'left'); text(allows, 1014, y + 30, 11, '#7a5a35', 'left', 600);
+  tip('bld-' + b, 1004, y, 140, 40, `${B.name} Nv ${lv}`, b === 'hive'
+    ? `Cada nível da Colmeia deixa Velocidade, Eficiência e Armazém subirem mais ${tune.hiveUpPerLevel} níveis. Evolui com Geleia Real e um tempo de obra; a colmeia segue trabalhando.`
+    : b === 'lab' ? `Cada nível da Estufa libera mais ${tune.houseResPerLevel} níveis de adubo, mais ${tune.flowerPerLabLevel} níveis das flores e novas flores para pesquisar. Evolui com Geleia Real e um tempo de obra; as pesquisas continuam.`
+    : `Cada nível do Ninho libera mais ${tune.houseResPerLevel} níveis das pesquisas das abelhas. Evolui com Geleia Real e um tempo de obra; as pesquisas continuam.`);
+  if (run) btn(1144, y + 5, 98, 30, { parts: [['icon-clock', fmtClock(run.left)]], on: false, fn: () => {}, size: 13 });
+  else if (top) btn(1144, y + 5, 98, 30, { label: 'Nível máx', on: false, fn: () => {}, size: 13 });
+  else { const c = bNext(b); btn(1144, y + 5, 98, 30, { parts: [['icon-jelly', `${c.jelly}`], ['icon-clock', shortTime(c.time)]], on: s.jelly >= c.jelly, fn: () => upgradeBld(b), size: 13 }); }
+}
+function panelTitle(t, y = 132) { // centred, but a long title shrinks and slides left so it never runs under the close button (x 1214)
+  let sz = 24, w = textW(t, sz); if (w > 200) { sz = Math.floor(24 * 200 / w); w = textW(t, sz); }
+  text(t, Math.min(1126, 1204 - w / 2), y, sz, '#5a3a1a');
+}
 const pages = {}; // the page each paged list is on (UI only, not saved)
 function pager(key, total, per, y) { // ◀ 1/3 ▶ under a list; returns the page to show
   const n = Math.ceil(total / per);
@@ -2151,7 +2233,7 @@ function drawPanelBody(tab) {
     const jg = chapterJelly(), can = s.goalDone;
     btn(1012, 554, 228, 52, { parts: [['icon-jelly', can ? `Avançar +${jg}` : `Missões ${missionsDone()}/${MISSIONS.length}`]], on: can, fn: () => { if (can) s.modal = { kind: 'swarm' }; else { toast('Complete todas as missões primeiro'); sfx.no(); } }, size: 20, color: '#ffc43a', mid: '#f5a512', dark: '#c97a00' });
   } else if (tab === 'flower') {
-    const id = s.flowerSel, f = FL(id), lv = s.flowerLv[id], q = flowerQuote(id), maxed = lv >= tune.flowerMaxLevel;
+    const id = s.flowerSel, f = FL(id), lv = s.flowerLv[id], q = flowerQuote(id), maxed = lv >= tune.flowerMaxLevel, capped = !maxed && lv >= flowerCap();
     panelTitle(f.name.toUpperCase());
     text(`Nível ${lv}`, 1126, 160, 16, '#8a6a45', 'center', 600);
     const g = ctx.createRadialGradient(1126, 236, 10, 1126, 236, 80); g.addColorStop(0, 'rgba(255,214,90,0.6)'); g.addColorStop(1, 'rgba(255,214,90,0)');
@@ -2169,6 +2251,7 @@ function drawPanelBody(tab) {
     row(398, 'icon-clock', 'Recarga', `${+rechargeOf(id).toFixed(1)}s`, null, '#5a3a1a');
     buyModes(432);
     if (maxed) btn(1012, 480, 228, 54, { label: 'MÁX', on: false, fn: () => {}, size: 19 });
+    else if (capped) btn(1012, 480, 228, 54, { label: `Precisa Estufa Nv ${bLv('lab') + 1}`, on: false, fn: () => buyFlowerUp(id), size: 18 });
     else btn(1012, 480, 228, 54, { parts: [[null, `+${q.n}`], ['icon-honey', fmt(q.cost)]], on: s.honey >= q.cost, fn: () => buyFlowerUp(id), size: 21 });
     const planted = s.plots.filter(p => p.flower === id).length;
     text(planted === 1 ? `Vale para o 1 canteiro de ${f.name}` : `Vale para os ${planted} canteiros de ${f.name}`, 1126, 552, 14, '#5a3a1a', 'center', 600);
@@ -2178,63 +2261,69 @@ function drawPanelBody(tab) {
     const h = tab, H = HOUSES[h], run = runOf(h);
     if (!houseOpen(h)) { s.tab = null; return; } // an old tab state never shows a closed house
     panelTitle(H.title);
+    bldStrip(h, 150);
     // what is running now
-    rr(1004, 152, 244, 62, 14); ctx.fillStyle = run ? '#eaf7ee' : '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = run ? '#9fd27a' : '#efd9ad'; ctx.stroke();
-    if (h === 'lab') flask(1030, 183, 34, run ? '#7fd14a' : '#cfe8f2'); else icon('icon-bee', 1030, 183, 38);
-    tip(h + '-now', 1004, 152, 244, 62, h === 'lab' ? 'Laboratório' : H.name, H.tip);
+    rr(1004, 196, 244, 50, 14); ctx.fillStyle = run ? '#eaf7ee' : '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = run ? '#9fd27a' : '#efd9ad'; ctx.stroke();
+    if (h === 'lab') flask(1028, 221, 28, run ? '#7fd14a' : '#cfe8f2'); else icon('icon-bee', 1028, 221, 30);
+    tip(h + '-now', 1004, 196, 244, 50, h === 'lab' ? 'Laboratório' : H.name, H.tip);
     if (run) {
       const r = RES_BY[run.id], k = Math.min(1, 1 - run.left / run.total);
-      text(r.name, 1052, 168, 16, '#4a2f14', 'left'); text(fmtClock(run.left), 1238, 168, 15, '#2f7a12', 'right');
-      rr(1052, 180, 184, 12, 6); ctx.fillStyle = '#d8e6cc'; ctx.fill();
-      if (k > 0.02) { rr(1052, 180, 184 * k, 12, 6); ctx.fillStyle = '#5cbf2a'; ctx.fill(); }
-      text(h === 'lab' ? 'Toque na estufa para adiantar' : 'Toque no ninho para adiantar', 1052, 204, 12, '#5a7a45', 'left', 600);
-    } else { text('Nada pesquisando agora.', 1052, 174, 15, '#5a3a1a', 'left', 600); text('Escolha uma pesquisa:', 1052, 196, 15, '#7a5a35', 'left', 600); }
+      text(r.name, 1050, 208, 15, '#4a2f14', 'left'); text(fmtClock(run.left), 1238, 208, 14, '#2f7a12', 'right');
+      rr(1050, 218, 186, 10, 5); ctx.fillStyle = '#d8e6cc'; ctx.fill();
+      if (k > 0.02) { rr(1050, 218, 186 * k, 10, 5); ctx.fillStyle = '#5cbf2a'; ctx.fill(); }
+      text(h === 'lab' ? 'Toque na estufa para adiantar' : 'Toque no ninho para adiantar', 1050, 237, 11, '#5a7a45', 'left', 600);
+    } else { text('Nada pesquisando agora.', 1050, 212, 14, '#5a3a1a', 'left', 600); text('Escolha uma pesquisa:', 1050, 231, 13, '#7a5a35', 'left', 600); }
     const cat = H.cats.some(([id]) => id === s.labCat) ? s.labCat : H.cats[0][0];
     if (H.cats.length > 1) H.cats.forEach(([id, label], k) => {
       const x = 1008 + k * 80, on = cat === id;
-      rr(x, 224, 76, 32, 16); ctx.fillStyle = on ? '#ffcb3d' : '#efe5d2'; ctx.fill(); text(label, x + 38, 241, 15, on ? '#5a3300' : '#7a5a35');
-      ui.push({ x, y: 224, w: 76, h: 32, fn: () => { s.labCat = id; sfx.tap(); }, label });
+      rr(x, 254, 76, 30, 15); ctx.fillStyle = on ? '#ffcb3d' : '#efe5d2'; ctx.fill(); text(label, x + 38, 270, 15, on ? '#5a3300' : '#7a5a35');
+      ui.push({ x, y: 254, w: 76, h: 30, fn: () => { s.labCat = id; sfx.tap(); }, label });
     });
-    else text('Pesquisas das abelhas', 1126, 241, 15, '#7a5a35', 'center', 600);
+    else text('Pesquisas das abelhas', 1126, 270, 15, '#7a5a35', 'center', 600);
     const list = RES.filter(r => r.cat === cat), per = 3, pg = pager('lab-' + cat, list.length, per, 580);
     list.slice(pg * per, pg * per + per).forEach((r, n) => {
-      const y = 266 + n * 104, lv = rl(r.id), max = resMax(r), done = lv >= max, running = run && run.id === r.id;
-      rr(1004, y, 244, 98, 14); ctx.fillStyle = done ? '#f3f8ec' : '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#efd9ad'; ctx.stroke();
+      const y = 290 + n * 96, lv = rl(r.id), max = resMax(r), done = lv >= max, running = run && run.id === r.id;
+      const need = resLabNeed(r), locked = !done && bLv('lab') < need, capped = !done && !locked && lv >= resCap(r);
+      rr(1004, y, 244, 92, 14); ctx.fillStyle = done ? '#f3f8ec' : '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#efd9ad'; ctx.stroke();
       if (r.flower && !done) mystery('flower-' + r.flower, 1030, y + 28, 42); else if (r.flower) icon('flower-' + r.flower, 1030, y + 28, 42); else icon(r.icon, 1030, y + 28, 34);
       // title, what it does now, what the next level does, then the button: each line clear of the next
       const title = r.flower && !done ? 'Flor misteriosa' : r.name;
-      text(title, 1056, y + 16, 17, '#4a2f14', 'left');
-      qmark(1056 + textW(title, 17) + 14, y + 16);
-      tip('res-' + r.id, 1004, y, 244, 58, title, resTip(r));
-      if (!r.flower) text(`${lv}/${max}`, 1238, y + 16, 14, '#8a6a45', 'right');
-      text(r.flower && done ? 'Pronta: plante num canteiro' : lv === 0 && !r.flower ? 'ainda sem efeito' : r.desc(lv), 1056, y + 35, 13, '#5a3a1a', 'left', 600);
-      if (!r.flower && !done) text(`próximo: ${r.desc(lv + 1)}`, 1056, y + 51, 13, '#2f7a12', 'left', 600);
-      if (done) btn(1016, y + 62, 220, 30, { label: r.flower ? 'Descoberta' : 'Completa', on: false, fn: () => {}, size: 16 });
-      else if (running) btn(1016, y + 62, 220, 30, { label: `Pesquisando · ${fmtClock(run.left)}`, on: false, fn: () => {}, size: 15 });
+      text(title, 1056, y + 15, 17, '#4a2f14', 'left');
+      qmark(1056 + textW(title, 17) + 14, y + 15);
+      tip('res-' + r.id, 1004, y, 244, 54, title, resTip(r));
+      if (!r.flower) text(`${lv}/${max}`, 1238, y + 15, 14, '#8a6a45', 'right');
+      text(r.flower && done ? 'Pronta: plante num canteiro' : lv === 0 && !r.flower ? 'ainda sem efeito' : r.desc(lv), 1056, y + 32, 13, '#5a3a1a', 'left', 600);
+      if (!r.flower && !done) text(`próximo: ${r.desc(lv + 1)}`, 1056, y + 47, 13, '#2f7a12', 'left', 600);
+      if (done) btn(1016, y + 57, 220, 28, { label: r.flower ? 'Descoberta' : 'Completa', on: false, fn: () => {}, size: 16 });
+      else if (running) btn(1016, y + 57, 220, 28, { label: `Pesquisando · ${fmtClock(run.left)}`, on: false, fn: () => {}, size: 15 });
+      else if (locked) btn(1016, y + 57, 220, 28, { label: `Precisa Estufa Nv ${need}`, on: false, fn: () => startResearch(r.id), size: 15 });
+      else if (capped) btn(1016, y + 57, 220, 28, { label: `Precisa ${h === 'lab' ? 'Estufa' : 'Ninho'} Nv ${bLv(h) + 1}`, on: false, fn: () => startResearch(r.id), size: 15 });
       else {
         const c = resCost(r), can = !run && s.honey >= c.honey && s.pollen >= c.pollen;
-        btn(1016, y + 62, 220, 30, { parts: [['icon-honey', fmt(c.honey)], ['icon-pollen', fmt(c.pollen)], ['icon-clock', fmtTime(resTime(r))]], on: can, fn: () => startResearch(r.id), size: 14 });
+        btn(1016, y + 57, 220, 28, { parts: [['icon-honey', fmt(c.honey)], ['icon-pollen', fmt(c.pollen)], ['icon-clock', fmtTime(resTime(r))]], on: can, fn: () => startResearch(r.id), size: 14 });
       }
     });
   } else {
     panelTitle('COLMEIA');
-    buyModes(154);
+    bldStrip('hive', 150);
+    buyModes(198);
     const desc = {
       speed: [`converte ${fmt(convertRate())} néctar/s`, () => { s.up.speed++; const v = convertRate(); s.up.speed--; return `próximo: ${fmt(v)}/s`; }],
       eff: [`1 néctar = ${ratio().toFixed(2)} mel`, () => { s.up.eff++; const v = ratio(); s.up.eff--; return `próximo: ${v.toFixed(2)} mel`; }],
       store: [`guarda ${fmt(cap())} néctar`, () => { s.up.store++; const v = cap(); s.up.store--; return `próximo: ${fmt(v)} néctar`; }],
     };
     ['speed', 'eff', 'store'].forEach((k, n) => {
-      const y = 200 + n * 138, U = UPG[k], q = upQuote(k), maxed = s.up[k] >= tune.upgradeMaxLevel;
-      rr(1004, y, 244, 128, 14); ctx.fillStyle = '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#efd9ad'; ctx.stroke();
+      const y = 242 + n * 126, U = UPG[k], q = upQuote(k), maxed = s.up[k] >= tune.upgradeMaxLevel, capped = !maxed && s.up[k] >= upCap();
+      rr(1004, y, 244, 120, 14); ctx.fillStyle = '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#efd9ad'; ctx.stroke();
       icon(U.icon, 1032, y + 30, 40);
-      text(U.name, 1060, y + 22, 19, '#4a2f14', 'left'); text(`Nv ${s.up[k]}`, 1238, y + 22, 15, '#8a6a45', 'right');
-      qmark(1060 + textW(U.name, 19) + 16, y + 22);
-      tip('up-' + k, 1004, y, 244, 76, U.name, UPG_TIP[k]());
-      text(desc[k][0], 1060, y + 46, 15, '#5a3a1a', 'left', 600);
-      text(maxed ? 'nível máximo' : desc[k][1](), 1060, y + 66, 14, '#2f7a12', 'left', 600);
-      if (maxed) btn(1016, y + 80, 220, 38, { label: 'MÁX', on: false, fn: () => {}, size: 17 });
-      else btn(1016, y + 80, 220, 38, { parts: [[null, `+${q.n}`], ['icon-honey', fmt(q.cost)]], on: s.honey >= q.cost, fn: () => buyUp(k), size: 18 });
+      text(U.name, 1060, y + 20, 19, '#4a2f14', 'left'); text(`Nv ${s.up[k]}`, 1238, y + 20, 15, '#8a6a45', 'right');
+      qmark(1060 + textW(U.name, 19) + 16, y + 20);
+      tip('up-' + k, 1004, y, 244, 70, U.name, UPG_TIP[k]());
+      text(desc[k][0], 1060, y + 42, 15, '#5a3a1a', 'left', 600);
+      text(maxed ? 'nível máximo' : capped ? 'evolua a Colmeia para subir' : desc[k][1](), 1060, y + 60, 14, capped ? '#b86a00' : '#2f7a12', 'left', 600);
+      if (maxed) btn(1016, y + 74, 220, 36, { label: 'MÁX', on: false, fn: () => {}, size: 17 });
+      else if (capped) btn(1016, y + 74, 220, 36, { label: `Precisa Colmeia Nv ${bLv('hive') + 1}`, on: false, fn: () => buyUp(k), size: 16 });
+      else btn(1016, y + 74, 220, 36, { parts: [[null, `+${q.n}`], ['icon-honey', fmt(q.cost)]], on: s.honey >= q.cost, fn: () => buyUp(k), size: 18 });
     });
   }
 }
