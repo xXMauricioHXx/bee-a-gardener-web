@@ -40,24 +40,6 @@
   source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/Arbustos.png"}
   date: 2026-12-14
   ships: true
-- path: assets\fence-corner.png
-  origin: you
-  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
-  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/map-items.png"}
-  date: 2026-12-14
-  ships: true
-- path: assets\fence-long.png
-  origin: you
-  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
-  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/map-items.png"}
-  date: 2026-12-14
-  ships: true
-- path: assets\fence-short.png
-  origin: you
-  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
-  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/map-items.png"}
-  date: 2026-12-14
-  ships: true
 - path: assets\flower-bluebell.png
   origin: you
   tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
@@ -524,4 +506,28 @@
   tool: "made by the person with an image generator; magenta cut out with despill and resized to 128x128 by a PIL step (Claude Code); also embedded in assets/sprites.js"
   source: {vendor: "the person", product: "Bee a Gardener", url: "references/missoes-prancheta.png"}
   date: 2026-12-16
+  ships: true
+- path: assets\fence-post.png
+  origin: you
+  tool: "supplied by the person as estaca.jpeg (a white square fence post with a pointed cap, generated from a prompt Claude wrote), copied to references/cerca-estaca.jpeg; magenta background keyed out by min(R-G, B-G) with despill, trimmed and resized to 64x257 by a PIL step (Claude Code); also embedded in assets/sprites.js"
+  source: {vendor: "the person", product: "estaca.jpeg", url: "references/cerca-estaca.jpeg"}
+  date: 2026-12-17
+  ships: true
+- path: assets\fence-rail.png
+  origin: you
+  tool: "supplied by the person as cerca.jpeg (two white boards seen straight from the front, generated from a prompt Claude wrote), copied to references/cerca-ripa.jpeg; magenta background keyed out by min(R-G, B-G) with despill, resized to 384x128 with its full height kept by a PIL step (Claude Code); also embedded in assets/sprites.js"
+  source: {vendor: "the person", product: "cerca.jpeg", url: "references/cerca-ripa.jpeg"}
+  date: 2026-12-17
+  ships: true
+- path: assets\icon-basket.png
+  origin: you
+  tool: "made by the person with an image generator; magenta cut out with despill and resized to 128x128 by a PIL step (Claude Code); also embedded in assets/sprites.js"
+  source: {vendor: "the person", product: "Bee a Gardener", url: "references/cestinha.jpeg"}
+  date: 2026-12-17
+  ships: true
+- path: assets\icon-gather.png
+  origin: you
+  tool: "made by the person with an image generator; magenta unmixed from the colours (the speed swooshes are see-through), their leftover pink glow turned gold, resized to 128x128 by a PIL step (Claude Code); also embedded in assets/sprites.js"
+  source: {vendor: "the person", product: "Bee a Gardener", url: "references/coleta-agil.jpeg"}
+  date: 2026-12-17
   ships: true
