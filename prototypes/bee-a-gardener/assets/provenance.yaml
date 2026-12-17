@@ -525,3 +525,15 @@
   source: {vendor: "the person", product: "Bee a Gardener", url: "references/missoes-prancheta.png"}
   date: 2026-12-16
   ships: true
+- path: assets\fence-post.png
+  origin: you
+  tool: "supplied by the person as estaca.jpeg (a white square fence post with a pointed cap, generated from a prompt Claude wrote), copied to references/cerca-estaca.jpeg; magenta background keyed out by min(R-G, B-G) with despill, trimmed and resized to 64x257 by a PIL step (Claude Code); also embedded in assets/sprites.js"
+  source: {vendor: "the person", product: "estaca.jpeg", url: "references/cerca-estaca.jpeg"}
+  date: 2026-12-17
+  ships: true
+- path: assets\fence-rail.png
+  origin: you
+  tool: "supplied by the person as cerca.jpeg (two white boards seen straight from the front, generated from a prompt Claude wrote), copied to references/cerca-ripa.jpeg; magenta background keyed out by min(R-G, B-G) with despill, resized to 384x128 with its full height kept by a PIL step (Claude Code); also embedded in assets/sprites.js"
+  source: {vendor: "the person", product: "cerca.jpeg", url: "references/cerca-ripa.jpeg"}
+  date: 2026-12-17
+  ships: true

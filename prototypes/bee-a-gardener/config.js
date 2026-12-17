@@ -92,18 +92,18 @@ window.CONFIG = {
   shDecoRocksY: { value: 0.01, min: -1, max: 1, step: 0.001 },
   shDecoRocksW: { value: 0.476, min: 0, max: 1.5, step: 0.001 },
   shDecoRocksH: { value: 0.19, min: 0, max: 1, step: 0.001 },
-  shThroneX: { value: 0.154, min: -1, max: 1, step: 0.001 },   // Trono da Rainha
-  shThroneY: { value: 0.061, min: -1, max: 1, step: 0.001 },
-  shThroneW: { value: 0.629, min: 0, max: 1.5, step: 0.001 },
-  shThroneH: { value: 0.287, min: 0, max: 1, step: 0.001 },
-  shFountainX: { value: 0.17, min: -1, max: 1, step: 0.001 }, // Fonte
-  shFountainY: { value: 0.018, min: -1, max: 1, step: 0.001 },
-  shFountainW: { value: 0.836, min: 0, max: 1.5, step: 0.001 },
-  shFountainH: { value: 0.434, min: 0, max: 1, step: 0.001 },
-  shApiaryX: { value: -0.183, min: -1, max: 1, step: 0.001 },   // Apiário
-  shApiaryY: { value: -0.056, min: -1, max: 1, step: 0.001 },
-  shApiaryW: { value: 0.853, min: 0, max: 1.5, step: 0.001 },
-  shApiaryH: { value: 0.287, min: 0, max: 1, step: 0.001 },
+  shThroneX: { value: -0.001, min: -1, max: 1, step: 0.001 },   // Trono da Rainha
+  shThroneY: { value: -0.045, min: -1, max: 1, step: 0.001 },
+  shThroneW: { value: 0.736, min: 0, max: 1.5, step: 0.001 },
+  shThroneH: { value: 0.357, min: 0, max: 1, step: 0.001 },
+  shFountainX: { value: 0.021, min: -1, max: 1, step: 0.001 }, // Fonte
+  shFountainY: { value: -0.104, min: -1, max: 1, step: 0.001 },
+  shFountainW: { value: 0.893, min: 0, max: 1.5, step: 0.001 },
+  shFountainH: { value: 0.487, min: 0, max: 1, step: 0.001 },
+  shApiaryX: { value: -0.007, min: -1, max: 1, step: 0.001 },   // Apiário
+  shApiaryY: { value: -0.139, min: -1, max: 1, step: 0.001 },
+  shApiaryW: { value: 0.615, min: 0, max: 1.5, step: 0.001 },
+  shApiaryH: { value: 0.417, min: 0, max: 1, step: 0.001 },
   shSundialX: { value: 0, min: -1, max: 1, step: 0.001 },        // Relógio de Sol
   shSundialY: { value: -0.02, min: -1, max: 1, step: 0.001 },
   shSundialW: { value: 0.42, min: 0, max: 1.5, step: 0.001 },
@@ -132,6 +132,13 @@ window.CONFIG = {
   decoBonusMax: { value: 0.2, min: 0, max: 2, step: 0.01 },       // the most extra nectar decorations give
   decoGap: { value: 0.45, min: 0.1, max: 2, step: 0.05 },         // the closest two decorations may stand, in tiles
   decoSceneryGap: { value: 0.8, min: 0.1, max: 3, step: 0.05 },   // the closest a decoration may stand to the hive, the lab and the fixed trees and bushes
+
+  // ---- Fences: built on the lines between cells (Decorações → Construir cerca), drawn in code ----
+  fenceCost: { value: 5, min: 0, max: 100000, step: 1 },          // pollen for each piece (one cell side); decoRefund of it comes back when taken away
+  fenceHeight: { value: 30, min: 10, max: 80, step: 1 },          // how tall the fence stands, px
+  fencePostW: { value: 11, min: 4, max: 40, step: 1 },            // a post's width, px
+  fenceBuildingGap: { value: 0.9, min: 0, max: 3, step: 0.05 },   // the closest a fence may pass the hive, the greenhouse and the nest, in tiles
+  fenceDecoGap: { value: 0.25, min: 0, max: 2, step: 0.05 },      // the closest a fence may pass a decoration or a fixed tree, in tiles
 
   // ---- Hive: nectar storage and honey making ----
   storeBase: { value: 200, min: 20, max: 5000, step: 10 },       // nectar the hive holds at level 1
