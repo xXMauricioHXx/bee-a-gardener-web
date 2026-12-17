@@ -119,7 +119,7 @@ const IMG = {};
   'bush-c', 'bush-d', 'tree-a', 'tree-b', 'wild-white', 'wild-pink', 'greenhouse',
   'rock-pebbles', 'rock-pile', 'rock-stone', 'rock-pebbled', 'rock-slab', 'rock-cairn', 'rock-crag', 'rock-arch',
   'deco-grass-tuft', 'deco-grass-clump', 'deco-grass-bunch', 'deco-grass-low', 'deco-grass-tall', 'deco-grass-reed',
-  'deco-daisy', 'deco-daisies', 'deco-daisy-bouquet', 'deco-daisy-bush', 'deco-pink', 'deco-pinks', 'deco-pink-bouquet', 'deco-pink-bush', 'struct-throne', 'struct-fountain', 'struct-apiary', 'struct-nest'].forEach(n => {
+  'deco-daisy', 'deco-daisies', 'deco-daisy-bouquet', 'deco-daisy-bush', 'deco-pink', 'deco-pinks', 'deco-pink-bouquet', 'deco-pink-bush', 'struct-throne', 'struct-fountain', 'struct-apiary', 'struct-nest', 'struct-sundial'].forEach(n => {
   const im = new Image(); im.src = (window.SPRITES && SPRITES[n]) || `assets/${n}.png`; IMG[n] = im;
 });
 const ok = im => im && im.complete && im.naturalWidth > 0;
@@ -616,12 +616,13 @@ const STRUCTS = [
   { id: 'throne', name: 'Trono da Rainha', what: 'produção de tudo', eff: e => `+${pct(e)}% produção` },
   { id: 'fountain', name: 'Fonte', what: 'recarga das flores', eff: e => `−${pct(e)}% recarga` },
   { id: 'apiary', name: 'Apiário', what: 'mais vagas de abelha', multi: true },
+  { id: 'sundial', name: 'Relógio de Sol', what: 'ganhos enquanto fora', noTank: true }, // levels, but no tank: it never goes out
 ];
 const STRUCT_BY = Object.fromEntries(STRUCTS.map(t => [t.id, t]));
 const MODES = ['Baixa', 'Média', 'Alta'];
 const structOf = id => state && state.structs ? state.structs.find(t => t.id === id) : null; // the one built of a kind (never multi)
 const selStruct = () => state.structs[state.structSel]; // the structure whose panel is open: structSel is its index
-const tank = t => !STRUCT_BY[t.id].multi; // it burns pollen from a tank
+const tank = t => !STRUCT_BY[t.id].multi && !STRUCT_BY[t.id].noTank; // it burns pollen from a tank
 const structLit = t => !tank(t) || t.fuel > 0;
 /** How many Apiários stand in the garden. */
 const apiaries = () => state.structs.filter(t => t.id === 'apiary').length;
@@ -634,6 +635,8 @@ const structFull = t => structMaxEff(t) * modeShare(t.mode); // the effect while
 function structEff(id) { const t = structOf(id); return t && t.fuel > 0 ? structFull(t) : 0; }
 const structBurn = (t, m = t.mode) => tune[t.id + 'Burn'] * Math.pow(tune.structBurnGrowth, t.lv - 1) * modeCost(m); // pollen a second
 const structCap = t => structBurn(t, 2) * tune.structTankMinutes * 60;
+/** What a return pays, with the Relógio de Sol at level lv: the share of the rate and the most hours. */
+const awayTerms = lv => ({ rate: Math.min(1, tune.offlineRate + lv * (tune.sundialRate ?? 0)), hours: tune.offlineMaxHours + lv * (tune.sundialHours ?? 0) });
 const structCost = (id, lv = 0) => tune[id + 'Jelly'] * ((STRUCT_BY[id].multi ? apiaries() : lv) + 1); // jelly to build (lv 0) or to go from lv to lv + 1; a multi one costs more with each built
 function refuel(t) { const n = Math.min(state.pollen, structCap(t) - t.fuel); if (n > 0) { state.pollen -= n; t.fuel += n; } return n; }
 function burnStructs(dt) { // the tanks burn; with Abastecer sozinho on, they top up from the pollen you have
@@ -656,7 +659,7 @@ function startBuildStruct(id) {
   state.place = { struct: id, i: at.i, j: at.j, from: -1 }; state.tab = null; state.sel = -1; state.decoSel = -1; sfx.tap(); return true;
 }
 function levelStruct(t) {
-  if (!t || !tank(t) || t.lv >= tune.structMaxLevel) return false;
+  if (!t || STRUCT_BY[t.id].multi || t.lv >= tune.structMaxLevel) return false;
   const id = t.id, c = structCost(id, t.lv);
   if (state.jelly < c) { toast('Falta Geleia Real: ganhe ao Enxamear'); sfx.no(); return false; }
   state.jelly -= c; t.lv++; t.pop = 1; if (t.auto) refuel(t);
@@ -1061,9 +1064,10 @@ function load() {
     if (t.auto) refuel(t);
   }
   if (away >= tune.offlineMinSeconds) {
-    const secs = Math.min(away, tune.offlineMaxHours * 3600);
-    const h = s.rateHoney * secs * tune.offlineRate, p = s.ratePollen * secs * tune.offlineRate;
-    if (h + p >= 1 || done) s.modal = { kind: 'away', secs: away, honey: h, pollen: p, res: done };
+    const sd = s.structs.find(t => t.id === 'sundial'), T = awayTerms(sd ? sd.lv : 0), T0 = awayTerms(0); // the Relógio de Sol pays a bigger share, for more hours
+    const secs = Math.min(away, T.hours * 3600), base = s.rateHoney * Math.min(away, T0.hours * 3600) * T0.rate;
+    const h = s.rateHoney * secs * T.rate, p = s.ratePollen * secs * T.rate;
+    if (h + p >= 1 || done) s.modal = { kind: 'away', secs: away, honey: h, pollen: p, res: done, sun: sd ? h - base : 0, ad: away >= (tune.adAwayMinMinutes ?? 10) * 60 && h + p >= 1 };
   }
   s.disp.honey = s.honey; s.disp.nectar = s.nectar; s.disp.pollen = s.pollen; s.disp.xp = s.xp;
   camHome();
@@ -1298,6 +1302,14 @@ function drawFountainWater(x0, y0, w, h, k, T) {
   }
   ctx.drawImage(fwCanvas, x0, y0, w, h);
 }
+/** The gnomon's shadow from its foot (cx, cy), reach (rx, ry), by the device's real hour: under the gnomon (angle noon) at 12h, a quarter turn to one side at 6h and to the other at 18h; faint at night. */
+function drawSundialShadow(cx, cy, rx, ry, noon = -Math.PI / 2) {
+  const d = new Date(), h = d.getHours() + d.getMinutes() / 60, day = h >= 6 && h <= 18;
+  const a = noon + (Math.max(6, Math.min(18, h)) - 12) / 12 * Math.PI, A = tune.sundialShadowAlpha * (day ? 1 : 0.25);
+  if (A <= 0) return;
+  ctx.save(); ctx.globalAlpha = A; ctx.strokeStyle = '#4a2f14'; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(2, rx * 0.12);
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * rx, cy + Math.sin(a) * ry); ctx.stroke(); ctx.restore();
+}
 function drawStruct(id, x, y, k = 1, lit = true, t = null, fl = t ? t.f : 0, bare = false) { // fl: turned (drawn mirrored); bare: no shadow of its own (the Ninho, whose shadow is drawShadows')
   ctx.save(); ctx.translate(x, y); ctx.scale(fl ? -k : k, k);
   if (t && selStruct() === t && state.tab === 'struct') { ctx.lineWidth = 4; ctx.strokeStyle = `rgba(255,210,40,${0.6 + 0.4 * Math.sin(state.t * 6)})`; ctx.beginPath(); ctx.ellipse(0, 0, 58, 29, 0, 0, Math.PI * 2); ctx.stroke(); }
@@ -1305,7 +1317,7 @@ function drawStruct(id, x, y, k = 1, lit = true, t = null, fl = t ? t.f : 0, bar
   const path = pts => { ctx.beginPath(); pts.forEach(([a, b], n) => n ? ctx.lineTo(a, b) : ctx.moveTo(a, b)); ctx.closePath(); };
   const fillS = (f, sc = '#5a3a1a', lw = 2.5) => { ctx.fillStyle = f; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = sc; ctx.stroke(); };
   const T = state ? state.t : 0;
-  const SPR = { throne: { w: 118, ax: 0.5, ay: 0.863, crown: [0.32, 0.07] }, fountain: { w: tune.fountainWidth, ax: 0.5, ay: tune.fountainGround, water: true }, apiary: { w: tune.apiaryWidth, ax: 0.5, ay: tune.apiaryGround, bees: true }, nest: { w: NEST_ART_W, ax: 0.5, ay: tune.nestGround, bees: true } }[id], sim = SPR && IMG['struct-' + id]; // a structure with its art: ground point at (ax, ay) of the sprite; water: its water is drawn in code
+  const SPR = { throne: { w: 118, ax: 0.5, ay: 0.863, crown: [0.32, 0.07] }, fountain: { w: tune.fountainWidth, ax: 0.5, ay: tune.fountainGround, water: true }, apiary: { w: tune.apiaryWidth, ax: 0.5, ay: tune.apiaryGround, bees: true }, nest: { w: NEST_ART_W, ax: 0.5, ay: tune.nestGround, bees: true }, sundial: { w: tune.sundialWidth, ax: 0.5, ay: tune.sundialGround, dial: [0.41, 0.27, 0.34, 0.18, -0.65] } }[id], sim = SPR && IMG['struct-' + id]; // a structure with its art: ground point at (ax, ay) of the sprite; water: its water is drawn in code
   if (sim && ok(sim)) {
     ctx.rotate((tune[id + 'Tilt'] || 0) * Math.PI / 180); // <id>Tilt: a small turn about its ground point, to stand the art up straight (tweak panel)
     const w = SPR.w, h = w * sim.naturalHeight / sim.naturalWidth, x0 = -w * SPR.ax, y0 = -h * SPR.ay;
@@ -1318,6 +1330,7 @@ function drawStruct(id, x, y, k = 1, lit = true, t = null, fl = t ? t.f : 0, bar
     }
     ctx.save(); if (!lit && wl <= 0) ctx.filter = 'grayscale(0.85) brightness(0.92)'; ctx.drawImage(sim, x0, y0, w, h); ctx.restore();
     if (SPR.water) drawFountainWater(x0, y0, w, h, wl, T);
+    if (SPR.dial) drawSundialShadow(x0 + w * SPR.dial[0], y0 + h * SPR.dial[1], w * SPR.dial[2], w * SPR.dial[3], SPR.dial[4]); // dial: the gnomon's foot (share of the art's width, height), the shadow's reach (shares of its width), the gnomon's direction
     if (lit && SPR.bees) for (let n = 0; n < 3; n++) { // bees circling the hive boxes while it burns pollen
       const a = T * 2 + n * 2.1; drawBee(Math.cos(a) * w * 0.48, y0 + h * 0.45 + Math.sin(a * 1.3) * h * 0.18, 18, Math.floor(T * 30) + n * 5, Math.sin(a) > 0);
     }
@@ -1345,6 +1358,16 @@ function drawStruct(id, x, y, k = 1, lit = true, t = null, fl = t ? t.f : 0, bar
     path([[-36, -78], [0, -96], [36, -78]]); fillS('#c4521f', '#7a2a10');
     ctx.fillStyle = '#3a2a1a'; ctx.fillRect(-10, -20, 20, 4);
     if (lit) for (let n = 0; n < 2; n++) { const a = T * 2 + n * 3; drawBee(Math.cos(a) * 34, -60 + Math.sin(a * 1.3) * 18, 18, Math.floor(T * 30) + n * 5, Math.sin(a) > 0); }
+  } else if (id === 'sundial') { // stand-in art: a stone pedestal with a bronze dial; the gnomon's shadow turns with the real hour
+    ctx.beginPath(); ctx.ellipse(0, -4, 30, 13, 0, 0, Math.PI * 2); fillS('#b9b3a6', '#6e6658');
+    ctx.fillStyle = '#c9c3b6'; ctx.fillRect(-11, -46, 22, 42); ctx.strokeStyle = '#6e6658'; ctx.lineWidth = 2; ctx.strokeRect(-11, -46, 22, 42);
+    ctx.fillStyle = 'rgba(110,160,60,0.55)'; ctx.fillRect(-11, -12, 22, 8); // a little moss at its foot
+    ctx.beginPath(); ctx.ellipse(0, -50, 32, 15, 0, 0, Math.PI * 2); fillS('#d8d2c4', '#6e6658', 2);
+    ctx.beginPath(); ctx.ellipse(0, -52, 26, 12, 0, 0, Math.PI * 2); fillS('#d9a441', '#8a5a1a', 2);
+    ctx.strokeStyle = '#8a5a1a'; ctx.lineWidth = 1.5;
+    for (let n = 0; n < 12; n++) { const a = n * Math.PI / 6; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 20, -52 + Math.sin(a) * 9); ctx.lineTo(Math.cos(a) * 24, -52 + Math.sin(a) * 11); ctx.stroke(); }
+    drawSundialShadow(0, -52, 22, 10, 0);
+    path([[0, -52], [-2, -52], [-2, -70], [12, -52]]); fillS('#b07a2a', '#5a3a1a', 1.5); // the gnomon
   } else { // nest
     ctx.fillStyle = '#7a4a22'; ctx.fillRect(-4, -40, 8, 42); ctx.strokeStyle = '#5a3a1a'; ctx.lineWidth = 2; ctx.strokeRect(-4, -40, 8, 42);
     ctx.fillStyle = lit ? '#e8b45a' : '#cdbb9a'; ctx.fillRect(-26, -80, 52, 44); ctx.strokeStyle = '#5a3a1a'; ctx.lineWidth = 2.5; ctx.strokeRect(-26, -80, 52, 44);
@@ -1939,20 +1962,20 @@ function drawPanelBody(tab) {
   ui.push({ x: 1214, y: 102, w: 40, h: 40, fn: () => { s.tab = null; s.sel = -1; sfx.tap(); }, label: 'Fechar' });
   if (tab === 'bees') {
     panelTitle('CRIAR ABELHA');
-    const g = ctx.createRadialGradient(1126, 232, 10, 1126, 232, 92); g.addColorStop(0, 'rgba(255,214,90,0.75)'); g.addColorStop(1, 'rgba(255,214,90,0)');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(1126, 232, 92, 0, Math.PI * 2); ctx.fill();
-    drawBee(1126, 232 + Math.sin(s.t * 3) * 5, 124, Math.floor(s.t * 30), false);
-    text('+1 Abelha', 1126, 312, 26, '#4a2f14');
-    text('Mais abelhas trazem', 1126, 342, 17, '#7a5a35', 'center', 600);
-    text('mais néctar e pólen.', 1126, 364, 17, '#7a5a35', 'center', 600);
+    const g = ctx.createRadialGradient(1126, 212, 10, 1126, 212, 84); g.addColorStop(0, 'rgba(255,214,90,0.75)'); g.addColorStop(1, 'rgba(255,214,90,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(1126, 212, 84, 0, Math.PI * 2); ctx.fill();
+    drawBee(1126, 212 + Math.sin(s.t * 3) * 5, 112, Math.floor(s.t * 30), false);
+    text('+1 Abelha', 1126, 284, 26, '#4a2f14');
+    text('Mais abelhas trazem', 1126, 312, 17, '#7a5a35', 'center', 600);
+    text('mais néctar e pólen.', 1126, 334, 17, '#7a5a35', 'center', 600);
     const c = beeCost(), room = s.bees.length < beeCap(), can = room && s.honey >= c.honey && s.pollen >= c.pollen;
-    btn(1012, 392, 228, 58, { parts: [['icon-honey', fmt(c.honey)], ['icon-pollen', fmt(c.pollen)]], on: can, fn: buyBee, size: 22 });
-    text(`Abelhas: ${s.bees.length} / ${beeCap()}`, 1126, 484, 21, '#4a2f14');
+    btn(1012, 360, 228, 58, room ? { parts: [['icon-honey', fmt(c.honey)], ['icon-pollen', fmt(c.pollen)]], on: can, fn: buyBee, size: 22 } : { label: 'Colmeia lotada', on: false, fn: () => {}, size: 22 }); // full: say why it is off, not the price
+    text(`Abelhas: ${s.bees.length} / ${beeCap()}`, 1126, 462, 21, '#4a2f14');
     const cnt = st => s.bees.filter(b => st.includes(b.st)).length;
-    text(`voando ${cnt(['out', 'back'])} · na flor ${cnt(['collect'])} · em casa ${cnt(['idle', 'unload', 'wait'])}`, 1126, 512, 15, '#7a5a35', 'center', 600);
-    if (!room) { text('Colmeia lotada!', 1126, 548, 17, '#d26a00'); text(`Apiário (Jardim): +${tune.apiaryBees} vagas`, 1126, 572, 16, '#d26a00', 'center', 600); }
-    else if (s.bees.some(b => b.st === 'wait')) { text('A colmeia está cheia!', 1126, 548, 17, '#d26a00'); text('Melhore o Armazém.', 1126, 572, 16, '#d26a00', 'center', 600); }
-    else if (!s.plots.some(p => p.flower)) { text('Plante uma flor para', 1126, 548, 16, '#2f7a12', 'center', 600); text('as abelhas trabalharem.', 1126, 570, 16, '#2f7a12', 'center', 600); }
+    text(`voando ${cnt(['out', 'back'])} · na flor ${cnt(['collect'])} · em casa ${cnt(['idle', 'unload', 'wait'])}`, 1126, 490, 15, '#7a5a35', 'center', 600);
+    if (!room) { text('Construa um Apiário no Jardim:', 1126, 536, 16, '#d26a00', 'center', 600); text(`+${tune.apiaryBees} vagas de abelha cada`, 1126, 560, 16, '#d26a00', 'center', 600); }
+    else if (s.bees.some(b => b.st === 'wait')) { text('A colmeia está cheia!', 1126, 536, 17, '#d26a00'); text('Melhore o Armazém.', 1126, 560, 16, '#d26a00', 'center', 600); }
+    else if (!s.plots.some(p => p.flower)) { text('Plante uma flor para', 1126, 536, 16, '#2f7a12', 'center', 600); text('as abelhas trabalharem.', 1126, 558, 16, '#2f7a12', 'center', 600); }
   } else if (tab === 'flowers') {
     panelTitle('FLORES');
     const empty = s.plots.some(p => p.open && !p.flower);
@@ -2013,19 +2036,22 @@ function drawPanelBody(tab) {
     icon('icon-jelly', 1080, 160, 20); text(`Geleia Real: ${s.jelly}`, 1094, 161, 15, '#8a5a00', 'left');
     const cardAt = (y, draw, name, info, button) => {
       rr(1004, y, 244, 56, 12); ctx.fillStyle = '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#efd9ad'; ctx.stroke();
-      draw(1032, y + 28); text(name, 1060, y + 20, name.length > 14 ? 13 : 15, '#4a2f14', 'left'); text(info, 1060, y + 40, 12, '#7a5a35', 'left', 600); button(y);
+      const lines = String(info).split('\n'); // a long effect goes on its own line, shrunk if it still would reach the button
+      draw(1032, y + 28); text(name, 1060, y + (lines.length > 1 ? 15 : 20), name.length > 14 ? 13 : 15, '#4a2f14', 'left');
+      lines.forEach((ln, n) => { let sz = 12; ctx.font = font(sz, 600); while (sz > 9 && ctx.measureText(ln).width > 92) ctx.font = font(--sz, 600); text(ln, 1060, y + (lines.length > 1 ? 32 + n * 14 : 40), sz, '#7a5a35', 'left', 600); });
+      button(y);
     };
-    BUILDS.forEach((b, k) => cardAt(178, (x, y) => icon(b.icon, x, y, 46), b.name, b.info(), y => btn(1158, y + 10, 84, 36, { label: 'Construir', on: b.room() > 0, fn: b.fn, size: 13 })));
+    BUILDS.forEach((b, k) => cardAt(178, (x, y) => icon(b.icon, x, y, 46), b.name, b.info(), y => btn(1158, y + 10, 84, 36, { label: b.room() > 0 || !s.lots ? 'Construir' : 'Máx', on: b.room() > 0, fn: b.fn, size: 13 })));
     STRUCTS.forEach((d, k) => {
       const t = d.multi ? null : structOf(d.id), c = structCost(d.id), full = d.multi && apiaries() >= tune.apiaryMax;
-      const info = d.multi ? `Abelhas ${s.bees.length}/${beeCap()}` : t ? `Nv ${t.lv} · ${t.fuel > 0 ? d.eff(structFull(t)) : 'sem pólen'}` : d.what;
-      cardAt(238 + k * 60, (x, y) => drawStruct(d.id, x, y + 18, d.id === 'throne' ? 0.3 : 0.36, true), d.name, info,
+      const info = d.multi ? `Abelhas ${s.bees.length}/${beeCap()}` : t && d.noTank ? `Nv ${t.lv}\n${pct(awayTerms(t.lv).rate)}% fora` : t ? `Nv ${t.lv}\n${t.fuel > 0 ? d.eff(structFull(t)) : 'sem pólen'}` : d.what;
+      cardAt(238 + k * 60, (x, y) => drawStruct(d.id, x, y + 18, d.id === 'throne' || d.id === 'sundial' ? 0.3 : 0.36, true), d.name, info,
         y => full ? btn(1158, y + 10, 84, 36, { label: 'Máx', on: false, fn: () => {}, size: 15 })
           : t ? btn(1158, y + 10, 84, 36, { label: 'Ver', fn: () => { s.structSel = s.structs.indexOf(t); s.tab = 'struct'; sfx.tap(); }, size: 15 })
                : btn(1158, y + 10, 84, 36, { parts: [['icon-jelly', fmt(c)]], on: s.jelly >= c, fn: () => startBuildStruct(d.id), size: 15 }));
     });
     btn(1012, 484, 228, 46, { label: 'Mover', fn: () => { s.moveMode = true; s.tab = null; s.sel = -1; s.decoSel = -1; sfx.tap(); }, size: 19 });
-    const tip = s.lots ? 'Canteiro novo começa trancado' : 'Canteiros pedem um terreno comprado';
+    const full = s.lots && !BUILDS[0].room(), tip = !s.lots ? 'Canteiros pedem um terreno comprado' : !full ? 'Canteiro novo começa trancado' : s.lots < LOTS.length ? 'Compre terreno para mais canteiros' : 'Todos os canteiros já foram feitos';
     text(tip, 1126, 560, 13, '#7a5a35', 'center', 600); text('Estruturas: Geleia Real, ao Enxamear', 1126, 580, 13, '#7a5a35', 'center', 600);
   } else if (tab === 'struct') { // a structure: its level (Royal Jelly), its tank of pollen and how hard it burns
     const t = selStruct(), d = t && STRUCT_BY[t.id];
@@ -2040,6 +2066,20 @@ function drawPanelBody(tab) {
       text(`Apiários: ${apiaries()} de ${tune.apiaryMax}`, 1126, 410, 15, '#7a5a35', 'center', 600);
       if (apiaries() >= tune.apiaryMax) btn(1012, 498, 228, 50, { label: 'Máximo de apiários', on: false, fn: () => {}, size: 16 });
       else { const c = structCost(d.id); btn(1012, 498, 228, 50, { parts: [[null, 'Mais um'], ['icon-jelly', fmt(c)]], on: s.jelly >= c, fn: () => startBuildStruct(d.id), size: 18 }); }
+      text(`Geleia Real: ${s.jelly}`, 1126, 592, 13, '#8a5a00', 'center', 600);
+      return;
+    }
+    if (d.noTank) { // the Relógio de Sol: levels, no tank; it pays more while you are away
+      const T = awayTerms(t.lv), T0 = awayTerms(0), N = awayTerms(Math.min(t.lv + 1, tune.structMaxLevel));
+      drawStruct(d.id, 1126, 258, 0.72, true);
+      text(`Nível ${t.lv} de ${tune.structMaxLevel}`, 1126, 282, 14, '#7a5a35', 'center', 600);
+      text(`Fora: ${pct(T.rate)}% do ritmo`, 1126, 318, 20, '#2f7a12');
+      text(`por até ${T.hours}h`, 1126, 346, 20, '#2f7a12');
+      text(`Sem relógio: ${pct(T0.rate)}% por até ${T0.hours}h`, 1126, 380, 13, '#7a5a35', 'center', 600);
+      text('Não gasta pólen · a sombra segue a hora', 1126, 404, 13, '#7a5a35', 'center', 600);
+      if (t.lv >= tune.structMaxLevel) btn(1012, 498, 228, 50, { label: 'Nível máximo', on: false, fn: () => {}, size: 18 });
+      else { const c = structCost(d.id, t.lv); btn(1012, 498, 228, 50, { parts: [[null, `Nível ${t.lv + 1}`], ['icon-jelly', fmt(c)]], on: s.jelly >= c, fn: () => levelStruct(t), size: 18 }); }
+      if (t.lv < tune.structMaxLevel) text(`Nível ${t.lv + 1}: ${pct(N.rate)}% por até ${N.hours}h`, 1126, 572, 12, '#7a5a35', 'center', 600);
       text(`Geleia Real: ${s.jelly}`, 1126, 592, 13, '#8a5a00', 'center', 600);
       return;
     }
@@ -2177,20 +2217,32 @@ function drawPanelBody(tab) {
     });
   }
 }
+/** Pays a return's honey and pollen, k times (k > 1 after the ad), and closes its screen. */
+function payAway(m, k) { addHoney(m.honey * k); state.pollen += m.pollen * k; state.modal = null; sfx.buy(); if (k > 1) toast(`Ganhos ×${k}!`, '#2f7a12'); }
 function drawModal() {
   const m = state.modal; if (!m) return;
   ctx.fillStyle = 'rgba(40,60,80,0.35)'; fillScreen();
   ui = []; // only the modal's buttons answer
   const x = 380, w = 520, cx = x + w / 2;
   if (m.kind === 'away') {
-    card(x, 190, w, 320, 26);
-    icon('icon-clock', cx, 244, 64);
-    text('Enquanto você estava fora', cx, 298, 26, '#4a2f14');
-    text(`${fmtTime(m.secs)} · as abelhas seguiram trabalhando`, cx, 328, 16, '#7a5a35', 'center', 600);
-    icon('icon-honey', cx - 120, 374, 34); text(`+${fmt(m.honey)}`, cx - 96, 375, 26, '#b86a00', 'left');
-    icon('icon-pollen', cx + 40, 374, 34); text(`+${fmt(m.pollen)}`, cx + 64, 375, 26, '#8a6000', 'left');
-    if (m.res) text(`Pesquisa pronta: ${m.res}`, cx, 410, 16, '#2f7a12', 'center', 600);
-    btn(cx - 110, m.res ? 434 : 426, 220, 56, { label: 'Coletar', fn: () => { addHoney(m.honey); state.pollen += m.pollen; state.modal = null; sfx.buy(); }, size: 24 });
+    card(x, 170, w, 370, 26);
+    icon('icon-clock', cx, 222, 64);
+    text('Enquanto você estava fora', cx, 276, 26, '#4a2f14');
+    text(`${fmtTime(m.secs)} · as abelhas seguiram trabalhando`, cx, 306, 16, '#7a5a35', 'center', 600);
+    icon('icon-honey', cx - 120, 350, 34); text(`+${fmt(m.honey)}`, cx - 96, 351, 26, '#b86a00', 'left');
+    icon('icon-pollen', cx + 40, 350, 34); text(`+${fmt(m.pollen)}`, cx + 64, 351, 26, '#8a6000', 'left');
+    let ly = 392;
+    if (m.sun >= 1) { text(`Relógio de Sol: +${fmt(m.sun)} mel`, cx, ly, 16, '#8a5a00', 'center', 600); ly += 24; }
+    if (m.res) text(`Pesquisa pronta: ${m.res}`, cx, ly, 16, '#2f7a12', 'center', 600);
+    const by = 456, k = tune.adAwayMult ?? 2;
+    if (m.adEnd) { // the stand-in ad: a few seconds, then the return pays k times
+      const left = (m.adEnd - performance.now()) / 1000;
+      if (left <= 0) payAway(m, k);
+      else { rr(cx - 230, by - 6, 460, 68, 16); ctx.fillStyle = '#3a3a48'; ctx.fill(); text(`Propaganda... ${Math.ceil(left)}`, cx, by + 18, 22, '#fff'); text('(simulada no protótipo)', cx, by + 44, 13, '#c9c9d6', 'center', 600); }
+    } else if (m.ad) {
+      btn(cx - 230, by, 220, 56, { label: 'Coletar', fn: () => payAway(m, 1), size: 22 });
+      btn(cx + 10, by, 220, 56, { label: `Propaganda ×${k}`, fn: () => { m.adEnd = performance.now() + tune.adFakeSeconds * 1000; sfx.tap(); }, size: 20, color: '#67c832', mid: '#52b026', dark: '#3e9418', fg: '#fff' });
+    } else btn(cx - 110, by, 220, 56, { label: 'Coletar', fn: () => payAway(m, 1), size: 24 });
   } else if (m.kind === 'goal') {
     card(x, 170, w, 360, 26);
     icon('icon-sparkle', cx, 226, 60);
@@ -2314,7 +2366,7 @@ const scenes = {
         if (pressed('Equal') || pressed('NumpadAdd')) zoomAt({ x: W / 2, y: H / 2 }, cam.z * 1.25);
         if (pressed('Minus') || pressed('NumpadSubtract')) zoomAt({ x: W / 2, y: H / 2 }, cam.z / 1.25);
         if (pressed('KeyH')) centerCam();
-      } else if (pressed('Enter') && state.modal.kind === 'away') { const m = state.modal; addHoney(m.honey); state.pollen += m.pollen; state.modal = null; }
+      } else if (pressed('Enter') && state.modal.kind === 'away' && !state.modal.adEnd) payAway(state.modal, 1);
       else if (pressed('Enter') && state.modal.kind === 'goal') state.modal = null;
         if (!state.modal && pressed('KeyC')) { const k = MISSIONS.findIndex((m, i) => missionReady(i)); if (k >= 0) claimMission(k); }
       glide(dt); update(dt);
