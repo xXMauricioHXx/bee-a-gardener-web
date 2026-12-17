@@ -91,3 +91,11 @@
 - 2026-12-17 · shFountainH 0.434 → 0.487 · tuned in the panel
 - 2026-12-17 · shApiaryX -0.027 → -0.007 · tuned in the panel
 - 2026-12-17 · shApiaryY -0.098 → -0.139 · tuned in the panel
+- 2026-12-17 · shCombX -0.03 → 0.028 · "sombra da Casa do Favo ajustada à mão no Editar sombras" (tuned in the panel)
+- 2026-12-17 · shCombY 0.02 → -0.101 · "sombra da Casa do Favo ajustada à mão no Editar sombras" (tuned in the panel)
+- 2026-12-17 · shCombW 0.6 → 0.433 · "sombra da Casa do Favo ajustada à mão no Editar sombras" (tuned in the panel)
+- 2026-12-17 · shCombH 0.36 → 0.252 · "sombra da Casa do Favo ajustada à mão no Editar sombras" (tuned in the panel)
+- 2026-12-17 · combWidth 140 → 196 · "Casa do Favo e sua sombra ajustadas à mão no painel" (tuned in the panel)
+- 2026-12-17 · combGround 0.9 → 0.88 · "Casa do Favo e sua sombra ajustadas à mão no painel" (tuned in the panel)
+- 2026-12-17 · combAx 0.47 → 0.45 · "Casa do Favo e sua sombra ajustadas à mão no painel" (tuned in the panel)
+- 2026-12-17 · shCombW 0.433 → 0.436 · "Casa do Favo e sua sombra ajustadas à mão no painel" (tuned in the panel)

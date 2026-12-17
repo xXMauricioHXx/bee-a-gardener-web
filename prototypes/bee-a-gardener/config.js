@@ -114,10 +114,10 @@ window.CONFIG = {
   shSundialY: { value: -0.02, min: -1, max: 1, step: 0.001 },
   shSundialW: { value: 0.42, min: 0, max: 1.5, step: 0.001 },
   shSundialH: { value: 0.18, min: 0, max: 1, step: 0.001 },
-  shCombX: { value: 0, min: -1, max: 1, step: 0.001 },           // Casa do Favo
-  shCombY: { value: -0.02, min: -1, max: 1, step: 0.001 },
-  shCombW: { value: 0.5, min: 0, max: 1.5, step: 0.001 },
-  shCombH: { value: 0.24, min: 0, max: 1, step: 0.001 },
+  shCombX: { value: 0.028, min: -1, max: 1, step: 0.001 },           // Casa do Favo (a diamond, like the hive's; shares of combWidth)
+  shCombY: { value: -0.101, min: -1, max: 1, step: 0.001 },
+  shCombW: { value: 0.436, min: 0, max: 1.5, step: 0.001 },
+  shCombH: { value: 0.252, min: 0, max: 1, step: 0.001 },
   shNestX: { value: 0.001, min: -1, max: 1, step: 0.001 },     // Ninho de Operárias (the building)
   shNestY: { value: 0.072, min: -1, max: 1, step: 0.001 },
   shNestW: { value: 0.3, min: 0, max: 1.5, step: 0.001 },
@@ -450,7 +450,11 @@ window.CONFIG = {
   combBees: { value: 2, min: 1, max: 20, step: 1 },            // bees that leave the flowers to make one Favo
   combTime: { value: 600, min: 5, max: 86400, step: 5 },       // seconds one Favo takes at Nv 1 (also while away)
   combTimeLevel: { value: 0.88, min: 0.3, max: 1, step: 0.01 }, // ...x this for every level past 1
-  combWidth: { value: 110, min: 40, max: 200, step: 1 },        // its drawn width (code-drawn until it has art)
+  combWidth: { value: 196, min: 40, max: 200, step: 1 },        // its art's drawn width (assets/struct-comb.png)
+  combCells: { value: 2, min: 1, max: 3, step: 1 },            // ...the square of cells it takes on the ground (2: 2x2), so nothing is placed under it
+  combGround: { value: 0.88, min: 0.5, max: 1, step: 0.01 },      // ...the height in its frame where it touches the ground (0 top, 1 bottom)
+  combAx: { value: 0.45, min: 0.2, max: 0.8, step: 0.01 },       // ...the point across its frame that stands on the cell's middle (the frame rack sticks out right)
+  combTilt: { value: 0, min: -15, max: 15, step: 0.5 },
   // ---- Encomendas: orders that ask for Favos; a new set every orderHours, kept until delivered ----
   ordersPerDay: { value: 3, min: 1, max: 6, step: 1 },          // the board fills up to this many each period; unfinished ones stay (never more than this)
   orderHours: { value: 24, min: 0.05, max: 48, step: 0.05 },    // the period, in real hours (24: every local midnight)
