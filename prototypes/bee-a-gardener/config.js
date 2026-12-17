@@ -104,6 +104,10 @@ window.CONFIG = {
   shApiaryY: { value: -0.056, min: -1, max: 1, step: 0.001 },
   shApiaryW: { value: 0.853, min: 0, max: 1.5, step: 0.001 },
   shApiaryH: { value: 0.287, min: 0, max: 1, step: 0.001 },
+  shSundialX: { value: 0, min: -1, max: 1, step: 0.001 },        // Relógio de Sol
+  shSundialY: { value: -0.02, min: -1, max: 1, step: 0.001 },
+  shSundialW: { value: 0.42, min: 0, max: 1.5, step: 0.001 },
+  shSundialH: { value: 0.18, min: 0, max: 1, step: 0.001 },
   shNestX: { value: -0.021, min: -1, max: 1, step: 0.001 },     // Ninho de Operárias (the building)
   shNestY: { value: 0.072, min: -1, max: 1, step: 0.001 },
   shNestW: { value: 0.3, min: 0, max: 1.5, step: 0.001 },
@@ -367,11 +371,20 @@ window.CONFIG = {
   apiaryBees: { value: 5, min: 1, max: 50, step: 1 },       // ...more bees the hive can have, for each one built (it burns no pollen)
   apiaryMax: { value: 9, min: 1, max: 30, step: 1 },        // ...the most that can be built
   beeBaseCap: { value: 5, min: 1, max: 100, step: 1 },      // the most bees with no Apiário
+  sundialJelly: { value: 2, min: 1, max: 100, step: 1 },     // Relógio de Sol: jelly to build; level n to n+1 costs this x (n+1); burns no pollen
+  sundialRate: { value: 0.04, min: 0, max: 0.2, step: 0.005 },  // ...+share of the rate earned while away, per level (offlineRate + this x level, at most 1)
+  sundialHours: { value: 1, min: 0, max: 6, step: 0.5 },        // ...+hours that pay while away, per level
+  sundialWidth: { value: 84, min: 40, max: 200, step: 1 },        // ...its art's drawn width
+  sundialGround: { value: 0.92, min: 0.5, max: 1, step: 0.01 },   // ...the height in its frame where it touches the ground (0 top, 1 bottom)
+  sundialShadowAlpha: { value: 0.55, min: 0, max: 1, step: 0.05 }, // ...how dark the gnomon's shadow on the dial is (it turns with the real hour)
 
   // ---- Away earnings ----
   offlineRate: { value: 0.5, min: 0, max: 1, step: 0.05 },       // share of the recent rate earned while away
   offlineMaxHours: { value: 8, min: 0.5, max: 48, step: 0.5 },   // the most time that pays
   offlineMinSeconds: { value: 60, min: 0, max: 3600, step: 10 }, // shorter absences show nothing
+  adAwayMult: { value: 2, min: 1, max: 5, step: 0.25 },          // watching an ad on the return screen multiplies that return's honey and pollen
+  adAwayMinMinutes: { value: 10, min: 0, max: 240, step: 1 },    // ...the button shows only after an absence this long
+  adFakeSeconds: { value: 3, min: 0.5, max: 30, step: 0.5 },     // ...the stand-in ad lasts this long (no real ads in the prototype)
   saveEvery: { value: 5, min: 1, max: 60, step: 1 },             // game seconds between autosaves
 
   // ---- Scenery layout: where each building and tree stands (tile i, tile j) and its drawn width

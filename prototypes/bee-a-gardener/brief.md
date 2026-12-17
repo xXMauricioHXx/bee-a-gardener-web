@@ -62,6 +62,7 @@ After play: sempre que utilizamos o "Enxamear" ganhamos "Geléia Real", pensei q
 After play: Além da Geléia poderiamos usar o polem também pois tenho 6 milhões e nada para fazer com ele
 After play: Poderia criar essa estrutura com geleia real e utilizar o polém para habilitar as passivas, tipo eu tenho a fonte que construir com geleia real, e uso o polém como um combustivel para a passiva que ela vai dar ou para aumentar o efeito
 After play: Queria adicionar uma sombra as estruturas come colmeia, estufa e tudo mais
+After play: Nova estrutura Relógio de Sol (aumenta os ganhos enquanto fora) e, na tela de volta, assistir propaganda para multiplicar o ganho
 After play: Não gostei, acho que deveria ser mais visivel, não?
 After play: Só não gostei da sompbra da colmeia o resto ta bom
 After play: Adicionar a opção de girar as estruturas e poder movar a colmeia e estufa

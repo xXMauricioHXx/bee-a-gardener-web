@@ -501,6 +501,12 @@
   source: {vendor: "the person", product: "colmeia.jpeg", url: "references/apiario-2.jpeg"}
   date: 2026-12-16
   ships: true
+- path: assets\struct-sundial.png
+  origin: you
+  tool: "supplied by the person as relogio do sol.jpeg (stone pedestal with moss, bronze dial and gnomon, no painted shadow on the dial), copied to references/relogio-do-sol.jpeg; light background flood-filled from the edges with a soft edge and despill, trimmed and resized to 320x533 by a PIL step (Claude Code); also embedded in assets/sprites.js. The gnomon's shadow is drawn in code by the real hour"
+  source: {vendor: "the person", product: "relogio do sol.jpeg", url: "references/relogio-do-sol.jpeg"}
+  date: 2026-12-16
+  ships: true
 - path: assets\struct-nest.png
   origin: you
   tool: "supplied by the person as ninho2.jpeg (the last version: Apiário colours, cream trim, no honey pot), copied to references/ninho-6.jpeg; magenta background keyed out by min(R-G, B-G) with despill, trimmed and resized to 320x443 by a PIL step (Claude Code); also embedded in assets/sprites.js. Earlier versions replaced: references/ninho.jpeg, references/ninho-2.jpeg, references/ninho-3.jpeg, references/ninho-1.jpeg, references/ninho-4.jpeg, references/ninho-5.jpeg"
