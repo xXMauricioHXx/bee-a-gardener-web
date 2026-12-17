@@ -543,3 +543,9 @@
   source: {vendor: "the person", product: "favo.jpeg", url: "references/favo.jpeg"}
   date: 2026-12-17
   ships: true
+- path: assets\icon-seal.png
+  origin: you
+  tool: "supplied by the person as selo.jpeg (made from Claude's prompt: a red wax seal with a gold hexagon and an embossed bee, two blue ribbon tails), moved to references/selo.jpeg; magenta keyed out by min(R-G, B-G) with despill, trimmed, padded square and resized to 128x128 by a PIL step (Claude Code); also embedded in assets/sprites.js. Replaces the Selo icon drawn in code"
+  source: {vendor: "the person", product: "selo.jpeg", url: "references/selo.jpeg"}
+  date: 2026-12-17
+  ships: true

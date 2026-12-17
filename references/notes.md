@@ -25,3 +25,4 @@
 - coleta-agil.jpeg: take: a white daisy with gold speed swooshes and a small blue stopwatch the person generated from Claude's prompt, magenta backdrop; the source of assets/icon-gather.png, the Coleta ágil research icon (iteration 92)
 - casa-de-favos.jpeg: take: the Casa do Favo the person generated from Claude's prompt (wooden workshop on stilts, honeycomb right wall, frame rack), magenta backdrop; the source of assets/struct-comb.png (iteration 94)
 - favo.jpeg: take: the Favo de mel icon the person generated from Claude's prompt, magenta backdrop; the source of assets/icon-comb.png (iteration 97)
+- selo.jpeg: take: the Selo icon the person generated from Claude's prompt, magenta backdrop; the source of assets/icon-seal.png (iteration 98)

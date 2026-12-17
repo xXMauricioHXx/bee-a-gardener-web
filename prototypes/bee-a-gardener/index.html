@@ -119,7 +119,7 @@ const IMG = {};
   'bush-c', 'bush-d', 'tree-a', 'tree-b', 'wild-white', 'wild-pink', 'greenhouse',
   'rock-pebbles', 'rock-pile', 'rock-stone', 'rock-pebbled', 'rock-slab', 'rock-cairn', 'rock-crag', 'rock-arch',
   'deco-grass-tuft', 'deco-grass-clump', 'deco-grass-bunch', 'deco-grass-low', 'deco-grass-tall', 'deco-grass-reed',
-  'deco-daisy', 'deco-daisies', 'deco-daisy-bouquet', 'deco-daisy-bush', 'deco-pink', 'deco-pinks', 'deco-pink-bouquet', 'deco-pink-bush', 'struct-throne', 'struct-fountain', 'struct-apiary', 'struct-nest', 'struct-sundial', 'struct-comb', 'icon-comb'].forEach(n => {
+  'deco-daisy', 'deco-daisies', 'deco-daisy-bouquet', 'deco-daisy-bush', 'deco-pink', 'deco-pinks', 'deco-pink-bouquet', 'deco-pink-bush', 'struct-throne', 'struct-fountain', 'struct-apiary', 'struct-nest', 'struct-sundial', 'struct-comb', 'icon-comb', 'icon-seal'].forEach(n => {
   const im = new Image(); im.src = (window.SPRITES && SPRITES[n]) || `assets/${n}.png`; IMG[n] = im;
 });
 /** Draws an icon in code once (128x128) and keeps it as an image, so icon() and buttons use it like the others. */
@@ -129,14 +129,7 @@ function codeIcon(n, draw) {
 }
 const hexPath = (g, cx, cy, r) => { g.beginPath(); for (let n = 0; n < 6; n++) { const a = Math.PI / 6 + n * Math.PI / 3; g[n ? 'lineTo' : 'moveTo'](cx + r * Math.cos(a), cy + r * Math.sin(a)); } g.closePath(); };
 // icon-comb (the Favo) is your art: assets/icon-comb.png
-codeIcon('icon-seal', g => { // a Selo: a red wax seal with ribbons and a bee's hexagon pressed in
-  g.fillStyle = '#3b8fd6'; g.strokeStyle = '#1f5f96'; g.lineWidth = 4;
-  [[-1, 1], [1, 1]].forEach(([s]) => { g.beginPath(); g.moveTo(64 + s * 8, 78); g.lineTo(64 + s * 34, 122); g.lineTo(64 + s * 20, 116); g.lineTo(64 + s * 12, 124); g.lineTo(64 - s * 6, 84); g.closePath(); g.fill(); g.stroke(); });
-  g.beginPath(); for (let n = 0; n < 16; n++) { const a = n * Math.PI / 8, r = n % 2 ? 40 : 46; g[n ? 'lineTo' : 'moveTo'](64 + r * Math.cos(a), 56 + r * Math.sin(a)); } g.closePath();
-  const gr = g.createRadialGradient(54, 44, 4, 64, 56, 46); gr.addColorStop(0, '#ff6b52'); gr.addColorStop(1, '#c42a1c'); g.fillStyle = gr; g.fill(); g.lineWidth = 4; g.strokeStyle = '#8a1a10'; g.stroke();
-  g.beginPath(); g.arc(64, 56, 28, 0, Math.PI * 2); g.lineWidth = 3; g.strokeStyle = 'rgba(120,20,10,0.6)'; g.stroke();
-  hexPath(g, 64, 56, 15); g.fillStyle = '#ffd65a'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#8a1a10'; g.stroke();
-});
+// icon-seal (the Selo) is your art too: assets/icon-seal.png
 const ok = im => im && im.complete && im.naturalWidth > 0;
 function img(n, x, y, w, h, flip = false) { // draws n into the box; keeps aspect when h is null
   const im = IMG[n]; if (!ok(im)) return;
