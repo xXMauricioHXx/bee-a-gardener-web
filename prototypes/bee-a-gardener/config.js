@@ -52,12 +52,12 @@ window.CONFIG = {
   shadowAlpha: { value: 0.55, min: 0, max: 0.8, step: 0.02 },     // how dark at its middle
   // Each kind's shadow: X, Y where its middle sits from the object's ground point, W and H its half-width and half-height,
   // all as shares of the object's drawn width (turned, X flips). Drawn by hand in the tweak panel: Editar sombras.
-  shHiveX: { value: -0.085, min: -1, max: 1, step: 0.001 },    // the hive (a diamond, under its deck)
+  shHiveX: { value: -0.052, min: -1, max: 1, step: 0.001 },    // the hive (a diamond, under its deck)
   shHiveY: { value: -0.121, min: -1, max: 1, step: 0.001 },
   shHiveW: { value: 0.656, min: 0, max: 1.5, step: 0.001 },
   shHiveH: { value: 0.329, min: 0, max: 1, step: 0.001 },
-  shLabX: { value: 0.021, min: -1, max: 1, step: 0.001 },     // the greenhouse
-  shLabY: { value: 0.1, min: -1, max: 1, step: 0.001 },
+  shLabX: { value: 0.054, min: -1, max: 1, step: 0.001 },     // the greenhouse
+  shLabY: { value: 0.089, min: -1, max: 1, step: 0.001 },
   shLabW: { value: 0.617, min: 0, max: 1.5, step: 0.001 },
   shLabH: { value: 0.252, min: 0, max: 1, step: 0.001 },
   shTreeBX: { value: -0.1, min: -1, max: 1, step: 0.001 },   // the tree at the back
@@ -76,8 +76,8 @@ window.CONFIG = {
   shBushBY: { value: 0.01, min: -1, max: 1, step: 0.001 },
   shBushBW: { value: 0.603, min: 0, max: 1.5, step: 0.001 },
   shBushBH: { value: 0.19, min: 0, max: 1, step: 0.001 },
-  shDecoTreesX: { value: 0.166, min: -1, max: 1, step: 0.001 },// decorations: trees
-  shDecoTreesY: { value: -0.025, min: -1, max: 1, step: 0.001 },
+  shDecoTreesX: { value: 0.005, min: -1, max: 1, step: 0.001 },// decorations: trees
+  shDecoTreesY: { value: -0.016, min: -1, max: 1, step: 0.001 },
   shDecoTreesW: { value: 0.476, min: 0, max: 1.5, step: 0.001 },
   shDecoTreesH: { value: 0.19, min: 0, max: 1, step: 0.001 },
   shDecoBushesX: { value: -0.242, min: -1, max: 1, step: 0.001 },// decorations: plants
@@ -108,7 +108,7 @@ window.CONFIG = {
   shSundialY: { value: -0.02, min: -1, max: 1, step: 0.001 },
   shSundialW: { value: 0.42, min: 0, max: 1.5, step: 0.001 },
   shSundialH: { value: 0.18, min: 0, max: 1, step: 0.001 },
-  shNestX: { value: -0.021, min: -1, max: 1, step: 0.001 },     // Ninho de Operárias (the building)
+  shNestX: { value: 0.001, min: -1, max: 1, step: 0.001 },     // Ninho de Operárias (the building)
   shNestY: { value: 0.072, min: -1, max: 1, step: 0.001 },
   shNestW: { value: 0.3, min: 0, max: 1.5, step: 0.001 },
   shNestH: { value: 0.139, min: 0, max: 1, step: 0.001 },
@@ -152,6 +152,45 @@ window.CONFIG = {
   storeUpCost: { value: 25, min: 1, max: 1000, step: 1 },
   storeUpGrowth: { value: 1.5, min: 1.05, max: 3, step: 0.05 },
   upgradeMaxLevel: { value: 100, min: 5, max: 500, step: 1 },    // the Unity tracks run 1 to 100
+
+  // ---- Building levels: the Colmeia, the Estufa and the Ninho rise with Royal Jelly and a build time ----
+  // The Colmeia caps Velocidade, Eficiência and Armazém; the Estufa caps the fertilizers, the flower levels
+  // and which flowers can be researched; the Ninho caps the bee research. Working buildings go on working.
+  hiveMaxLevel: { value: 10, min: 1, max: 30, step: 1 },
+  hiveUpPerLevel: { value: 10, min: 1, max: 100, step: 1 },        // hive upgrades up to this x the Colmeia's level
+  hiveLv2Jelly: { value: 3, min: 0, max: 500, step: 1 }, // Colmeia Nv 2: Royal Jelly
+  hiveLv2Time: { value: 60, min: 0, max: 172800, step: 30 }, // ...and its build time, seconds
+  hiveLv3Jelly: { value: 5, min: 0, max: 500, step: 1 }, // Colmeia Nv 3: Royal Jelly
+  hiveLv3Time: { value: 300, min: 0, max: 172800, step: 30 }, // ...and its build time, seconds
+  hiveLv4Jelly: { value: 8, min: 0, max: 500, step: 1 }, // Colmeia Nv 4: Royal Jelly
+  hiveLv4Time: { value: 900, min: 0, max: 172800, step: 30 }, // ...and its build time, seconds
+  hiveLv5Jelly: { value: 12, min: 0, max: 500, step: 1 }, // Colmeia Nv 5: Royal Jelly
+  hiveLv5Time: { value: 1800, min: 0, max: 172800, step: 30 }, // ...and its build time, seconds
+  hiveLv6Jelly: { value: 16, min: 0, max: 500, step: 1 }, // Colmeia Nv 6: Royal Jelly
+  hiveLv6Time: { value: 3600, min: 0, max: 172800, step: 30 }, // ...and its build time, seconds
+  hiveLv7Jelly: { value: 20, min: 0, max: 500, step: 1 }, // Colmeia Nv 7: Royal Jelly
+  hiveLv7Time: { value: 7200, min: 0, max: 172800, step: 30 }, // ...and its build time, seconds
+  hiveLv8Jelly: { value: 25, min: 0, max: 500, step: 1 }, // Colmeia Nv 8: Royal Jelly
+  hiveLv8Time: { value: 14400, min: 0, max: 172800, step: 30 }, // ...and its build time, seconds
+  hiveLv9Jelly: { value: 30, min: 0, max: 500, step: 1 }, // Colmeia Nv 9: Royal Jelly
+  hiveLv9Time: { value: 21600, min: 0, max: 172800, step: 30 }, // ...and its build time, seconds
+  hiveLv10Jelly: { value: 35, min: 0, max: 500, step: 1 }, // Colmeia Nv 10: Royal Jelly
+  hiveLv10Time: { value: 28800, min: 0, max: 172800, step: 30 }, // ...and its build time, seconds
+  houseMaxLevel: { value: 5, min: 1, max: 20, step: 1 },          // the Estufa and the Ninho
+  houseResPerLevel: { value: 2, min: 1, max: 50, step: 1 },        // research tracks up to this x the house's level
+  flowerPerLabLevel: { value: 20, min: 1, max: 500, step: 1 },     // flower levels up to this x the Estufa's level
+  houseLv2Jelly: { value: 2, min: 0, max: 500, step: 1 }, // Estufa or Ninho Nv 2: Royal Jelly
+  houseLv2Time: { value: 120, min: 0, max: 172800, step: 30 }, // ...and its build time, seconds
+  houseLv3Jelly: { value: 4, min: 0, max: 500, step: 1 }, // Estufa or Ninho Nv 3: Royal Jelly
+  houseLv3Time: { value: 600, min: 0, max: 172800, step: 30 }, // ...and its build time, seconds
+  houseLv4Jelly: { value: 6, min: 0, max: 500, step: 1 }, // Estufa or Ninho Nv 4: Royal Jelly
+  houseLv4Time: { value: 1800, min: 0, max: 172800, step: 30 }, // ...and its build time, seconds
+  houseLv5Jelly: { value: 8, min: 0, max: 500, step: 1 }, // Estufa or Ninho Nv 5: Royal Jelly
+  houseLv5Time: { value: 3600, min: 0, max: 172800, step: 30 }, // ...and its build time, seconds
+  resCloverLab: { value: 2, min: 1, max: 20, step: 1 },            // the Estufa level a flower research needs (the others: 1)
+  resLilyLab: { value: 3, min: 1, max: 20, step: 1 },
+  resFoxgloveLab: { value: 4, min: 1, max: 20, step: 1 },
+  resOrchidLab: { value: 5, min: 1, max: 20, step: 1 },
 
   // ---- Tapping ----
   tapNectar: { value: 3, min: 0, max: 50, step: 1 },             // nectar from tapping a flower in bloom
