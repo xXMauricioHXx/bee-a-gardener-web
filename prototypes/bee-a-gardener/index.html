@@ -115,12 +115,38 @@ const IMG = {};
   'flower-poppy', 'flower-clover', 'flower-cosmos', 'flower-marigold', 'flower-lily', 'flower-rose',
   'flower-dahlia', 'flower-foxglove', 'flower-hibiscus', 'flower-orchid', 'icon-research', 'icon-bee', 'icon-flower', 'icon-garden', 'icon-mission', 'icon-land', 'avatar-03', 'avatar-04',
   'icon-upgrade', 'icon-nectar', 'icon-honey', 'icon-pollen', 'icon-plus', 'icon-lock', 'icon-clock',
-  'icon-sparkle', 'icon-jelly', 'icon-clipboard', 'icon-gear', 'fence-long', 'fence-corner', 'fence-short', 'fence-post', 'fence-rail', 'bush-a', 'bush-b',
+  'icon-sparkle', 'icon-basket', 'icon-gather', 'icon-jelly', 'icon-clipboard', 'icon-gear', 'fence-post', 'fence-rail', 'bush-a', 'bush-b',
   'bush-c', 'bush-d', 'tree-a', 'tree-b', 'wild-white', 'wild-pink', 'greenhouse',
   'rock-pebbles', 'rock-pile', 'rock-stone', 'rock-pebbled', 'rock-slab', 'rock-cairn', 'rock-crag', 'rock-arch',
   'deco-grass-tuft', 'deco-grass-clump', 'deco-grass-bunch', 'deco-grass-low', 'deco-grass-tall', 'deco-grass-reed',
   'deco-daisy', 'deco-daisies', 'deco-daisy-bouquet', 'deco-daisy-bush', 'deco-pink', 'deco-pinks', 'deco-pink-bouquet', 'deco-pink-bush', 'struct-throne', 'struct-fountain', 'struct-apiary', 'struct-nest', 'struct-sundial'].forEach(n => {
   const im = new Image(); im.src = (window.SPRITES && SPRITES[n]) || `assets/${n}.png`; IMG[n] = im;
+});
+/** Draws an icon in code once (128x128) and keeps it as an image, so icon() and buttons use it like the others. */
+function codeIcon(n, draw) {
+  const c = document.createElement('canvas'); c.width = c.height = 128; draw(c.getContext('2d'));
+  const im = new Image(); im.src = c.toDataURL(); IMG[n] = im;
+}
+const hexPath = (g, cx, cy, r) => { g.beginPath(); for (let n = 0; n < 6; n++) { const a = Math.PI / 6 + n * Math.PI / 3; g[n ? 'lineTo' : 'moveTo'](cx + r * Math.cos(a), cy + r * Math.sin(a)); } g.closePath(); };
+codeIcon('icon-comb', g => { // a Favo de mel: seven golden cells, honey dripping off the bottom
+  const r = 22, dx = r * Math.sqrt(3), cells = [[0, 0], [dx, 0], [-dx, 0], [dx / 2, r * 1.5], [-dx / 2, r * 1.5], [dx / 2, -r * 1.5], [-dx / 2, -r * 1.5]];
+  g.lineJoin = 'round';
+  cells.forEach(([x, y], k) => {
+    hexPath(g, 64 + x, 62 + y, r - 1); const gr = g.createLinearGradient(0, 62 + y - r, 0, 62 + y + r);
+    gr.addColorStop(0, k % 3 ? '#ffd65a' : '#ffe58a'); gr.addColorStop(1, k % 3 ? '#f0a312' : '#f5b52a'); g.fillStyle = gr; g.fill();
+    g.lineWidth = 5; g.strokeStyle = '#b8690a'; g.stroke();
+    hexPath(g, 64 + x - 4, 62 + y - 5, r * 0.32); g.fillStyle = 'rgba(255,255,240,0.55)'; g.fill();
+  });
+  g.fillStyle = '#f0a312'; g.strokeStyle = '#b8690a'; g.lineWidth = 3;
+  [[52, 100, 12], [76, 98, 8]].forEach(([x, y, l]) => { g.beginPath(); g.moveTo(x - 5, y); g.lineTo(x + 5, y); g.lineTo(x + 4, y + l); g.arc(x, y + l, 5, 0, Math.PI); g.closePath(); g.fill(); });
+});
+codeIcon('icon-seal', g => { // a Selo: a red wax seal with ribbons and a bee's hexagon pressed in
+  g.fillStyle = '#3b8fd6'; g.strokeStyle = '#1f5f96'; g.lineWidth = 4;
+  [[-1, 1], [1, 1]].forEach(([s]) => { g.beginPath(); g.moveTo(64 + s * 8, 78); g.lineTo(64 + s * 34, 122); g.lineTo(64 + s * 20, 116); g.lineTo(64 + s * 12, 124); g.lineTo(64 - s * 6, 84); g.closePath(); g.fill(); g.stroke(); });
+  g.beginPath(); for (let n = 0; n < 16; n++) { const a = n * Math.PI / 8, r = n % 2 ? 40 : 46; g[n ? 'lineTo' : 'moveTo'](64 + r * Math.cos(a), 56 + r * Math.sin(a)); } g.closePath();
+  const gr = g.createRadialGradient(54, 44, 4, 64, 56, 46); gr.addColorStop(0, '#ff6b52'); gr.addColorStop(1, '#c42a1c'); g.fillStyle = gr; g.fill(); g.lineWidth = 4; g.strokeStyle = '#8a1a10'; g.stroke();
+  g.beginPath(); g.arc(64, 56, 28, 0, Math.PI * 2); g.lineWidth = 3; g.strokeStyle = 'rgba(120,20,10,0.6)'; g.stroke();
+  hexPath(g, 64, 56, 15); g.fillStyle = '#ffd65a'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#8a1a10'; g.stroke();
 });
 const ok = im => im && im.complete && im.naturalWidth > 0;
 function img(n, x, y, w, h, flip = false) { // draws n into the box; keeps aspect when h is null
@@ -541,8 +567,8 @@ const RES = [
   { id: 'recharge', cat: 'fert', key: 'Recharge', name: 'Adubo de recarga', icon: 'icon-clock', desc: l => `recarga −${pct(1 - Math.pow(1 - tune.fertRecharge, l))}%` },
   { id: 'pollen', cat: 'fert', key: 'Pollen', name: 'Adubo de pólen', icon: 'icon-pollen', desc: l => `+${pct(l * tune.fertPollen)}% pólen` },
   { id: 'wings', cat: 'bees', key: 'Wings', name: 'Asas ligeiras', icon: 'icon-bee', desc: l => `+${pct(l * tune.techWings)}% velocidade` },
-  { id: 'basket', cat: 'bees', key: 'Basket', name: 'Cestinha maior', icon: 'icon-plus', desc: l => `+${pct(l * tune.techBasket)}% carga` },
-  { id: 'gather', cat: 'bees', key: 'Gather', name: 'Coleta ágil', icon: 'icon-sparkle', desc: l => `coleta −${pct(1 - Math.pow(1 - tune.techGather, l))}%` },
+  { id: 'basket', cat: 'bees', key: 'Basket', name: 'Cestinha maior', icon: 'icon-basket', desc: l => `+${pct(l * tune.techBasket)}% carga` },
+  { id: 'gather', cat: 'bees', key: 'Gather', name: 'Coleta ágil', icon: 'icon-gather', desc: l => `coleta −${pct(1 - Math.pow(1 - tune.techGather, l))}%` },
 ];
 const RES_BY = Object.fromEntries(RES.map(r => [r.id, r]));
 const RES_TIP = { // what each research does, with today's numbers (the hover balloon of its card)
@@ -620,6 +646,7 @@ function reset() {
     disp: { honey: tune.startHoney, nectar: 0, pollen: 0, xp: 0 },
     win: { honey: 0, pollen: 0, t: 0 }, rateHoney: 0, ratePollen: 0, rateNectar: 0, saveT: 0,
     res: Object.fromEntries(RES.map(r => [r.id, 0])), lab: null, nestRun: null, bldLv: { hive: 1, lab: 1, nest: 1 }, bldRun: { hive: null, lab: null, nest: null }, pinTip: null, labCat: 'flowers', labCd: 0, labPop: 0, nestCd: 0, nestPop: 0,
+    goods: { comb: 0 }, seals: 0, sealBees: 0, orders: [], orderDay: -1, swapDay: -1,
   };
   for (let k = 0; k < tune.startBees; k++) state.bees.push(newBee());
   camHome();
@@ -645,7 +672,10 @@ const STRUCTS = [
   { id: 'fountain', name: 'Fonte', what: 'recarga das flores', eff: e => `−${pct(e)}% recarga` },
   { id: 'apiary', name: 'Apiário', what: 'mais vagas de abelha', multi: true },
   { id: 'sundial', name: 'Relógio de Sol', what: 'ganhos enquanto fora', noTank: true }, // levels, but no tank: it never goes out
+  { id: 'comb', name: 'Casa do Favo', what: 'faz favos de mel', noTank: true, prod: true, level: () => tune.combLevel }, // prod: makes goods with honey, bees and time
 ];
+/** The highest level a structure can reach. */
+const structMax = id => id === 'comb' ? tune.combMaxLevel : tune.structMaxLevel;
 const STRUCT_BY = Object.fromEntries(STRUCTS.map(t => [t.id, t]));
 const MODES = ['Baixa', 'Média', 'Alta'];
 const structOf = id => state && state.structs ? state.structs.find(t => t.id === id) : null; // the one built of a kind (never multi)
@@ -655,7 +685,84 @@ const structLit = t => !tank(t) || t.fuel > 0;
 /** How many Apiários stand in the garden. */
 const apiaries = () => state.structs.filter(t => t.id === 'apiary').length;
 /** The most bees the hive can have: beeBaseCap, plus apiaryBees for each Apiário. */
-const beeCap = () => (tune.beeBaseCap ?? 5) + (tune.apiaryBees ?? 5) * apiaries(); // defaults for an old cached config.js
+const beeCap = () => (tune.beeBaseCap ?? 5) + (tune.apiaryBees ?? 5) * apiaries() + (state.sealBees || 0); // defaults for an old cached config.js; + the slots bought with Selos
+
+// ---- Casa do Favo: honey + bees + time make a Favo. Its bees leave the flowers while they work ----
+/** How many Favos the Casa makes at once at its level. */
+const combSlots = t => Math.min(tune.combMaxSlots, 1 + Math.floor((t.lv - 1) / tune.combSlotsEvery));
+/** Seconds one Favo takes at the Casa's level. */
+const combTime = t => tune.combTime * Math.pow(tune.combTimeLevel, t.lv - 1);
+/** Honey one Favo costs: it grows with every chapter, as the mission goals do. */
+const combHoney = () => Math.ceil(tune.combHoney * Math.pow(tune.combHoneyGrowth, state.swarms));
+/** Bees away at the Casa do Favo now. */
+const beesWorking = () => { const t = structOf('comb'); return t ? t.jobs.reduce((a, j) => a + j.bees, 0) : 0; };
+/** The point the working bees circle: over the Casa's roof. */
+function combSpot() { const t = structOf('comb'); if (!t) return null; const g = iso(t.i + 0.5, t.j + 0.5); return { x: g.x, y: g.y - tune.combWidth * 0.75 }; }
+/** Sends n bees to the Casa: idle ones first, then those flying out (their flower is let go), then the rest after they unload. */
+function assignBees(n) {
+  const rank = { idle: 0, out: 1, back: 2, unload: 3, wait: 3, collect: 4 };
+  state.bees.filter(b => !b.job).sort((a, b) => (rank[a.st] ?? 5) - (rank[b.st] ?? 5)).slice(0, n).forEach(b => { b.job = true; });
+}
+/** Lets n working bees go home to the flowers. */
+function releaseBees(n) { state.bees.filter(b => b.job).sort((a, b) => (b.st === 'work') - (a.st === 'work')).slice(0, n).forEach(b => { b.job = false; }); }
+/** Starts one Favo: pays the honey and takes the bees off the flowers. Keeps one bee collecting at least. */
+function startComb() {
+  const t = structOf('comb'); if (!t) return false;
+  if (t.jobs.length >= combSlots(t)) { toast('Todas as vagas ocupadas: evolua a Casa do Favo'); sfx.no(); return false; }
+  if (state.bees.length - beesWorking() - tune.combBees < 1) { toast(`Precisa de ${tune.combBees} abelhas livres e 1 nas flores`); sfx.no(); return false; }
+  const c = combHoney(); if (state.honey < c) { toast('Falta mel'); sfx.no(); return false; }
+  state.honey -= c; const s = combTime(t); t.jobs.push({ left: s, total: s, bees: tune.combBees }); assignBees(tune.combBees);
+  const g = iso(t.i + 0.5, t.j + 0.5); float(g.x, g.y - 110, 'Fazendo favo...', '#b86a00', 'icon-comb');
+  sfx.buy(); events.push({ type: 'combStart', jobs: t.jobs.length }); save(); return true;
+}
+/** One Favo is ready: it goes to your store and its bees go back to the flowers. */
+function finishComb(t, j, quiet = false) {
+  t.jobs.splice(t.jobs.indexOf(j), 1); state.goods.comb++; releaseBees(j.bees);
+  if (quiet) return;
+  const g = iso(t.i + 0.5, t.j + 0.5); float(g.x, g.y - 110, '+1 Favo', '#b86a00', 'icon-comb'); t.pop = 1;
+  toast('Favo de mel pronto!', '#2f7a12'); sfx.level(); events.push({ type: 'comb', have: state.goods.comb });
+}
+
+// ---- Encomendas: orders for Favos. Each period (orderHours of real time) the board fills up to ordersPerDay;
+// one left undone stays, so missing a day costs nothing. One free swap a period.
+/** The period we are in: whole orderHours since the epoch, on the local clock (24: it turns at local midnight). */
+const orderPeriod = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / (tune.orderHours * 3600000));
+/** A new order: 1 to orderMaxItems Favos, paid in Royal Jelly and Selos for each. */
+function newOrder() { const n = 1 + Math.floor(rng() * tune.orderMaxItems); return { n, jelly: n * tune.orderJellyPer, seals: n * tune.orderSealsPer }; }
+/** Fills the board when a new period starts (only once the Casa do Favo stands). */
+function refreshOrders() {
+  const s = state; if (!structOf('comb')) return;
+  const p = orderPeriod(); if (p === s.orderDay) return;
+  s.orderDay = p; let added = 0;
+  while (s.orders.length < tune.ordersPerDay) { s.orders.push(newOrder()); added++; }
+  if (added && scene === 'play') toast('Encomendas novas no quadro!', '#2f7a12');
+}
+const orderReady = o => state.goods.comb >= o.n;
+/** Hands in an order's Favos for its Royal Jelly and Selos. */
+function deliverOrder(k) {
+  const o = state.orders[k]; if (!o) return false;
+  if (!orderReady(o)) { toast(`Faltam ${o.n - state.goods.comb} favo(s)`); sfx.no(); return false; }
+  state.goods.comb -= o.n; state.jelly += o.jelly; state.seals += o.seals; state.orders.splice(k, 1);
+  float(1126, 300, `+${o.seals}`, '#c42a1c', 'icon-seal'); toast(`Encomenda entregue: +${o.jelly} Geleia, +${o.seals} Selos`, '#2f7a12');
+  sfx.level(); events.push({ type: 'order', n: o.n, jelly: o.jelly, seals: o.seals }); save(); return true;
+}
+const canSwap = () => state.swapDay !== orderPeriod();
+/** Trades one order for another, once a period. */
+function swapOrder(k) {
+  if (!state.orders[k] || !canSwap()) { toast('Uma troca por dia: volte amanhã'); sfx.no(); return false; }
+  state.orders[k] = newOrder(); state.swapDay = orderPeriod(); sfx.tap(); events.push({ type: 'swap' }); return true;
+}
+/** Loja de Selos: what each thing costs now. */
+const sealBeePrice = () => Math.ceil(tune.sealBeeCost * Math.pow(tune.sealBeeGrowth, state.sealBees));
+function buySealBee() {
+  if (state.sealBees >= tune.sealBeeMax) return false;
+  const c = sealBeePrice(); if (state.seals < c) { toast('Faltam Selos: entregue Encomendas'); sfx.no(); return false; }
+  state.seals -= c; state.sealBees++; toast(`+1 vaga de abelha (${beeCap()})`, '#2f7a12'); sfx.buy(); events.push({ type: 'sealBee', n: state.sealBees }); save(); return true;
+}
+function buySealJelly() {
+  const c = tune.sealJellyCost; if (state.seals < c) { toast('Faltam Selos: entregue Encomendas'); sfx.no(); return false; }
+  state.seals -= c; state.jelly++; toast('+1 Geleia Real', '#2f7a12'); sfx.buy(); events.push({ type: 'sealJelly' }); save(); return true;
+}
 const modeShare = m => [tune.structLowShare, tune.structMidShare, 1][m];
 const modeCost = m => [1, tune.structMidCost, tune.structHighCost][m];
 const structMaxEff = t => t.lv * tune[t.id + 'Eff']; // the effect at Alta
@@ -681,13 +788,14 @@ function startBuildStruct(id) {
   const D = STRUCT_BY[id], have = structOf(id);
   if (!D.multi && have) { state.structSel = state.structs.indexOf(have); state.tab = 'struct'; return false; }
   if (D.multi && apiaries() >= tune.apiaryMax) { toast(`No máximo ${tune.apiaryMax} apiários`); sfx.no(); return false; }
+  if (D.level && state.level < D.level()) { toast(`${D.name} abre no nível ${D.level()}`); sfx.no(); return false; }
   const c = structCost(id);
   if (state.jelly < c) { toast('Falta Geleia Real: ganhe completando as Missões'); sfx.no(); return false; }
   const at = freeCellNear(); if (!at) { toast('Sem lugar livre: mova ou venda algo'); sfx.no(); return false; }
   state.place = { struct: id, i: at.i, j: at.j, from: -1 }; state.tab = null; state.sel = -1; state.decoSel = -1; sfx.tap(); return true;
 }
 function levelStruct(t) {
-  if (!t || STRUCT_BY[t.id].multi || t.lv >= tune.structMaxLevel) return false;
+  if (!t || STRUCT_BY[t.id].multi || t.lv >= structMax(t.id)) return false;
   const id = t.id, c = structCost(id, t.lv);
   if (state.jelly < c) { toast('Falta Geleia Real: ganhe completando as Missões'); sfx.no(); return false; }
   state.jelly -= c; t.lv++; t.pop = 1; if (t.auto) refuel(t);
@@ -783,7 +891,7 @@ function confirmStruct() { // put down a structure: a new one is paid now, with 
   if (P.from >= 0) { Object.assign(state.structs[P.from], { i, j, f: P.f ? 1 : 0, pop: 1 }); float(g.x, g.y - 90, 'No lugar novo!', '#2f7a12'); }
   else {
     const c = structCost(P.struct); if (state.jelly < c) { toast('Falta Geleia Real'); sfx.no(); return false; }
-    state.jelly -= c; const t = { id: P.struct, lv: 1, i, j, fuel: 0, mode: 0, auto: true, f: P.f ? 1 : 0, pop: 1, fa: 0 }; state.structs.push(t); if (tank(t)) refuel(t); // starts at Baixa: it burns little
+    state.jelly -= c; const t = { id: P.struct, lv: 1, i, j, fuel: 0, mode: 0, auto: true, f: P.f ? 1 : 0, pop: 1, fa: 0, jobs: [] }; state.structs.push(t); if (tank(t)) refuel(t); refreshOrders(); // starts at Baixa: it burns little
     float(g.x, g.y - 90, D.multi ? `+${tune.apiaryBees} vagas de abelha` : D.name, '#2f7a12'); state.structSel = state.structs.length - 1; state.tab = 'struct';
   }
   state.place = null; sfx.buy(); events.push({ type: 'struct', id: P.struct, moved: P.from >= 0 }); save(); return true;
@@ -1168,6 +1276,17 @@ function fly(b, to, st) { const c = curve(b, to); Object.assign(b, c); b.st = st
 function updateBee(b, dt) {
   const h = hiveBox();
   b.t += dt;
+  const spot = b.job ? combSpot() : null;
+  if (b.job && !spot) b.job = false; // the Casa is gone (an old save): back to the flowers
+  if (spot && (b.st === 'idle' || b.st === 'out')) { // called to the Casa do Favo: a flower it was heading to is let go
+    if (b.p >= 0 && state.plots[b.p]) state.plots[b.p].reserved = false; b.p = -1;
+    fly(b, spot, 'toWork'); return;
+  }
+  if (!b.job && (b.st === 'work' || b.st === 'toWork')) { fly(b, h.door, 'home'); return; } // its Favo is done: home, then the flowers
+  if (b.st === 'work') { // circling the Casa while the Favo is made
+    b.ang += dt * 1.6; const tx = spot.x + Math.cos(b.ang) * 38, ty = spot.y + Math.sin(b.ang * 1.3) * 14;
+    b.flip = tx < b.x; b.x += (tx - b.x) * Math.min(1, dt * 3); b.y += (ty - b.y) * Math.min(1, dt * 3); return;
+  }
   if (b.st === 'idle') {
     b.ang += dt * 1.3; const tx = h.top.x + Math.cos(b.ang) * 46, ty = h.top.y - 6 + Math.sin(b.ang) * 16;
     b.flip = tx < b.x; b.x += (tx - b.x) * Math.min(1, dt * 3); b.y += (ty - b.y) * Math.min(1, dt * 3);
@@ -1178,10 +1297,12 @@ function updateBee(b, dt) {
       if (d < bd) { bd = d; best = k; }
     });
     if (best >= 0) { b.p = best; state.plots[best].reserved = true; fly(b, flowerPoint(state.plots[best]), 'out'); }
-  } else if (b.st === 'out' || b.st === 'back') {
+  } else if (b.st === 'out' || b.st === 'back' || b.st === 'toWork' || b.st === 'home') {
     const k = Math.min(1, b.t / b.dur), q = bez(b, k); b.flip = q.x < b.x; b.x = q.x; b.y = q.y;
     if (k >= 1) {
-      if (b.st === 'out') { b.st = 'collect'; b.t = 0; }
+      if (b.st === 'toWork') { b.st = 'work'; b.t = 0; b.ang = rng() * Math.PI * 2; }
+      else if (b.st === 'home') { b.st = 'idle'; b.t = 0; b.ang = Math.atan2(b.y - h.top.y, b.x - h.top.x); }
+      else if (b.st === 'out') { b.st = 'collect'; b.t = 0; }
       else { b.st = 'unload'; b.t = 0; }
     }
   } else if (b.st === 'collect') {
@@ -1216,7 +1337,8 @@ function save() {
       at: Date.now(), honey: s.honey, nectar: s.nectar, pollen: s.pollen, jelly: s.jelly, gardenHoney: s.gardenHoney,
       swarms: s.swarms, xp: s.xp, level: s.level, beesBought: s.beesBought, bees: s.bees.length, up: s.up, flowerLv: s.flowerLv,
       plots: s.plots.map(p => [p.open ? 1 : 0, p.flower, p.built ? 1 : 0, p.i, p.j]), goalDone: s.goalDone, missions: s.missions, mDel: s.mDel, mv: 2, bldLv: s.bldLv, bldRun: s.bldRun,
-      rateHoney: s.rateHoney, ratePollen: s.ratePollen, muted, res: s.res, lab: s.lab, nestRun: s.nestRun, lots: s.lots, avatar: s.avatar, structs: s.structs.map(t => [t.id, t.lv, t.i, t.j, Math.round(t.fuel), t.mode, t.auto ? 1 : 0, t.f ? 1 : 0]), decos: s.decos.map(d => [d.id, +d.i.toFixed(3), +d.j.toFixed(3), d.paid || 0, d.f ? 1 : 0]), fences: s.fences,
+      rateHoney: s.rateHoney, ratePollen: s.ratePollen, muted, res: s.res, lab: s.lab, nestRun: s.nestRun, lots: s.lots, avatar: s.avatar, structs: s.structs.map(t => [t.id, t.lv, t.i, t.j, Math.round(t.fuel), t.mode, t.auto ? 1 : 0, t.f ? 1 : 0, (t.jobs || []).map(j => [+j.left.toFixed(1), j.total, j.bees])]),
+      goods: s.goods, seals: s.seals, sealBees: s.sealBees, orders: s.orders, orderDay: s.orderDay, swapDay: s.swapDay, decos: s.decos.map(d => [d.id, +d.i.toFixed(3), +d.j.toFixed(3), d.paid || 0, d.f ? 1 : 0]), fences: s.fences,
       bld: s.bld && Object.fromEntries(Object.entries(s.bld).map(([k, b]) => [k, [+b.i.toFixed(3), +b.j.toFixed(3), b.f ? 1 : 0]])),
     }));
   } catch (e) { /* private mode: play on without saving */ }
@@ -1240,7 +1362,12 @@ function load() {
     const lv = Math.max(1, Math.floor(v[1]) || 1); s.jelly += NEST_OLD_JELLY * lv * (lv + 1) / 2; s.pollen += Math.max(0, +v[4] || 0); } });
   if (Array.isArray(d.structs)) s.structs = d.structs.filter(v => Array.isArray(v) && STRUCT_BY[v[0]] && Number.isInteger(v[2]) && Number.isInteger(v[3]))
     .filter((v, k, a) => STRUCT_BY[v[0]].multi || a.findIndex(w => w[0] === v[0]) === k)
-    .map(v => ({ id: v[0], lv: Math.max(1, Math.min(tune.structMaxLevel, Math.floor(v[1]) || 1)), i: v[2], j: v[3], fuel: Math.max(0, +v[4] || 0), mode: [0, 1, 2].includes(v[5]) ? v[5] : 1, auto: v[6] !== 0, f: v[7] ? 1 : 0, pop: 0 }));
+    .map(v => ({ id: v[0], lv: Math.max(1, Math.min(structMax(v[0]), Math.floor(v[1]) || 1)), i: v[2], j: v[3], fuel: Math.max(0, +v[4] || 0), mode: [0, 1, 2].includes(v[5]) ? v[5] : 1, auto: v[6] !== 0, f: v[7] ? 1 : 0, pop: 0,
+      jobs: Array.isArray(v[8]) ? v[8].filter(j => Array.isArray(j) && j.every(Number.isFinite)).map(j => ({ left: j[0], total: Math.max(1, j[1]), bees: Math.max(1, Math.floor(j[2])) })) : [] }));
+  if (d.goods && Number.isFinite(d.goods.comb)) s.goods.comb = Math.max(0, Math.floor(d.goods.comb));
+  ['seals', 'sealBees', 'orderDay', 'swapDay'].forEach(k => { if (Number.isFinite(d[k])) s[k] = Math.floor(d[k]); });
+  s.sealBees = Math.max(0, Math.min(tune.sealBeeMax, s.sealBees)); s.seals = Math.max(0, s.seals);
+  if (Array.isArray(d.orders)) s.orders = d.orders.filter(o => o && [o.n, o.jelly, o.seals].every(Number.isFinite) && o.n >= 1).slice(0, tune.ordersPerDay);
   s.structs.forEach(t => { if (!tank(t) && t.fuel > 0) { s.pollen += t.fuel; t.fuel = 0; } }); // an Apiário from an older save: its tank comes back as pollen
   if (Array.isArray(d.plots)) d.plots.forEach((v, k) => {
     const p = s.plots[k]; if (!p || !Array.isArray(v)) return;
@@ -1271,6 +1398,12 @@ function load() {
   }
   if (d.res) RES.forEach(r => { const v = d.res[r.id]; if (Number.isFinite(v) && v >= 0) s.res[r.id] = Math.min(resMax(r), Math.floor(v)); });
   s.bees = []; for (let k = 0; k < Math.max(1, d.bees | 0); k++) s.bees.push(newBee());
+  { // the Casa do Favo kept working while you were away; the Favos made are in the store, and the bees of the rest go back to it
+    const t = s.structs.find(x => x.id === 'comb'), away = Math.max(0, (Date.now() - (d.at || Date.now())) / 1000);
+    if (t) { let made = 0; for (const j of t.jobs.slice()) { j.left -= away; if (j.left <= 0) { finishComb(t, j, true); made++; } }
+      while (t.jobs.length && t.jobs.reduce((a, j) => a + j.bees, 0) > s.bees.length - 1) t.jobs.pop(); // never more bees away than you have
+      assignBees(beesWorking()); if (made) toast(`${made} favo(s) ficaram prontos enquanto você estava fora`, '#2f7a12'); }
+  }
   setMuted(!!d.muted);
   const away = Math.max(0, (Date.now() - (d.at || Date.now())) / 1000);
   let done = null; // research runs on real time, the whole time away
@@ -1308,6 +1441,8 @@ function update(dt) {
   burnStructs(dt); for (const t of s.structs) t.pop = Math.max(0, (t.pop || 0) - dt * 2.5);
   for (const h of Object.keys(HOUSES)) { const run = runOf(h); if (run) { run.left -= dt; if (run.left <= 0) finishResearch(h); } }
   for (const b of Object.keys(BLD_LV)) { const run = s.bldRun[b]; if (run) { run.left -= dt; if (run.left <= 0) finishBld(b); } }
+  { const t = structOf('comb'); if (t) for (const j of t.jobs.slice()) { j.left -= dt; if (j.left <= 0) finishComb(t, j); } }
+  refreshOrders();
   if (scene === 'play') MISSIONS.forEach((m, k) => { if (!s.mNote[k] && missionReady(k)) { s.mNote[k] = true; toast('Missão pronta! Resgate em Missões', '#2f7a12'); } });
   // The hive turns nectar into honey, a batch at a time.
   s.convertT += dt;
@@ -1592,6 +1727,22 @@ function drawStruct(id, x, y, k = 1, lit = true, t = null, fl = t ? t.f : 0, bar
     for (let n = 0; n < 12; n++) { const a = n * Math.PI / 6; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 20, -52 + Math.sin(a) * 9); ctx.lineTo(Math.cos(a) * 24, -52 + Math.sin(a) * 11); ctx.stroke(); }
     drawSundialShadow(0, -52, 22, 10, 0);
     path([[0, -52], [-2, -52], [-2, -70], [12, -52]]); fillS('#b07a2a', '#5a3a1a', 1.5); // the gnomon
+  } else if (id === 'comb') { // Casa do Favo, drawn in code until it has art: a wooden workshop with a honeycomb front and a honey pot by the door
+    const q = tune.combWidth / 88; ctx.scale(q, q);
+    path([[-44, -6], [0, 16], [44, -6], [0, -28]]); fillS('#c9a86a', '#7a5a30'); // the wooden deck
+    path([[-34, -8], [0, 8], [0, -56], [-34, -72]]); fillS('#fff1c9'); // left wall
+    path([[0, 8], [34, -8], [34, -72], [0, -56]]); fillS('#ffd36a'); // right wall: the honeycomb front
+    ctx.save(); path([[0, 8], [34, -8], [34, -72], [0, -56]]); ctx.clip();
+    for (let r = 0; r < 6; r++) for (let c = 0; c < 4; c++) { const cx = 4 + c * 10 + (r % 2) * 5, cy = -60 + r * 11 + c * -4.7; hexPath(ctx, cx, cy, 5.2); ctx.fillStyle = (r + c) % 3 ? '#f5b52a' : '#ffe08a'; ctx.fill(); ctx.lineWidth = 1.4; ctx.strokeStyle = '#b8690a'; ctx.stroke(); }
+    ctx.restore(); path([[0, 8], [34, -8], [34, -72], [0, -56]]); ctx.lineWidth = 2.5; ctx.strokeStyle = '#5a3a1a'; ctx.stroke();
+    path([[-24, -4], [-10, 3], [-10, -24], [-24, -31]]); fillS('#8a5a2a', '#5a3a1a', 2); // the door
+    path([[-42, -70], [0, -50], [0, -94], [-6, -98]]); fillS('#c4521f', '#7a2a10'); // the roof, two slopes
+    path([[0, -50], [42, -70], [6, -98], [0, -94]]); fillS('#a8431a', '#7a2a10');
+    ctx.fillStyle = '#7a2a10'; ctx.fillRect(-4, -106, 8, 12); // a little chimney
+    ctx.beginPath(); ctx.ellipse(-30, 2, 9, 4, 0, 0, Math.PI * 2); fillS('#d98a1a', '#7a4a10', 2); // the honey pot
+    path([[-39, 2], [-37, -12], [-23, -12], [-21, 2]]); fillS('#f0a312', '#7a4a10', 2);
+    ctx.beginPath(); ctx.ellipse(-30, -12, 7, 3, 0, 0, Math.PI * 2); fillS('#ffd65a', '#7a4a10', 1.5);
+    if (t && t.jobs && t.jobs.length) { ctx.fillStyle = '#f0a312'; for (let n = 0; n < 2; n++) { const a = (T * 0.5 + n * 0.5) % 1; ctx.globalAlpha = 1 - a; ctx.beginPath(); ctx.arc(28 - n * 14, -6 + a * 10, 2.5, 0, Math.PI * 2); ctx.fill(); } ctx.globalAlpha = 1; } // honey drips while it works
   } else { // nest
     ctx.fillStyle = '#7a4a22'; ctx.fillRect(-4, -40, 8, 42); ctx.strokeStyle = '#5a3a1a'; ctx.lineWidth = 2; ctx.strokeRect(-4, -40, 8, 42);
     ctx.fillStyle = lit ? '#e8b45a' : '#cdbb9a'; ctx.fillRect(-26, -80, 52, 44); ctx.strokeStyle = '#5a3a1a'; ctx.lineWidth = 2.5; ctx.strokeRect(-26, -80, 52, 44);
@@ -1652,8 +1803,14 @@ const movingDeco = k => !!state.place && !state.place.bed && !state.place.struct
 function drawDeco(d, sel) {
   const b = decoBox(d), p = iso(d.i, d.j);
   if (sel) { ctx.save(); ctx.lineWidth = 4; ctx.strokeStyle = `rgba(255,210,40,${0.6 + 0.4 * Math.sin(state.t * 6)})`; ctx.beginPath(); ctx.ellipse(p.x, p.y, b.w * 0.5, b.w * 0.25, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
-  img(d.id, b.x, b.y, b.w, b.h, !!d.f);
+  const amp = tune[SWAY_KEY[DECO_BY[d.id]?.cat]] || 0;
+  if (!amp) { img(d.id, b.x, b.y, b.w, b.h, !!d.f); return; }
+  // wind: the sprite leans from its foot, so the trunk stays put and the top sways; each one at its own point in the cycle
+  const ph = d.i * 1.7 + d.j * 2.3, t = state.t * tune.swaySpeed;
+  const s = amp * (Math.sin(t + ph) + 0.35 * Math.sin(t * 2.3 + ph * 1.9)), foot = b.y + b.h;
+  ctx.save(); ctx.transform(1, 0, s, 1, -s * foot, 0); img(d.id, b.x, b.y, b.w, b.h, !!d.f); ctx.restore();
 }
+const SWAY_KEY = { trees: 'swayTree', bushes: 'swayBush', flowers: 'swayFlower' }; // rocks stay still
 function placeBox(P) { // the sprite box of what is being placed
   if (P.bld) return P.bld === 'hive' ? hiveBox(P) : houseBox(P.bld, P);
   if (P.struct) { const g = iso(placeCell(P).i + 0.5, placeCell(P).j + 0.5); return { x: g.x - 54, y: g.y - 100, w: 108, h: 134 }; }
@@ -1894,6 +2051,21 @@ function drawNest(at = NEST) { // the Ninho de Operárias: grey with a level sig
   if (state.nestRun) drawRunCard('nest', { x: nb.bx, y: nb.top + 10 });
   if (state.bldRun.nest) drawBuildCard('nest', { x: nb.bx, y: nb.top + 10 }, state.nestRun ? -46 : 0);
 }
+function drawCombCard(t, g) { // over the Casa do Favo: the Favo closest to ready, or a bell when an order can be delivered
+  const top = g.y - tune.combWidth * 1.25, w = 150, x = g.x - w / 2;
+  if (t.jobs.length) {
+    const j = t.jobs.reduce((a, b) => a.left < b.left ? a : b), k = Math.min(1, 1 - j.left / j.total);
+    let y = top - 40; const sy = toScreen(x, y).y; if (sy < RUN_CARD_MIN_Y) y += (RUN_CARD_MIN_Y - sy) / cam.z;
+    card(x, y, w, 40, 14); icon('icon-comb', x + 20, y + 20, 26);
+    text(t.jobs.length > 1 ? `Favos ×${t.jobs.length}` : 'Favo de mel', x + 36, y + 13, 13, '#4a2f14', 'left'); text(fmtClock(j.left), x + w - 10, y + 13, 12, '#b86a00', 'right');
+    rr(x + 36, y + 22, w - 46, 10, 5); ctx.fillStyle = '#e8dcc4'; ctx.fill();
+    if (k > 0.02) { rr(x + 36, y + 22, (w - 46) * k, 10, 5); ctx.fillStyle = '#f5a512'; ctx.fill(); }
+  } else if (state.orders.some(orderReady)) { // an order can go out: a bobbing seal
+    const y = top - 18 + Math.sin(state.t * 4) * 4;
+    ctx.beginPath(); ctx.arc(g.x, y, 20, 0, Math.PI * 2); ctx.fillStyle = '#fff7e6'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#c42a1c'; ctx.stroke();
+    icon('icon-seal', g.x, y, 28);
+  }
+}
 function drawBuildCard(b, top, dy = 0) { // a building rising a level: a card with its build time over the roof
   const run = state.bldRun[b], k = Math.min(1, 1 - run.left / run.total), w = 150, x = top.x - w / 2;
   let y = top.y - 74 + dy; const sy = toScreen(x, y).y; if (sy < RUN_CARD_MIN_Y) y += (RUN_CARD_MIN_Y - sy) / cam.z;
@@ -1910,7 +2082,7 @@ function drawLabCovered(at = LAB) { // before its level: the greenhouse in grey,
 function drawTrails() { // the signature: a dashed path behind every bee in flight
   ctx.save(); ctx.setLineDash([7, 9]); ctx.lineCap = 'round'; ctx.lineWidth = 3;
   for (const b of state.bees) {
-    if (b.st !== 'out' && b.st !== 'back') continue;
+    if (!['out', 'back', 'toWork', 'home'].includes(b.st)) continue;
     const k = Math.min(1, b.t / b.dur);
     ctx.lineDashOffset = -state.t * 30;
     ctx.strokeStyle = 'rgba(255,255,255,0.85)';
@@ -1944,7 +2116,7 @@ function drawWorld() {
   const L = LOTS[state.lots]; if (L) items.push({ d: (L.i0 + L.i1 + L.j0 + L.j1) / 2, f: drawLotSign });
   state.decos.forEach((d, k) => { if (!movingDeco(k)) items.push({ d: d.i + d.j, f: () => drawDeco(d, k === state.decoSel) }); });
   fenceItems(items);
-  state.structs.forEach((t, k) => { if (!(state.place && state.place.struct && state.place.from === k)) { const g = iso(t.i + 0.5, t.j + 0.5); items.push({ d: t.i + t.j + 1, f: () => drawStruct(t.id, g.x, g.y, 1 + Math.sin((t.pop || 0) * Math.PI) * 0.08, structLit(t), t) }); } });
+  state.structs.forEach((t, k) => { if (!(state.place && state.place.struct && state.place.from === k)) { const g = iso(t.i + 0.5, t.j + 0.5); items.push({ d: t.i + t.j + 1, f: () => { drawStruct(t.id, g.x, g.y, 1 + Math.sin((t.pop || 0) * Math.PI) * 0.08, structLit(t), t); if (t.id === 'comb') drawCombCard(t, g); } }); } });
   const mv = state.place && state.place.bld; // the building being moved is drawn by drawPlacing
   if (mv !== 'hive') items.push({ d: HIVE.i + HIVE.j + 0.2, f: () => drawHive() });
   if (mv !== 'lab') items.push({ d: LAB.i + LAB.j, f: () => drawLab() });
@@ -2058,7 +2230,7 @@ function nextUnlock() {
   const L = state.level, found = [];
   FLOWERS.forEach(f => { if (!f.res && fv(f.id, 'Level') > L) found.push([fv(f.id, 'Level'), f.name]); });
   for (let n = state.lots; n < LOTS.length; n++) if (lotLevel(n) > L) found.push([lotLevel(n), `Terreno ${n + 1}`]);
-  [[tune.labLevel, 'o Laboratório'], [tune.nestLevel, 'o Ninho de Operárias']].forEach(([lv, nm]) => { if (lv > L) found.push([lv, nm]); });
+  [[tune.labLevel, 'o Laboratório'], [tune.nestLevel, 'o Ninho de Operárias'], [tune.combLevel, 'a Casa do Favo']].forEach(([lv, nm]) => { if (lv > L) found.push([lv, nm]); });
   if (!found.length) return null;
   found.sort((a, b) => a[0] - b[0]);
   return { level: found[0][0], names: found.filter(f => f[0] === found[0][0]).map(f => f[1]) };
@@ -2230,7 +2402,9 @@ function drawPanelBody(tab) {
     btn(1012, 360, 228, 58, room ? { parts: [['icon-honey', fmt(c.honey)], ['icon-pollen', fmt(c.pollen)]], on: can, fn: buyBee, size: 22 } : { label: 'Colmeia lotada', on: false, fn: () => {}, size: 22 }); // full: say why it is off, not the price
     text(`Abelhas: ${s.bees.length} / ${beeCap()}`, 1126, 462, 21, '#4a2f14');
     const cnt = st => s.bees.filter(b => st.includes(b.st)).length;
-    text(`voando ${cnt(['out', 'back'])} · na flor ${cnt(['collect'])} · em casa ${cnt(['idle', 'unload', 'wait'])}`, 1126, 490, 15, '#7a5a35', 'center', 600);
+    const wk = s.bees.filter(b => b.job).length, fb = b => !b.job;
+    text(`voando ${s.bees.filter(b => fb(b) && ['out', 'back'].includes(b.st)).length} · na flor ${s.bees.filter(b => fb(b) && b.st === 'collect').length} · em casa ${s.bees.filter(b => fb(b) && ['idle', 'unload', 'wait', 'home'].includes(b.st)).length}`, 1126, 490, 15, '#7a5a35', 'center', 600);
+    if (wk) text(`${wk} trabalhando na Casa do Favo`, 1126, 512, 14, '#b86a00', 'center', 600);
     if (!room) { text('Construa um Apiário no Jardim:', 1126, 536, 16, '#d26a00', 'center', 600); text(`+${tune.apiaryBees} vagas de abelha cada`, 1126, 560, 16, '#d26a00', 'center', 600); }
     else if (s.bees.some(b => b.st === 'wait')) { text('A colmeia está cheia!', 1126, 536, 17, '#d26a00'); text('Melhore o Armazém.', 1126, 560, 16, '#d26a00', 'center', 600); }
     else if (!s.plots.some(p => p.flower)) { text('Plante uma flor para', 1126, 536, 16, '#2f7a12', 'center', 600); text('as abelhas trabalharem.', 1126, 558, 16, '#2f7a12', 'center', 600); }
@@ -2301,17 +2475,18 @@ function drawPanelBody(tab) {
     };
     BUILDS.forEach((b, k) => cardAt(178, (x, y) => icon(b.icon, x, y, 46), b.name, b.info(), y => btn(1158, y + 10, 84, 36, { label: b.room() > 0 || !s.lots ? 'Construir' : 'Máx', on: b.room() > 0, fn: b.fn, size: 13 })));
     STRUCTS.forEach((d, k) => {
-      const t = d.multi ? null : structOf(d.id), c = structCost(d.id), full = d.multi && apiaries() >= tune.apiaryMax;
-      const info = d.multi ? `Abelhas ${s.bees.length}/${beeCap()}` : t && d.noTank ? `Nv ${t.lv}\n${pct(awayTerms(t.lv).rate)}% fora` : t ? `Nv ${t.lv}\n${t.fuel > 0 ? d.eff(structFull(t)) : 'sem pólen'}` : d.what;
+      const t = d.multi ? null : structOf(d.id), c = structCost(d.id), full = d.multi && apiaries() >= tune.apiaryMax, locked = !t && d.level && s.level < d.level();
+      const info = d.multi ? `Abelhas ${s.bees.length}/${beeCap()}` : t && d.prod ? `Nv ${t.lv}\n${t.jobs.length}/${combSlots(t)} fazendo` : t && d.noTank ? `Nv ${t.lv}\n${pct(awayTerms(t.lv).rate)}% fora` : t ? `Nv ${t.lv}\n${t.fuel > 0 ? d.eff(structFull(t)) : 'sem pólen'}` : d.what;
       cardAt(238 + k * 60, (x, y) => drawStruct(d.id, x, y + 18, d.id === 'throne' || d.id === 'sundial' ? 0.3 : 0.36, true), d.name, info,
         y => full ? btn(1158, y + 10, 84, 36, { label: 'Máx', on: false, fn: () => {}, size: 15 })
+          : locked ? btn(1158, y + 10, 84, 36, { parts: [['icon-lock', `Nv ${d.level()}`]], on: false, fn: () => startBuildStruct(d.id), size: 14 })
           : t ? btn(1158, y + 10, 84, 36, { label: 'Ver', fn: () => { s.structSel = s.structs.indexOf(t); s.tab = 'struct'; sfx.tap(); }, size: 15 })
                : btn(1158, y + 10, 84, 36, { parts: [['icon-jelly', fmt(c)]], on: s.jelly >= c, fn: () => startBuildStruct(d.id), size: 15 }));
     });
-    btn(1130, 484, 110, 46, { label: 'Pá', fn: openShovel, size: 19 }); shovelIcon(1155, 505, 26);
-    btn(1012, 484, 110, 46, { label: 'Mover', fn: () => { s.shovel = false; s.fenceMode = false; s.moveMode = true; s.tab = null; s.sel = -1; s.decoSel = -1; sfx.tap(); }, size: 19 });
+    btn(1130, 540, 110, 42, { label: 'Pá', fn: openShovel, size: 19 }); shovelIcon(1155, 559, 26);
+    btn(1012, 540, 110, 42, { label: 'Mover', fn: () => { s.shovel = false; s.fenceMode = false; s.moveMode = true; s.tab = null; s.sel = -1; s.decoSel = -1; sfx.tap(); }, size: 19 });
     const full = s.lots && !BUILDS[0].room(), tip = !s.lots ? 'Canteiros pedem um terreno comprado' : !full ? 'Canteiro novo começa trancado' : s.lots < LOTS.length ? 'Compre terreno para mais canteiros' : 'Todos os canteiros já foram feitos';
-    text(tip, 1126, 560, 13, '#7a5a35', 'center', 600); text('Estruturas: Geleia Real, das Missões', 1126, 580, 13, '#7a5a35', 'center', 600);
+    text(tip, 1126, 604, 13, '#7a5a35', 'center', 600);
   } else if (tab === 'struct') { // a structure: its level (Royal Jelly), its tank of pollen and how hard it burns
     const t = selStruct(), d = t && STRUCT_BY[t.id];
     if (!d) { s.tab = 'garden'; return; }
@@ -2326,6 +2501,30 @@ function drawPanelBody(tab) {
       if (apiaries() >= tune.apiaryMax) btn(1012, 498, 228, 50, { label: 'Máximo de apiários', on: false, fn: () => {}, size: 16 });
       else { const c = structCost(d.id); btn(1012, 498, 228, 50, { parts: [[null, 'Mais um'], ['icon-jelly', fmt(c)]], on: s.jelly >= c, fn: () => startBuildStruct(d.id), size: 18 }); }
       text(`Geleia Real: ${s.jelly}`, 1126, 592, 13, '#8a5a00', 'center', 600);
+      return;
+    }
+    if (d.prod) { // the Casa do Favo: its slots, the Favo's price, and the way to the Encomendas
+      drawStruct(d.id, 1126, 234, 0.62, true, null, 0);
+      const slots = combSlots(t), free = s.bees.length - beesWorking();
+      text(`Nível ${t.lv} de ${structMax(d.id)} · ${slots} vaga${slots > 1 ? 's' : ''}`, 1126, 258, 14, '#7a5a35', 'center', 600);
+      icon('icon-comb', 1064, 284, 24); text(`Favos guardados: ${s.goods.comb}`, 1080, 285, 16, '#8a5a00', 'left');
+      for (let n = 0; n < slots; n++) { // one row a slot: its progress, or free
+        const y = 302 + n * 30, j = t.jobs[n];
+        rr(1012, y, 228, 24, 12); ctx.fillStyle = '#efe5d2'; ctx.fill();
+        if (j) { const k = Math.min(1, 1 - j.left / j.total); if (k > 0.03) { rr(1012, y, 228 * k, 24, 12); ctx.fillStyle = '#f5b52a'; ctx.fill(); }
+          icon('icon-bee', 1028, y + 12, 22); text(`${j.bees} abelhas · ${fmtClock(j.left)}`, 1132, y + 13, 13, '#5a3a1a'); }
+        else text('vaga livre', 1126, y + 13, 13, '#9a8a70', 'center', 600);
+      }
+      const c = combHoney(), can = t.jobs.length < slots && s.honey >= c && free - tune.combBees >= 1;
+      btn(1012, 398, 228, 48, { parts: [[null, 'Fazer favo'], ['icon-honey', fmt(c)], ['icon-bee', `${tune.combBees}`]], on: can, fn: startComb, size: 16 });
+      text(`${fmtTime(combTime(t))} · abelhas livres ${free} de ${s.bees.length}`, 1126, 462, 13, '#7a5a35', 'center', 600);
+      text('As abelhas saem das flores enquanto trabalham', 1126, 480, 12, '#b86a00', 'center', 600);
+      const ready = s.orders.filter(orderReady).length;
+      btn(1012, 496, 228, 44, { parts: [['icon-seal', `Encomendas (${s.orders.length})`]], fn: () => { s.tab = 'orders'; sfx.tap(); }, size: 17, color: '#ffc43a', mid: '#f5a512', dark: '#c97a00' });
+      if (ready) { ctx.beginPath(); ctx.arc(1232, 500, 13, 0, Math.PI * 2); ctx.fillStyle = '#e8452e'; ctx.fill(); text(String(ready), 1232, 501, 15, '#fff'); }
+      if (t.lv >= structMax(d.id)) btn(1012, 550, 228, 40, { label: 'Nível máximo', on: false, fn: () => {}, size: 16 });
+      else { const lc = structCost(d.id, t.lv); btn(1012, 550, 228, 40, { parts: [[null, `Nível ${t.lv + 1}`], ['icon-jelly', fmt(lc)]], on: s.jelly >= lc, fn: () => levelStruct(t), size: 16 }); }
+      text(t.lv < structMax(d.id) ? `Nv ${t.lv + 1}: ${combSlots({ lv: t.lv + 1 })} vaga(s), ${fmtTime(combTime({ lv: t.lv + 1 }))} por favo` : `Geleia Real: ${s.jelly}`, 1126, 606, 12, '#7a5a35', 'center', 600);
       return;
     }
     if (d.noTank) { // the Relógio de Sol: levels, no tank; it pays more while you are away
@@ -2363,6 +2562,43 @@ function drawPanelBody(tab) {
     else { const c = structCost(d.id, t.lv); btn(1012, 498, 228, 50, { parts: [[null, `Nível ${t.lv + 1}`], ['icon-jelly', fmt(c)]], on: s.jelly >= c, fn: () => levelStruct(t), size: 18 }); }
     text(`Nível ${Math.min(t.lv + 1, tune.structMaxLevel)}: até ${d.eff(Math.min(t.lv + 1, tune.structMaxLevel) * tune[d.id + 'Eff'])} na Alta`, 1126, 572, 12, '#7a5a35', 'center', 600);
     text(`Geleia Real: ${s.jelly}`, 1126, 592, 13, '#8a5a00', 'center', 600);
+  } else if (tab === 'orders') { // the board: orders for Favos, paid in Royal Jelly and Selos
+    panelTitle('ENCOMENDAS');
+    icon('icon-comb', 1030, 162, 24); text(`${s.goods.comb} favos`, 1046, 163, 15, '#8a5a00', 'left');
+    icon('icon-seal', 1144, 162, 24); text(`${s.seals} selos`, 1160, 163, 15, '#c42a1c', 'left');
+    if (!s.orders.length) {
+      const left = ((orderPeriod() + 1) * tune.orderHours * 3600000 - (Date.now() - new Date().getTimezoneOffset() * 60000)) / 1000;
+      text('Tudo entregue!', 1126, 280, 22, '#2f7a12'); text(`Novas encomendas em ${fmtTime(left)}`, 1126, 310, 15, '#7a5a35', 'center', 600);
+    }
+    s.orders.forEach((o, k) => {
+      const y = 186 + k * 96, ok2 = orderReady(o);
+      rr(1004, y, 244, 88, 14); ctx.fillStyle = ok2 ? '#fff4c9' : '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = ok2 ? '#f0c040' : '#efd9ad'; ctx.stroke();
+      for (let n = 0; n < o.n; n++) icon('icon-comb', 1026 + n * 26, y + 24, 26);
+      text(`×${o.n}`, 1018 + o.n * 26, y + 25, 15, '#4a2f14', 'left');
+      icon('icon-jelly', 1024, y + 62, 20); text(`+${o.jelly}`, 1036, y + 63, 14, '#8a5a00', 'left');
+      icon('icon-seal', 1074, y + 62, 22); text(`+${o.seals}`, 1087, y + 63, 14, '#c42a1c', 'left');
+      btn(1166, y + 44, 76, 34, { label: 'Entregar', on: ok2, fn: () => deliverOrder(k), size: 14 });
+      if (canSwap()) btn(1166, y + 8, 76, 28, { label: 'Trocar', fn: () => swapOrder(k), size: 12, color: '#efe5d2', mid: '#e2d6bf', dark: '#c4b59a', fg: '#5a3a1a' });
+    });
+    text(`Até ${tune.ordersPerDay} por dia · as não entregues ficam · 1 troca por dia`, 1126, 486, 11, '#7a5a35', 'center', 600);
+    btn(1012, 500, 228, 44, { parts: [['icon-seal', 'Loja de Selos']], fn: () => { s.tab = 'seals'; sfx.tap(); }, size: 17, color: '#ffc43a', mid: '#f5a512', dark: '#c97a00' });
+    const t = structOf('comb');
+    if (t) btn(1012, 556, 228, 40, { parts: [['icon-comb', 'Casa do Favo']], fn: () => { s.structSel = s.structs.indexOf(t); s.tab = 'struct'; sfx.tap(); }, size: 15 });
+  } else if (tab === 'seals') { // Loja de Selos: what the orders buy
+    panelTitle('LOJA DE SELOS');
+    icon('icon-seal', 1090, 164, 28); text(`${s.seals} selos`, 1108, 165, 18, '#c42a1c', 'left');
+    const row = (y, ic, name, sub, opt) => {
+      rr(1004, y, 244, 70, 12); ctx.fillStyle = '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#efd9ad'; ctx.stroke();
+      if (ic) icon(ic, 1032, y + 35, 40); text(name, 1060, y + 24, 15, '#4a2f14', 'left'); text(sub, 1060, y + 47, 12, '#7a5a35', 'left', 600);
+      if (opt) btn(1166, y + 17, 76, 36, opt);
+    };
+    const maxB = s.sealBees >= tune.sealBeeMax, cb = sealBeePrice();
+    row(190, 'icon-bee', 'Vaga de abelha', `+1 · ${s.sealBees} de ${tune.sealBeeMax}`, maxB ? { label: 'Máx', on: false, fn: () => {}, size: 14 } : { parts: [['icon-seal', `${cb}`]], on: s.seals >= cb, fn: buySealBee, size: 14 });
+    row(268, 'icon-jelly', 'Geleia Real', '+1 para construir', { parts: [['icon-seal', `${tune.sealJellyCost}`]], on: s.seals >= tune.sealJellyCost, fn: buySealJelly, size: 14 });
+    row(346, 'icon-sparkle', 'Decoração rara', 'Em breve', null);
+    rr(1166, 363, 76, 36, 15); ctx.fillStyle = '#e2d9ca'; ctx.fill(); icon('icon-lock', 1204, 381, 20);
+    text('Selos vêm das Encomendas', 1126, 452, 13, '#7a5a35', 'center', 600);
+    btn(1012, 500, 228, 44, { parts: [['icon-seal', 'Encomendas']], fn: () => { s.tab = 'orders'; sfx.tap(); }, size: 17 });
   } else if (tab === 'plot') { // a locked bed, tapped on the map: only the beds, not the land
     panelTitle('NOVO CANTEIRO');
     plotSection(290, 180, false);
@@ -2621,7 +2857,7 @@ const scenes = {
       if (pressed('KeyP') || pressed('Escape')) { if (state.modal) state.modal = null; else { scene = 'pause'; return; } }
       handleTaps();
       if (!state.modal) {
-        [['Digit1', 'bees'], ['Digit2', 'deco'], ['Digit3', 'garden'], ['Digit4', 'missions'], ['Digit5', 'lab'], ['Digit6', 'nest']].forEach(([c, t]) => { if (pressed(c)) { if (HOUSES[t] && state.tab !== t) openHouse(t); else state.tab = state.tab === t ? null : t; } });
+        [['Digit1', 'bees'], ['Digit2', 'deco'], ['Digit3', 'garden'], ['Digit4', 'missions'], ['Digit5', 'lab'], ['Digit6', 'nest'], ['Digit7', 'orders']].forEach(([c, t]) => { if (pressed(c)) { if (HOUSES[t] && state.tab !== t) openHouse(t); else state.tab = state.tab === t ? null : t; } });
         if (pressed('KeyB')) buyBee();
         if (pressed('KeyG')) buyPlot();
         if (pressed('KeyF')) { const f = bestFlower(); if (f) plant(f); else { toast('Falta mel para uma flor'); sfx.no(); } }
