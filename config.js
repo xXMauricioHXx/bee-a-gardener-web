@@ -313,31 +313,36 @@ window.CONFIG = {
   resGatherTime: { value: 50, min: 1, max: 86400, step: 5 },
   techGather: { value: 0.07, min: 0, max: 0.2, step: 0.01 },      // time on a flower multiplier is (1 - this) per level
 
-  // ---- Missions: ten per garden; Swarm needs them all. Goal and reward (honey or pollen, see index.html) ----
-  mission1Goal: { value: 3, min: 1, max: 100, step: 1 },   // flowers planted (beds with a flower)
-  mission1Reward: { value: 60, min: 0, max: 1000, step: 10 },
-  mission2Goal: { value: 3, min: 1, max: 100, step: 1 },   // bees
-  mission2Reward: { value: 30, min: 0, max: 1000, step: 10 },
-  mission3Goal: { value: 5, min: 1, max: 100, step: 1 },   // beds open
-  mission3Reward: { value: 300, min: 0, max: 3000, step: 10 },
-  mission4Goal: { value: 5, min: 1, max: 100, step: 1 },   // hive Speed level
-  mission4Reward: { value: 150, min: 0, max: 1500, step: 10 },
-  mission5Goal: { value: 5000, min: 1, max: 50000, step: 1 },   // honey made in this garden
-  mission5Reward: { value: 1500, min: 0, max: 15000, step: 10 },
-  mission6Goal: { value: 5, min: 1, max: 100, step: 1 },   // bees: no more than beeBaseCap, since the first Apiário needs a swarm's jelly
-  mission6Reward: { value: 600, min: 0, max: 6000, step: 10 },
-  mission7Goal: { value: 5, min: 1, max: 100, step: 1 },   // level of the best flower
-  mission7Reward: { value: 5000, min: 0, max: 50000, step: 10 },
-  mission8Goal: { value: 5, min: 1, max: 100, step: 1 },   // kinds of flower planted at once
-  mission8Reward: { value: 2000, min: 0, max: 20000, step: 10 },
-  mission9Goal: { value: 12, min: 1, max: 120, step: 1 },   // beds open
-  mission9Reward: { value: 20000, min: 0, max: 200000, step: 10 },
-  mission10Goal: { value: 100000, min: 1, max: 1000000, step: 1 },   // honey made in this garden
-  mission10Reward: { value: 5000, min: 0, max: 50000, step: 10 },
-  missionGrowth: { value: 2.5, min: 1, max: 10, step: 0.1 },      // goals and rewards grow this much with every swarm
+  // ---- Missions: ten per chapter; closing a chapter needs them all claimed and resets nothing ----
+  // k = chapters already closed. "add" goals: Goal + add x k (index.html); the others: Goal x growth^k.
+  // Deliveries take the resource away, a little at a time. Rewards (honey or pollen) grow by missionGrowth^k.
+  mission1Goal: { value: 5000, min: 1, max: 1e7, step: 100 },     // deliver honey (x missionHoneyGrowth^k)
+  mission1Reward: { value: 150, min: 0, max: 100000, step: 10 },  // pollen
+  mission2Goal: { value: 500, min: 1, max: 1e7, step: 10 },       // deliver pollen (x missionHoneyGrowth^k)
+  mission2Reward: { value: 1000, min: 0, max: 100000, step: 10 }, // honey
+  mission3Goal: { value: 300, min: 1, max: 1e7, step: 10 },       // deliver nectar (x missionNectarGrowth^k)
+  mission3Reward: { value: 600, min: 0, max: 100000, step: 10 },  // honey
+  mission4Goal: { value: 5, min: 1, max: 100, step: 1 },          // hive Speed level (+5 a chapter)
+  mission4Reward: { value: 150, min: 0, max: 100000, step: 10 },  // pollen
+  mission5Goal: { value: 4, min: 1, max: 100, step: 1 },          // hive Armazém level (+4 a chapter)
+  mission5Reward: { value: 500, min: 0, max: 100000, step: 10 },  // honey
+  mission6Goal: { value: 5, min: 1, max: 100, step: 1 },          // level of the best flower (+4 a chapter)
+  mission6Reward: { value: 3000, min: 0, max: 100000, step: 10 }, // honey
+  mission7Goal: { value: 5, min: 1, max: 100, step: 1 },          // bees (+5 a chapter), never past today's bee cap
+  mission7Reward: { value: 300, min: 0, max: 100000, step: 10 },  // pollen
+  mission8Goal: { value: 5, min: 1, max: 100, step: 1 },          // beds open (+4 a chapter), never past the beds your level can have
+  mission8Reward: { value: 1500, min: 0, max: 100000, step: 10 }, // honey
+  mission9Goal: { value: 20000, min: 1, max: 1e8, step: 100 },    // honey made in this chapter (x missionHoneyGrowth^k)
+  mission9Reward: { value: 1000, min: 0, max: 100000, step: 10 }, // pollen
+  mission10Goal: { value: 3, min: 1, max: 30, step: 1 },          // kinds of flower planted at once (+1 a chapter), never past the kinds you have
+  mission10Reward: { value: 500, min: 0, max: 100000, step: 10 }, // pollen
+  missionGrowth: { value: 2.5, min: 1, max: 10, step: 0.1 },       // rewards grow this much with every chapter
+  missionHoneyGrowth: { value: 3, min: 1, max: 10, step: 0.1 },    // honey and pollen goals grow this much with every chapter
+  missionNectarGrowth: { value: 2.5, min: 1, max: 10, step: 0.1 }, // the nectar delivery grows this much with every chapter
 
-  // ---- Swarming (the reset) ----
-  jellyDivisor: { value: 400, min: 10, max: 100000, step: 10 },  // royal jelly = floor(sqrt(honey made this garden / this))
+  // ---- Chapters: closing one gives Royal Jelly and ten new missions; nothing is lost ----
+  chapterJelly: { value: 6, min: 1, max: 100, step: 1 },          // royal jelly for closing the first chapter
+  chapterJellyAdd: { value: 2, min: 0, max: 50, step: 1 },        // ...and this much more for every chapter after
   // ---- Structures: built and levelled with Royal Jelly in the Jardim tab, kept after swarming ----
   // Each burns pollen from its tank while on; empty, its passive is off. The effect at a level is
   // level x <id>Eff at Alta (a share of it at Baixa and Média); the burn is <id>Burn pollen/s at level 1 Baixa,
