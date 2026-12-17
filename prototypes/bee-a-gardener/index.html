@@ -223,8 +223,7 @@ const FLOWERS = [ // in the order the Flores tab lists them; res: found in the R
 const FL = id => FLOWERS.find(f => f.id === id);
 const fv = (id, k) => tune[id + k]; // flower value from config: fv('daisy','Nectar')
 const DECOR = [ // scenery: [sprite, config key, name]; position and width are <key>I, <key>J, <key>Width in config.js
-  ['tree-b', 'treeB', 'Árvore do fundo'], ['tree-a', 'treeA', 'Árvore da frente'],
-  ['bush-d', 'bushD', 'Arbusto da direita'], ['bush-b', 'bushB', 'Arbusto da colmeia'],
+  // empty: the land starts with no trees or bushes; the player puts them in from the Decorações shop
 ];
 function decorBox(n, key) { // where a scenery sprite is drawn: its box and its ground point
   const w = tune[key + 'Width'], p = iso(tune[key + 'I'], tune[key + 'J']), im = IMG[n], h = ok(im) ? w * im.naturalHeight / im.naturalWidth : w;
@@ -236,7 +235,7 @@ function hiveBox(at = HIVE) { // the hive sprite's box and its door (on the othe
   return { x, y, w, h, door: { x: x + w * (at.f ? 0.28 : 0.72), y: y + h * 0.66 }, top: { x: x + w * 0.5, y: y + h * 0.18 } };
 }
 const LAB = { get i() { return bldAt('lab', 'i'); }, get j() { return bldAt('lab', 'j'); }, get f() { return bldAt('lab', 'f'); } }; // the Research Lab greenhouse, front-left of the island
-const GH = { get w() { return tune.labWidth; }, ax: 180, ay: 220, sw: 360, roof: 135 }; // greenhouse sprite: drawn width; its ground centre and roof top in sprite pixels
+const GH = { get w() { return tune.labWidth; }, ax: 180, ay: 219, sw: 360, roof: 127 }; // greenhouse sprite: drawn width; its ground centre and roof top in sprite pixels
 const ghK = () => GH.w / GH.sw; // sprite pixels to screen pixels
 function labBox(at = LAB) { // the greenhouse's tap area, from its sprite: half footprint, front depth, height; at: where it stands
   const b = iso(at.i, at.j), k = ghK(), ax = 0.91 * GH.ax * k, ay = 0.4 * GH.ax * k, tall = Math.round(GH.ay * k);
@@ -2375,6 +2374,7 @@ window.game = {
       ];
       return list.sort((a, b) => a.d - b.d);
     },
+    free(key) { if (BLD[key] && state.bld && state.bld[key]) delete state.bld[key]; }, // a building moved in play keeps its saved place: forget it so config.js's start place shows
     toIJ: (dx, dy) => { dx /= cam.z; dy /= cam.z; return { i: (dx / (TW / 2) + dy / (TH / 2)) / 2, j: (dy / (TH / 2) - dx / (TW / 2)) / 2 }; }, // screen px to tiles
     toLogical(cx, cy) { const r = canvas.getBoundingClientRect(); return { x: (cx - r.left) / viewScale - OX, y: (cy - r.top) / viewScale - OY }; },
   },

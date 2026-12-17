@@ -52,15 +52,15 @@ window.CONFIG = {
   shadowAlpha: { value: 0.55, min: 0, max: 0.8, step: 0.02 },     // how dark at its middle
   // Each kind's shadow: X, Y where its middle sits from the object's ground point, W and H its half-width and half-height,
   // all as shares of the object's drawn width (turned, X flips). Drawn by hand in the tweak panel: Editar sombras.
-  shHiveX: { value: -0.014, min: -1, max: 1, step: 0.001 },    // the hive (a diamond, under its deck)
-  shHiveY: { value: -0.131, min: -1, max: 1, step: 0.001 },
-  shHiveW: { value: 0.637, min: 0, max: 1.5, step: 0.001 },
-  shHiveH: { value: 0.348, min: 0, max: 1, step: 0.001 },
-  shLabX: { value: -0.077, min: -1, max: 1, step: 0.001 },     // the greenhouse
-  shLabY: { value: 0.148, min: -1, max: 1, step: 0.001 },
-  shLabW: { value: 0.559, min: 0, max: 1.5, step: 0.001 },
-  shLabH: { value: 0.257, min: 0, max: 1, step: 0.001 },
-  shTreeBX: { value: -0.129, min: -1, max: 1, step: 0.001 },   // the tree at the back
+  shHiveX: { value: -0.085, min: -1, max: 1, step: 0.001 },    // the hive (a diamond, under its deck)
+  shHiveY: { value: -0.121, min: -1, max: 1, step: 0.001 },
+  shHiveW: { value: 0.656, min: 0, max: 1.5, step: 0.001 },
+  shHiveH: { value: 0.329, min: 0, max: 1, step: 0.001 },
+  shLabX: { value: 0.021, min: -1, max: 1, step: 0.001 },     // the greenhouse
+  shLabY: { value: 0.1, min: -1, max: 1, step: 0.001 },
+  shLabW: { value: 0.617, min: 0, max: 1.5, step: 0.001 },
+  shLabH: { value: 0.252, min: 0, max: 1, step: 0.001 },
+  shTreeBX: { value: -0.1, min: -1, max: 1, step: 0.001 },   // the tree at the back
   shTreeBY: { value: -0.003, min: -1, max: 1, step: 0.001 },
   shTreeBW: { value: 0.476, min: 0, max: 1.5, step: 0.001 },
   shTreeBH: { value: 0.19, min: 0, max: 1, step: 0.001 },
@@ -72,9 +72,9 @@ window.CONFIG = {
   shBushDY: { value: -0.006, min: -1, max: 1, step: 0.001 },
   shBushDW: { value: 0.476, min: 0, max: 1.5, step: 0.001 },
   shBushDH: { value: 0.19, min: 0, max: 1, step: 0.001 },
-  shBushBX: { value: -0.257, min: -1, max: 1, step: 0.001 },   // the bush by the hive
+  shBushBX: { value: -0.232, min: -1, max: 1, step: 0.001 },   // the bush by the hive
   shBushBY: { value: 0.01, min: -1, max: 1, step: 0.001 },
-  shBushBW: { value: 0.476, min: 0, max: 1.5, step: 0.001 },
+  shBushBW: { value: 0.603, min: 0, max: 1.5, step: 0.001 },
   shBushBH: { value: 0.19, min: 0, max: 1, step: 0.001 },
   shDecoTreesX: { value: 0.166, min: -1, max: 1, step: 0.001 },// decorations: trees
   shDecoTreesY: { value: -0.025, min: -1, max: 1, step: 0.001 },
@@ -84,8 +84,8 @@ window.CONFIG = {
   shDecoBushesY: { value: -0.072, min: -1, max: 1, step: 0.001 },
   shDecoBushesW: { value: 0.476, min: 0, max: 1.5, step: 0.001 },
   shDecoBushesH: { value: 0.19, min: 0, max: 1, step: 0.001 },
-  shDecoFlowersX: { value: -0.178, min: -1, max: 1, step: 0.001 },// decorations: flowers
-  shDecoFlowersY: { value: 0.101, min: -1, max: 1, step: 0.001 },
+  shDecoFlowersX: { value: -0.193, min: -1, max: 1, step: 0.001 },// decorations: flowers
+  shDecoFlowersY: { value: 0.075, min: -1, max: 1, step: 0.001 },
   shDecoFlowersW: { value: 0.476, min: 0, max: 1.5, step: 0.001 },
   shDecoFlowersH: { value: 0.19, min: 0, max: 1, step: 0.001 },
   shDecoRocksX: { value: 0.187, min: -1, max: 1, step: 0.001 },// decorations: rocks
@@ -97,17 +97,17 @@ window.CONFIG = {
   shThroneW: { value: 0.629, min: 0, max: 1.5, step: 0.001 },
   shThroneH: { value: 0.287, min: 0, max: 1, step: 0.001 },
   shFountainX: { value: 0.17, min: -1, max: 1, step: 0.001 }, // Fonte
-  shFountainY: { value: 0.102, min: -1, max: 1, step: 0.001 },
+  shFountainY: { value: 0.018, min: -1, max: 1, step: 0.001 },
   shFountainW: { value: 0.836, min: 0, max: 1.5, step: 0.001 },
   shFountainH: { value: 0.434, min: 0, max: 1, step: 0.001 },
-  shApiaryX: { value: 0.22, min: -1, max: 1, step: 0.001 },   // Apiário
-  shApiaryY: { value: 0.02, min: -1, max: 1, step: 0.001 },
-  shApiaryW: { value: 0.56, min: 0, max: 1.5, step: 0.001 },
-  shApiaryH: { value: 0.224, min: 0, max: 1, step: 0.001 },
-  shNestX: { value: 0.06, min: -1, max: 1, step: 0.001 },     // Ninho de Operárias (the building)
-  shNestY: { value: 0.02, min: -1, max: 1, step: 0.001 },
+  shApiaryX: { value: -0.183, min: -1, max: 1, step: 0.001 },   // Apiário
+  shApiaryY: { value: -0.056, min: -1, max: 1, step: 0.001 },
+  shApiaryW: { value: 0.853, min: 0, max: 1.5, step: 0.001 },
+  shApiaryH: { value: 0.287, min: 0, max: 1, step: 0.001 },
+  shNestX: { value: -0.021, min: -1, max: 1, step: 0.001 },     // Ninho de Operárias (the building)
+  shNestY: { value: 0.072, min: -1, max: 1, step: 0.001 },
   shNestW: { value: 0.3, min: 0, max: 1.5, step: 0.001 },
-  shNestH: { value: 0.12, min: 0, max: 1, step: 0.001 },
+  shNestH: { value: 0.139, min: 0, max: 1, step: 0.001 },
   // ---- Camera: drag to move, pinch or mouse wheel to zoom ----
   camMaxZoom: { value: 1.8, min: 1, max: 4, step: 0.1 },          // the closest zoom
   camMinZoom: { value: 0.8, min: 0.3, max: 1, step: 0.05 },       // the farthest zoom, as a share of the zoom that shows all the land
@@ -356,7 +356,7 @@ window.CONFIG = {
   fountainTilt: { value: 0, min: -15, max: 15, step: 0.5 },
   apiaryTilt: { value: 0, min: -15, max: 15, step: 0.5 },
   nestTilt: { value: 0, min: -15, max: 15, step: 0.5 },
-  fountainWidth: { value: 136, min: 60, max: 240, step: 1 },     // the fountain's art: drawn width
+  fountainWidth: { value: 156, min: 60, max: 240, step: 1 },     // the fountain's art: drawn width
   fountainGround: { value: 0.77, min: 0.5, max: 1, step: 0.01 },  // ...the height in its frame where it touches the ground (0 top, 1 bottom)
   fountainFill: { value: 1.2, min: 0.1, max: 6, step: 0.1 },      // ...seconds its water takes to rise when it turns on, and to drain when its tank runs dry
   fountainFlow: { value: 1, min: 0.2, max: 3, step: 0.05 },        // ...how fast its water moves (waves, falls, jet)
@@ -388,14 +388,14 @@ window.CONFIG = {
   smokeDrift: { value: 18, min: -80, max: 80, step: 1 },          // how far the wind carries it to the right, in px
   smokeSize: { value: 11, min: 2, max: 30, step: 0.5 },            // its size, in px, when it leaves the chimney (it grows as it rises)
   smokeAlpha: { value: 0.8, min: 0, max: 1, step: 0.05 },
-  labI: { value: 0.52, min: -1, max: 7, step: 0.01 },             // the Research Lab greenhouse
-  labJ: { value: 2.66, min: -1, max: 5.5, step: 0.01 },
+  labI: { value: 0.6, min: -1, max: 7, step: 0.01 },             // the Research Lab greenhouse
+  labJ: { value: 2.44, min: -1, max: 5.5, step: 0.01 },
   labWidth: { value: 200, min: 40, max: 400, step: 1 },
-  nestI: { value: 2.06, min: -1, max: 7, step: 0.01 },            // the Ninho de Operárias (bee research)
-  nestJ: { value: 0.53, min: -1, max: 5.5, step: 0.01 },
+  nestI: { value: 0.57, min: -1, max: 7, step: 0.01 },            // the Ninho de Operárias (bee research)
+  nestJ: { value: 3.89, min: -1, max: 5.5, step: 0.01 },
   nestWidth: { value: 96, min: 40, max: 300, step: 1 },          // ...its art's drawn width
-  nestGround: { value: 0.88, min: 0.5, max: 1, step: 0.01 },        // ...the height in its frame where it touches the ground (0 top, 1 bottom)
-  buildingGap: { value: 1.5, min: 0.5, max: 4, step: 0.1 },       // the closest the hive and the greenhouse may stand to each other when moved, in tiles
+  nestGround: { value: 0.86, min: 0.5, max: 1, step: 0.01 },        // ...the height in its frame where it touches the ground (0 top, 1 bottom)
+  buildingGap: { value: 1.8, min: 0.5, max: 4, step: 0.1 },       // the closest the hive and the greenhouse may stand to each other when moved, in tiles
   buildingSceneryGap: { value: 0.6, min: 0.1, max: 3, step: 0.05 }, // ...and to the fixed trees and bushes (a bush stands 0.75 from the greenhouse where it starts)
   treeBI: { value: -0.05, min: -1, max: 7, step: 0.01 },          // the tree at the back left
   treeBJ: { value: 0.35, min: -1, max: 5.5, step: 0.01 },

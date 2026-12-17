@@ -181,7 +181,7 @@
     if (p.x < 0 || p.y < 0 || p.x > 1280 || p.y > 720) return;
     e.stopPropagation(); e.preventDefault(); // the game never sees a tap while moving
     const it = pick(p); sel = it ? it.key : null;
-    if (it) { const [ki, kj] = trio(it.key); drag = { p, i: CONFIG[ki].value, j: CONFIG[kj].value }; }
+    if (it) { if (L().free) L().free(it.key); const [ki, kj] = trio(it.key); drag = { p, i: CONFIG[ki].value, j: CONFIG[kj].value }; }
   }, true);
   addEventListener('pointermove', e => {
     if (!moving || !drag) return;
