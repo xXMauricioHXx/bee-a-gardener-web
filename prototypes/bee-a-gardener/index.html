@@ -2354,22 +2354,20 @@ function drawModal() {
       btn(cx + 10, by, 220, 56, { label: `Propaganda ×${k}`, fn: () => { m.adEnd = performance.now() + tune.adFakeSeconds * 1000; sfx.tap(); }, size: 20, color: '#67c832', mid: '#52b026', dark: '#3e9418', fg: '#fff' });
     } else btn(cx - 110, by, 220, 56, { label: 'Coletar', fn: () => payAway(m, 1), size: 24 });
   } else if (m.kind === 'goal') {
-    card(x, 170, w, 360, 26);
-    icon('icon-sparkle', cx, 226, 60);
-    text('Capítulo completo!', cx, 280, 30, '#2f7a12');
-    text(`Todas as missões do capítulo ${state.swarms + 1} foram completadas.`, cx, 318, 16, '#5a3a1a', 'center', 600);
-    text('Avance quando quiser: missões novas e Geleia Real', cx, 350, 16, '#5a3a1a', 'center', 600);
-    text('para construir estruturas. Nada do jardim se perde.', cx, 374, 16, '#5a3a1a', 'center', 600);
-    text(`Ao avançar: +${chapterJelly()} Geleia Real`, cx, 410, 16, '#8a5a00', 'center', 600);
-    btn(cx - 110, 446, 220, 56, { label: 'Continuar', fn: () => { state.modal = null; state.tab = 'missions'; }, size: 24 });
+    card(x, 190, w, 320, 26);
+    icon('icon-sparkle', cx, 246, 60);
+    text(`Capítulo ${state.swarms + 1} completo!`, cx, 300, 30, '#2f7a12');
+    text(`Avance e ganhe +${chapterJelly()} Geleia Real`, cx, 344, 20, '#8a5a00', 'center', 600);
+    text('Missões novas, e o jardim continua como está.', cx, 374, 16, '#5a3a1a', 'center', 600);
+    btn(cx - 110, 422, 220, 56, { label: 'Continuar', fn: () => { state.modal = null; state.tab = 'missions'; }, size: 24 });
   } else if (m.kind === 'swarm') {
     const g = chapterJelly();
     card(x, 180, w, 340, 26);
     icon('icon-bee', cx, 236, 60);
     text(`Ir para o capítulo ${state.swarms + 2}?`, cx, 290, 30, '#4a2f14');
-    text('Dez missões novas, um pouco mais difíceis.', cx, 328, 16, '#5a3a1a', 'center', 600);
-    text(`Você ganha ${g} Geleia Real para construir estruturas no Jardim.`, cx, 354, 16, '#8a5a00', 'center', 600);
-    text('Seu jardim, abelhas, mel e melhorias ficam como estão.', cx, 380, 16, '#5a3a1a', 'center', 600);
+    text(`+${g} Geleia Real`, cx, 332, 20, '#8a5a00', 'center', 600);
+    text('Dez missões novas, um pouco mais difíceis.', cx, 362, 16, '#5a3a1a', 'center', 600);
+    text('Seu jardim continua como está.', cx, 386, 16, '#5a3a1a', 'center', 600);
     btn(x + 40, 426, 210, 56, { label: 'Agora não', fn: () => { state.modal = null; }, size: 21, color: '#efe5d2', mid: '#e2d6bf', dark: '#c4b59a', fg: '#5a3a1a' });
     btn(x + w - 250, 426, 210, 56, { parts: [['icon-sparkle', 'Avançar']], fn: () => { state.modal = null; nextChapter(); }, size: 21, color: '#ffc43a', mid: '#f5a512', dark: '#c97a00' });
   } else if (m.kind === 'settings') {
