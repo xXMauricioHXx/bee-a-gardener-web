@@ -47,6 +47,18 @@ window.CONFIG = {
   lot5Cost: { value: 600000, min: 1, max: 1e9, step: 100 },
   lot6Level: { value: 28, min: 1, max: 60, step: 1 },
   lot6Cost: { value: 2000000, min: 1, max: 1e9, step: 100 },
+  lot7Level: { value: 30, min: 1, max: 80, step: 1 },            // lots 7 and 8 close the ring's two corners; 9 to 12 start a second ring, right and front
+  lot7Cost: { value: 5000000, min: 1, max: 1e12, step: 100 },
+  lot8Level: { value: 32, min: 1, max: 80, step: 1 },
+  lot8Cost: { value: 10000000, min: 1, max: 1e12, step: 100 },
+  lot9Level: { value: 34, min: 1, max: 80, step: 1 },
+  lot9Cost: { value: 20000000, min: 1, max: 1e12, step: 100 },
+  lot10Level: { value: 36, min: 1, max: 80, step: 1 },
+  lot10Cost: { value: 40000000, min: 1, max: 1e12, step: 100 },
+  lot11Level: { value: 38, min: 1, max: 80, step: 1 },
+  lot11Cost: { value: 80000000, min: 1, max: 1e12, step: 100 },
+  lot12Level: { value: 40, min: 1, max: 80, step: 1 },
+  lot12Cost: { value: 160000000, min: 1, max: 1e12, step: 100 },
 
   // ---- Wind: trees, plants and flowers lean from their foot (top moves, base stays); rocks stay still ----
   swayTree: { value: 0.035, min: 0, max: 0.2, step: 0.005 },      // how far a tree leans (sideways shift per pixel of height)
@@ -114,10 +126,10 @@ window.CONFIG = {
   shSundialY: { value: -0.02, min: -1, max: 1, step: 0.001 },
   shSundialW: { value: 0.42, min: 0, max: 1.5, step: 0.001 },
   shSundialH: { value: 0.18, min: 0, max: 1, step: 0.001 },
-  shCombX: { value: 0, min: -1, max: 1, step: 0.001 },           // Casa do Favo
-  shCombY: { value: -0.02, min: -1, max: 1, step: 0.001 },
-  shCombW: { value: 0.5, min: 0, max: 1.5, step: 0.001 },
-  shCombH: { value: 0.24, min: 0, max: 1, step: 0.001 },
+  shCombX: { value: 0.028, min: -1, max: 1, step: 0.001 },           // Casa do Favo (a diamond, like the hive's; shares of combWidth)
+  shCombY: { value: -0.101, min: -1, max: 1, step: 0.001 },
+  shCombW: { value: 0.436, min: 0, max: 1.5, step: 0.001 },
+  shCombH: { value: 0.252, min: 0, max: 1, step: 0.001 },
   shNestX: { value: 0.001, min: -1, max: 1, step: 0.001 },     // Ninho de Operárias (the building)
   shNestY: { value: 0.072, min: -1, max: 1, step: 0.001 },
   shNestW: { value: 0.3, min: 0, max: 1.5, step: 0.001 },
@@ -376,7 +388,7 @@ window.CONFIG = {
   mission1Reward: { value: 150, min: 0, max: 100000, step: 10 },  // pollen
   mission2Goal: { value: 500, min: 1, max: 1e7, step: 10 },       // deliver pollen (x missionHoneyGrowth^k)
   mission2Reward: { value: 1000, min: 0, max: 100000, step: 10 }, // honey
-  mission3Goal: { value: 300, min: 1, max: 1e7, step: 10 },       // deliver nectar (x missionNectarGrowth^k)
+  mission3Goal: { value: 10000, min: 1, max: 1e8, step: 100 },   // nectar the bees bring in this chapter (x missionNectarGrowth^k); 2 nectar make 1 honey at Eficiência 1
   mission3Reward: { value: 600, min: 0, max: 100000, step: 10 },  // honey
   mission4Goal: { value: 5, min: 1, max: 100, step: 1 },          // hive Speed level (+5 a chapter)
   mission4Reward: { value: 150, min: 0, max: 100000, step: 10 },  // pollen
@@ -394,7 +406,7 @@ window.CONFIG = {
   mission10Reward: { value: 500, min: 0, max: 100000, step: 10 }, // pollen
   missionGrowth: { value: 2.5, min: 1, max: 10, step: 0.1 },       // rewards grow this much with every chapter
   missionHoneyGrowth: { value: 3, min: 1, max: 10, step: 0.1 },    // honey and pollen goals grow this much with every chapter
-  missionNectarGrowth: { value: 2.5, min: 1, max: 10, step: 0.1 }, // the nectar delivery grows this much with every chapter
+  missionNectarGrowth: { value: 3, min: 1, max: 10, step: 0.1 },  // the nectar to collect grows this much with every chapter (as honey made does)
 
   // ---- Chapters: closing one gives Royal Jelly and ten new missions; nothing is lost ----
   chapterJelly: { value: 6, min: 1, max: 100, step: 1 },          // royal jelly for closing the first chapter
@@ -421,7 +433,8 @@ window.CONFIG = {
   fountainTilt: { value: 0, min: -15, max: 15, step: 0.5 },
   apiaryTilt: { value: 0, min: -15, max: 15, step: 0.5 },
   nestTilt: { value: 0, min: -15, max: 15, step: 0.5 },
-  fountainWidth: { value: 156, min: 60, max: 240, step: 1 },     // the fountain's art: drawn width
+  fountainWidth: { value: 188, min: 60, max: 240, step: 1 },     // the fountain's art: drawn width
+  fountainCells: { value: 2, min: 1, max: 3, step: 1 },        // ...the square of cells it takes on the ground (2: 2x2), so nothing is placed under it
   fountainGround: { value: 0.77, min: 0.5, max: 1, step: 0.01 },  // ...the height in its frame where it touches the ground (0 top, 1 bottom)
   fountainFill: { value: 1.2, min: 0.1, max: 6, step: 0.1 },      // ...seconds its water takes to rise when it turns on, and to drain when its tank runs dry
   fountainFlow: { value: 1, min: 0.2, max: 3, step: 0.05 },        // ...how fast its water moves (waves, falls, jet)
@@ -435,7 +448,7 @@ window.CONFIG = {
   sundialJelly: { value: 2, min: 1, max: 100, step: 1 },     // Relógio de Sol: jelly to build; level n to n+1 costs this x (n+1); burns no pollen
   sundialRate: { value: 0.04, min: 0, max: 0.2, step: 0.005 },  // ...+share of the rate earned while away, per level (offlineRate + this x level, at most 1)
   sundialHours: { value: 1, min: 0, max: 6, step: 0.5 },        // ...+hours that pay while away, per level
-  sundialWidth: { value: 84, min: 40, max: 200, step: 1 },        // ...its art's drawn width
+  sundialWidth: { value: 45, min: 40, max: 200, step: 1 },        // ...its art's drawn width
   sundialGround: { value: 0.92, min: 0.5, max: 1, step: 0.01 },   // ...the height in its frame where it touches the ground (0 top, 1 bottom)
   sundialShadowAlpha: { value: 0.55, min: 0, max: 1, step: 0.05 }, // ...how dark the gnomon's shadow on the dial is (it turns with the real hour)
   // ---- Casa do Favo: honey and bees, given time, make honeycombs (Favos) for the daily Encomendas ----
@@ -450,7 +463,11 @@ window.CONFIG = {
   combBees: { value: 2, min: 1, max: 20, step: 1 },            // bees that leave the flowers to make one Favo
   combTime: { value: 600, min: 5, max: 86400, step: 5 },       // seconds one Favo takes at Nv 1 (also while away)
   combTimeLevel: { value: 0.88, min: 0.3, max: 1, step: 0.01 }, // ...x this for every level past 1
-  combWidth: { value: 110, min: 40, max: 200, step: 1 },        // its drawn width (code-drawn until it has art)
+  combWidth: { value: 196, min: 40, max: 200, step: 1 },        // its art's drawn width (assets/struct-comb.png)
+  combCells: { value: 2, min: 1, max: 3, step: 1 },            // ...the square of cells it takes on the ground (2: 2x2), so nothing is placed under it
+  combGround: { value: 0.88, min: 0.5, max: 1, step: 0.01 },      // ...the height in its frame where it touches the ground (0 top, 1 bottom)
+  combAx: { value: 0.45, min: 0.2, max: 0.8, step: 0.01 },       // ...the point across its frame that stands on the cell's middle (the frame rack sticks out right)
+  combTilt: { value: 0, min: -15, max: 15, step: 0.5 },
   // ---- Encomendas: orders that ask for Favos; a new set every orderHours, kept until delivered ----
   ordersPerDay: { value: 3, min: 1, max: 6, step: 1 },          // the board fills up to this many each period; unfinished ones stay (never more than this)
   orderHours: { value: 24, min: 0.05, max: 48, step: 0.05 },    // the period, in real hours (24: every local midnight)

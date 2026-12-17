@@ -118,7 +118,7 @@ const IMG = {};
   'bush-c', 'bush-d', 'tree-a', 'tree-b', 'wild-white', 'wild-pink', 'greenhouse',
   'rock-pebbles', 'rock-pile', 'rock-stone', 'rock-pebbled', 'rock-slab', 'rock-cairn', 'rock-crag', 'rock-arch',
   'deco-grass-tuft', 'deco-grass-clump', 'deco-grass-bunch', 'deco-grass-low', 'deco-grass-tall', 'deco-grass-reed',
-  'deco-daisy', 'deco-daisies', 'deco-daisy-bouquet', 'deco-daisy-bush', 'deco-pink', 'deco-pinks', 'deco-pink-bouquet', 'deco-pink-bush', 'struct-throne', 'struct-fountain', 'struct-apiary', 'struct-nest', 'struct-sundial'].forEach(n => {
+  'deco-daisy', 'deco-daisies', 'deco-daisy-bouquet', 'deco-daisy-bush', 'deco-pink', 'deco-pinks', 'deco-pink-bouquet', 'deco-pink-bush', 'struct-throne', 'struct-fountain', 'struct-apiary', 'struct-nest', 'struct-sundial', 'struct-comb', 'icon-comb', 'icon-seal'].forEach(n => {
   const im = new Image(); im.src = (window.SPRITES && SPRITES[n]) || `assets/${n}.png`; IMG[n] = im;
 });
 /** Draws an icon in code once (128x128) and keeps it as an image, so icon() and buttons use it like the others. */
@@ -127,26 +127,8 @@ function codeIcon(n, draw) {
   const im = new Image(); im.src = c.toDataURL(); IMG[n] = im;
 }
 const hexPath = (g, cx, cy, r) => { g.beginPath(); for (let n = 0; n < 6; n++) { const a = Math.PI / 6 + n * Math.PI / 3; g[n ? 'lineTo' : 'moveTo'](cx + r * Math.cos(a), cy + r * Math.sin(a)); } g.closePath(); };
-codeIcon('icon-comb', g => { // a Favo de mel: seven golden cells, honey dripping off the bottom
-  const r = 22, dx = r * Math.sqrt(3), cells = [[0, 0], [dx, 0], [-dx, 0], [dx / 2, r * 1.5], [-dx / 2, r * 1.5], [dx / 2, -r * 1.5], [-dx / 2, -r * 1.5]];
-  g.lineJoin = 'round';
-  cells.forEach(([x, y], k) => {
-    hexPath(g, 64 + x, 62 + y, r - 1); const gr = g.createLinearGradient(0, 62 + y - r, 0, 62 + y + r);
-    gr.addColorStop(0, k % 3 ? '#ffd65a' : '#ffe58a'); gr.addColorStop(1, k % 3 ? '#f0a312' : '#f5b52a'); g.fillStyle = gr; g.fill();
-    g.lineWidth = 5; g.strokeStyle = '#b8690a'; g.stroke();
-    hexPath(g, 64 + x - 4, 62 + y - 5, r * 0.32); g.fillStyle = 'rgba(255,255,240,0.55)'; g.fill();
-  });
-  g.fillStyle = '#f0a312'; g.strokeStyle = '#b8690a'; g.lineWidth = 3;
-  [[52, 100, 12], [76, 98, 8]].forEach(([x, y, l]) => { g.beginPath(); g.moveTo(x - 5, y); g.lineTo(x + 5, y); g.lineTo(x + 4, y + l); g.arc(x, y + l, 5, 0, Math.PI); g.closePath(); g.fill(); });
-});
-codeIcon('icon-seal', g => { // a Selo: a red wax seal with ribbons and a bee's hexagon pressed in
-  g.fillStyle = '#3b8fd6'; g.strokeStyle = '#1f5f96'; g.lineWidth = 4;
-  [[-1, 1], [1, 1]].forEach(([s]) => { g.beginPath(); g.moveTo(64 + s * 8, 78); g.lineTo(64 + s * 34, 122); g.lineTo(64 + s * 20, 116); g.lineTo(64 + s * 12, 124); g.lineTo(64 - s * 6, 84); g.closePath(); g.fill(); g.stroke(); });
-  g.beginPath(); for (let n = 0; n < 16; n++) { const a = n * Math.PI / 8, r = n % 2 ? 40 : 46; g[n ? 'lineTo' : 'moveTo'](64 + r * Math.cos(a), 56 + r * Math.sin(a)); } g.closePath();
-  const gr = g.createRadialGradient(54, 44, 4, 64, 56, 46); gr.addColorStop(0, '#ff6b52'); gr.addColorStop(1, '#c42a1c'); g.fillStyle = gr; g.fill(); g.lineWidth = 4; g.strokeStyle = '#8a1a10'; g.stroke();
-  g.beginPath(); g.arc(64, 56, 28, 0, Math.PI * 2); g.lineWidth = 3; g.strokeStyle = 'rgba(120,20,10,0.6)'; g.stroke();
-  hexPath(g, 64, 56, 15); g.fillStyle = '#ffd65a'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#8a1a10'; g.stroke();
-});
+// icon-comb (the Favo) is your art: assets/icon-comb.png
+// icon-seal (the Selo) is your art too: assets/icon-seal.png
 const ok = im => im && im.complete && im.naturalWidth > 0;
 function img(n, x, y, w, h, flip = false) { // draws n into the box; keeps aspect when h is null
   const im = IMG[n]; if (!ok(im)) return;
@@ -194,6 +176,13 @@ const LOTS = [
   { i0: -3.25, i1: -0.25, j0: -0.25, j1: 4.45, beds: [[-2, 1], [-2, 2], [-3, 1], [-3, 2]] },
   { i0: -0.25, i1: 6.25, j0: -3.25, j1: -0.25, beds: [[2, -2], [3, -2], [2, -3], [3, -3]] },
   { i0: -3.25, i1: -0.25, j0: -3.25, j1: -0.25, beds: [[-2, -2], [-2, -3], [-3, -2], [-3, -3]] },
+  // the two corners left of the first ring, then a second ring to the right and the front
+  { i0: 6.25, i1: 9.25, j0: -3.25, j1: -0.25, beds: [[7, -2], [8, -2], [7, -3], [8, -3]] },
+  { i0: -3.25, i1: -0.25, j0: 4.45, j1: 7.45, beds: [[-2, 5], [-3, 5], [-2, 6], [-3, 6]] },
+  { i0: 9.25, i1: 12.25, j0: -0.25, j1: 4.45, beds: [[10, 1], [10, 2], [11, 1], [11, 2]] },
+  { i0: -0.25, i1: 6.25, j0: 7.45, j1: 10.45, beds: [[2, 8], [3, 8], [2, 9], [3, 9]] },
+  { i0: 9.25, i1: 12.25, j0: 4.45, j1: 7.45, beds: [[10, 5], [10, 6], [11, 5], [11, 6]] },
+  { i0: 6.25, i1: 9.25, j0: 7.45, j1: 10.45, beds: [[7, 8], [7, 9], [8, 8], [8, 9]] },
 ];
 const BEDS = [...PLOT_CELLS.map(([i, j]) => [i, j, -1]), ...LOTS.flatMap((L, n) => L.beds.map(([i, j]) => [i, j, n]))]; // [i, j, lot]: the island's beds are lot -1
 const lotLevel = n => tune[`lot${n + 1}Level`], lotCost = n => tune[`lot${n + 1}Cost`];
@@ -496,12 +485,12 @@ const xpNeed = () => Math.ceil(tune.levelBase * Math.pow(tune.levelGrowth, state
 // a little at a time (state.mDel), and taken away. Rewards grow by missionGrowth. Closing a chapter needs every
 // mission claimed and resets nothing.
 const kindsPlanted = () => new Set(state.plots.filter(p => p.flower).map(p => p.flower)).size;
-const DELIVER = { honey: ['mel', 'icon-honey'], pollen: ['pólen', 'icon-pollen'], nectar: ['néctar', 'icon-nectar'] }; // what can be handed in: its name and icon
+const DELIVER = { honey: ['mel', 'icon-honey'], pollen: ['pólen', 'icon-pollen'] }; // what can be handed in: its name and icon
 const bedsReachable = () => PLOT_CELLS.length + LOTS.filter((L, n) => state.level >= lotLevel(n)).reduce((a, L) => a + L.beds.length, 0); // the island's beds and those of every lot your level can buy
 const MISSIONS = [
   { label: n => `Entregar ${fmt(n)} de mel`, deliver: 'honey', grow: 'missionHoneyGrowth', reward: 'pollen' },
   { label: n => `Entregar ${fmt(n)} de pólen`, deliver: 'pollen', grow: 'missionHoneyGrowth', reward: 'honey' },
-  { label: n => `Entregar ${fmt(n)} de néctar`, deliver: 'nectar', grow: 'missionNectarGrowth', reward: 'honey' },
+  { label: n => `Coletar ${fmt(n)} de néctar`, prog: () => state.gardenNectar, grow: 'missionNectarGrowth', reward: 'honey' }, // what the bees bring in this chapter (handing nectar in raced the hive, which turns it into honey)
   { label: n => `Velocidade nível ${n}`, prog: () => state.up.speed, add: 5, limit: () => upCap(), reward: 'pollen' },
   { label: n => `Armazém nível ${n}`, prog: () => state.up.store, add: 4, limit: () => upCap(), reward: 'honey' },
   { label: n => `Uma flor no nível ${n}`, prog: () => Math.max(...Object.values(state.flowerLv)), add: 4, limit: () => flowerCap(), reward: 'honey' },
@@ -637,7 +626,7 @@ function reset() {
   seed = Number(params.get('seed')) || CONFIG.seed;
   state = {
     t: 0, score: 0, gained: '',
-    honey: tune.startHoney, nectar: 0, pollen: 0, jelly: 0, gardenHoney: 0, swarms: 0,
+    honey: tune.startHoney, nectar: 0, pollen: 0, jelly: 0, gardenHoney: 0, gardenNectar: 0, swarms: 0,
     xp: 0, level: 1, beesBought: 0, bees: [], convertT: 0,
     lots: 0, decos: [], fences: [], shovel: false, fenceMode: false, fenceTool: 'build', fenceDraft: null, structs: [], bld: null, structSel: null, place: null, moveMode: false, decoSel: -1, decoCat: 'trees', plots: BEDS.map(([i, j, lot], k) => ({ i, j, lot, built: lot < 0, open: k < tune.startOpenPlots, flower: null, recharge: 0, reserved: false, tapCd: 0, pop: 0 })),
     up: { speed: 1, eff: 1, store: 1 }, flowerLv: Object.fromEntries(FLOWERS.map(f => [f.id, 1])), flowerSel: 'daisy', flowerPlot: -1, buyMode: 1, tab: null, avatar: AVATARS[0], lastTab: 'bees', panelK: 0, sel: -1,
@@ -674,7 +663,23 @@ const STRUCTS = [
   { id: 'comb', name: 'Casa do Favo', what: 'faz favos de mel', noTank: true, prod: true, level: () => tune.combLevel }, // prod: makes goods with honey, bees and time
 ];
 /** The highest level a structure can reach. */
+/** In a menu, a structure drawn at scale k: the Casa do Favo shrunk to the others' width, whatever its size on the map. */
+const uiK = (id, k) => id === 'comb' ? k * 104 / tune.combWidth : id === 'fountain' ? k * 156 / tune.fountainWidth : id === 'sundial' ? k * 84 / tune.sundialWidth : k; // menus keep their size when the art grows
 const structMax = id => id === 'comb' ? tune.combMaxLevel : tune.structMaxLevel;
+/** How many cells a structure takes on each side: the Casa do Favo combCells and the Fonte fountainCells (2: a 2x2 square), the others 1. */
+const SZ = id => id === 'comb' ? Math.max(1, Math.round(tune.combCells ?? 2)) : id === 'fountain' ? Math.max(1, Math.round(tune.fountainCells ?? 2)) : 1;
+/** Moves each structure that no longer fits where it stands (an old save, before it grew to a bigger square) to the nearest square it fits. */
+function fitStructs() {
+  state.structs.forEach((t, k) => { if (structFits(t.id, t.i, t.j, k)) return; let best = null, bd = Infinity;
+    for (let i = t.i - 8; i <= t.i + 8; i++) for (let j = t.j - 8; j <= t.j + 8; j++) { const d = Math.hypot(i - t.i, j - t.j); if (d < bd && structFits(t.id, i, j, k)) { bd = d; best = { i, j }; } }
+    if (best) { t.i = best.i; t.j = best.j; } });
+}
+/** A structure's middle on the ground, in world points: the centre of its square of cells. */
+const stC = t => iso(t.i + SZ(t.id) / 2, t.j + SZ(t.id) / 2);
+/** The corner cell of the square a structure being placed snaps to: the one whose square is centred nearest the finger. */
+const structCell0 = P => { const n = SZ(P.struct); return { i: Math.floor(P.i - n / 2 + 0.5), j: Math.floor(P.j - n / 2 + 0.5) }; };
+/** Whether a structure fits with its corner at (i, j): every cell of its square free (skip: the index of the one being moved). */
+function structFits(id, i, j, skip = -1) { const n = SZ(id); for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) if (!bedOk(i + a, j + b, -1, skip)) return false; return true; }
 const STRUCT_BY = Object.fromEntries(STRUCTS.map(t => [t.id, t]));
 const MODES = ['Baixa', 'Média', 'Alta'];
 const structOf = id => state && state.structs ? state.structs.find(t => t.id === id) : null; // the one built of a kind (never multi)
@@ -696,7 +701,7 @@ const combHoney = () => Math.ceil(tune.combHoney * Math.pow(tune.combHoneyGrowth
 /** Bees away at the Casa do Favo now. */
 const beesWorking = () => { const t = structOf('comb'); return t ? t.jobs.reduce((a, j) => a + j.bees, 0) : 0; };
 /** The point the working bees circle: over the Casa's roof. */
-function combSpot() { const t = structOf('comb'); if (!t) return null; const g = iso(t.i + 0.5, t.j + 0.5); return { x: g.x, y: g.y - tune.combWidth * 0.75 }; }
+function combSpot() { const t = structOf('comb'); if (!t) return null; const g = stC(t); return { x: g.x, y: g.y - tune.combWidth * 0.75 }; }
 /** Sends n bees to the Casa: idle ones first, then those flying out (their flower is let go), then the rest after they unload. */
 function assignBees(n) {
   const rank = { idle: 0, out: 1, back: 2, unload: 3, wait: 3, collect: 4 };
@@ -711,14 +716,14 @@ function startComb() {
   if (state.bees.length - beesWorking() - tune.combBees < 1) { toast(`Precisa de ${tune.combBees} abelhas livres e 1 nas flores`); sfx.no(); return false; }
   const c = combHoney(); if (state.honey < c) { toast('Falta mel'); sfx.no(); return false; }
   state.honey -= c; const s = combTime(t); t.jobs.push({ left: s, total: s, bees: tune.combBees }); assignBees(tune.combBees);
-  const g = iso(t.i + 0.5, t.j + 0.5); float(g.x, g.y - 110, 'Fazendo favo...', '#b86a00', 'icon-comb');
+  const g = stC(t); float(g.x, g.y - 110, 'Fazendo favo...', '#b86a00', 'icon-comb');
   sfx.buy(); events.push({ type: 'combStart', jobs: t.jobs.length }); save(); return true;
 }
 /** One Favo is ready: it goes to your store and its bees go back to the flowers. */
 function finishComb(t, j, quiet = false) {
   t.jobs.splice(t.jobs.indexOf(j), 1); state.goods.comb++; releaseBees(j.bees);
   if (quiet) return;
-  const g = iso(t.i + 0.5, t.j + 0.5); float(g.x, g.y - 110, '+1 Favo', '#b86a00', 'icon-comb'); t.pop = 1;
+  const g = stC(t); float(g.x, g.y - 110, '+1 Favo', '#b86a00', 'icon-comb'); t.pop = 1;
   toast('Favo de mel pronto!', '#2f7a12'); sfx.level(); events.push({ type: 'comb', have: state.goods.comb });
 }
 
@@ -790,7 +795,7 @@ function startBuildStruct(id) {
   if (D.level && state.level < D.level()) { toast(`${D.name} abre no nível ${D.level()}`); sfx.no(); return false; }
   const c = structCost(id);
   if (state.jelly < c) { toast('Falta Geleia Real: ganhe completando as Missões'); sfx.no(); return false; }
-  const at = freeCellNear(); if (!at) { toast('Sem lugar livre: mova ou venda algo'); sfx.no(); return false; }
+  const at = freeCellNear(id); if (!at) { toast(SZ(id) > 1 ? `Precisa de um espaço ${SZ(id)}×${SZ(id)} livre: compre terreno ou mova algo` : 'Sem lugar livre: mova ou venda algo'); sfx.no(); return false; }
   state.place = { struct: id, i: at.i, j: at.j, from: -1 }; state.tab = null; state.sel = -1; state.decoSel = -1; sfx.tap(); return true;
 }
 function levelStruct(t) {
@@ -798,19 +803,19 @@ function levelStruct(t) {
   const id = t.id, c = structCost(id, t.lv);
   if (state.jelly < c) { toast('Falta Geleia Real: ganhe completando as Missões'); sfx.no(); return false; }
   state.jelly -= c; t.lv++; t.pop = 1; if (t.auto) refuel(t);
-  const g = iso(t.i + 0.5, t.j + 0.5); float(g.x, g.y - 90, `Nível ${t.lv}!`, '#2f7a12');
+  const g = stC(t); float(g.x, g.y - 90, `Nível ${t.lv}!`, '#2f7a12');
   sfx.level(); events.push({ type: 'struct', id, lv: t.lv }); save(); return true;
 }
-const structCell = (i, j, skip = -1) => state.structs.some((t, k) => k !== skip && t.i === i && t.j === j); // skip: the index of the one being moved
+const structCell = (i, j, skip = -1) => state.structs.some((t, k) => k !== skip && i >= t.i && i < t.i + SZ(t.id) && j >= t.j && j < t.j + SZ(t.id)); // a cell under any structure's square; skip: the index of the one being moved
 function structAt(x, y) { // the structure under a world point
-  for (let k = state.structs.length - 1; k >= 0; k--) { const t = state.structs[k], g = iso(t.i + 0.5, t.j + 0.5); if (Math.abs(x - g.x) < 60 && y > g.y - 100 && y < g.y + TH / 2) return k; } // its index; front-most first
+  for (let k = state.structs.length - 1; k >= 0; k--) { const t = state.structs[k], g = stC(t), n = SZ(t.id), hw = t.id === 'comb' ? tune.combWidth * 0.42 : t.id === 'fountain' ? tune.fountainWidth * 0.385 : 60, ht = t.id === 'comb' ? tune.combWidth * 0.85 : t.id === 'fountain' ? tune.fountainWidth * 0.64 : 100; if (Math.abs(x - g.x) < hw && y > g.y - ht && y < g.y + TH * n / 2) return k; } // its index; front-most first
   return -1;
 }
-function freeCellNear() { // the free cell nearest the middle of the screen
-  const w = toWorld(W / 2, H / 2 + 60), ij = toIJ(w.x, w.y);
+function freeCellNear(id = null) { // the free cell nearest the middle of the screen; with a structure's id, the free square it needs (returned as its middle)
+  const w = toWorld(W / 2, H / 2 + 60), ij = toIJ(w.x, w.y), n = id ? SZ(id) : 1;
   let best = null, bd = Infinity;
   for (let i = Math.floor(ij.i) - 8; i <= Math.floor(ij.i) + 8; i++) for (let j = Math.floor(ij.j) - 8; j <= Math.floor(ij.j) + 8; j++) {
-    const d = Math.hypot(i + 0.5 - ij.i, j + 0.5 - ij.j); if (d < bd && bedOk(i, j)) { bd = d; best = { i: i + 0.5, j: j + 0.5 }; }
+    const d = Math.hypot(i + n / 2 - ij.i, j + n / 2 - ij.j); if (d < bd && (id ? structFits(id, i, j) : bedOk(i, j))) { bd = d; best = { i: i + n / 2, j: j + n / 2 }; }
   }
   return best;
 }
@@ -824,7 +829,7 @@ function bldOk(k, i, j) { // the hive or the greenhouse standing at (i, j): on l
   const r = 1 + tune.decoSceneryGap / 2 - 0.05, near = (a, b, R) => Math.hypot(i - a, j - b) < R, others = Object.keys(BLD).filter(x => x !== k).map(x => BLD[x]()), land = landRects();
   for (const [a, b] of [[0, 0], [-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]]) if (!land.some(R => inRect(R, i + a, j + b))) return false;
   if (state.plots.some(p => owned(p) && near(p.i + 0.5, p.j + 0.5, r))) return false;
-  if (state.structs.some(t => near(t.i + 0.5, t.j + 0.5, r))) return false;
+  if (state.structs.some(t => near(t.i + SZ(t.id) / 2, t.j + SZ(t.id) / 2, r + (SZ(t.id) - 1) / 2))) return false;
   if (others.some(o => near(o.i, o.j, tune.buildingGap))) return false;
   if (DECOR.some(([, key]) => near(tune[key + 'I'], tune[key + 'J'], tune.buildingSceneryGap))) return false;
   if (state.fences.some(q => fenceDist(i, j, fenceParse(q)) < tune.fenceBuildingGap)) return false;
@@ -832,7 +837,7 @@ function bldOk(k, i, j) { // the hive or the greenhouse standing at (i, j): on l
 }
 function cancelPlace() { const P = state.place; state.place = null; if (P && P.from < 0 && !P.struct && !P.bld) state.tab = P.bed ? 'garden' : 'deco'; sfx.tap(); } // a new bed or decoration called off: back to the tab it came from
 const turnPlace = () => { const P = state.place; if (!P || P.bed) return; P.f = P.f ? 0 : 1; sfx.tap(); }; // Girar: what is being placed faces the other way
-const placeGood = P => P.bld ? bldOk(P.bld, P.i, P.j) : P.struct ? bedOk(placeCell(P).i, placeCell(P).j, -1, P.from) : P.bed ? bedOk(placeCell(P).i, placeCell(P).j, P.from) : placeOk(P.i, P.j, P.from);
+const placeGood = P => P.bld ? bldOk(P.bld, P.i, P.j) : P.struct ? structFits(P.struct, structCell0(P).i, structCell0(P).j, P.from) : P.bed ? bedOk(placeCell(P).i, placeCell(P).j, P.from) : placeOk(P.i, P.j, P.from);
 function startBuild() { // a new bed shows up mid-screen, ready to drag; it is built locked, and opened with honey like the others
   if (freeSlot() < 0) { toast(state.lots < LOTS.length ? 'Sem espaço: compre um terreno (toque no terreno à venda)' : 'Todos os canteiros já foram construídos'); sfx.no(); return false; }
   const best = freeCellNear(); // it shows up on the free cell nearest the middle of the screen
@@ -853,7 +858,7 @@ function placeOk(i, j, skip = -1) { // free grass: on land you have, off the bed
   const m = 0.2, near = (a, b, r) => Math.hypot(i - a, j - b) < r;
   if (!landRects().some(r => i > r.i0 + m && i < r.i1 - m && j > r.j0 + m && j < r.j1 - m)) return false;
   if (state.plots.some(p => owned(p) && i > p.i - m && i < p.i + 1 + m && j > p.j - m && j < p.j + 1 + m)) return false;
-  if (state.structs.some(t => i > t.i - m && i < t.i + 1 + m && j > t.j - m && j < t.j + 1 + m)) return false;
+  if (state.structs.some(t => i > t.i - m && i < t.i + SZ(t.id) + m && j > t.j - m && j < t.j + SZ(t.id) + m)) return false;
   if ([HIVE, LAB, NEST].some(o => near(o.i, o.j, 1 + tune.decoSceneryGap / 2))) return false;
   if (DECOR.some(([, key]) => near(tune[key + 'I'], tune[key + 'J'], tune.decoSceneryGap))) return false;
   if (state.fences.some(k => fenceDist(i, j, fenceParse(k)) < tune.fenceDecoGap)) return false;
@@ -884,9 +889,9 @@ function confirmPlace() {
   state.place = null; if (P.from < 0) state.tab = 'deco'; sfx.plant(); return true; // a new decoration: the shop stays open, ready for the next
 }
 function confirmStruct() { // put down a structure: a new one is paid now, with Royal Jelly
-  const P = state.place, { i, j } = placeCell(P), D = STRUCT_BY[P.struct];
-  if (!bedOk(i, j, -1, P.from)) { toast('Escolha um lugar livre no terreno'); sfx.no(); return false; }
-  const g = iso(i + 0.5, j + 0.5);
+  const P = state.place, { i, j } = structCell0(P), D = STRUCT_BY[P.struct];
+  if (!structFits(P.struct, i, j, P.from)) { toast('Escolha um lugar livre no terreno'); sfx.no(); return false; }
+  const g = iso(i + SZ(P.struct) / 2, j + SZ(P.struct) / 2);
   if (P.from >= 0) { Object.assign(state.structs[P.from], { i, j, f: P.f ? 1 : 0, pop: 1 }); float(g.x, g.y - 90, 'No lugar novo!', '#2f7a12'); }
   else {
     const c = structCost(P.struct); if (state.jelly < c) { toast('Falta Geleia Real'); sfx.no(); return false; }
@@ -1183,7 +1188,7 @@ function tapFlower(p) {
   if (!p.flower || p.recharge > 0 || p.tapCd > 0) return false;
   p.tapCd = tune.tapCooldown; p.pop = 0.6;
   const n = tune.tapNectar * mult() * flowerMult(p.flower) * fertN(), pl = tune.tapPollen * mult() * flowerMult(p.flower) * fertP();
-  state.nectar = Math.min(cap(), state.nectar + n); state.pollen += pl; state.win.pollen += pl;
+  const nIn = Math.max(0, Math.min(cap(), state.nectar + n) - state.nectar); state.nectar += nIn; state.gardenNectar += nIn; state.pollen += pl; state.win.pollen += pl;
   const fp = flowerPoint(p); float(fp.x, fp.y - 30, `+${fmtRate(n)}`, '#a23cc8', 'icon-nectar');
   sfx.tap(); return true;
 }
@@ -1260,7 +1265,7 @@ function nextChapter() {
   if (!state.goalDone) return false;
   const g = chapterJelly(); state.jelly += g; state.swarms++;
   state.missions = MISSIONS.map(() => false); state.mNote = MISSIONS.map(() => false); state.mDel = MISSIONS.map(() => 0);
-  state.gardenHoney = 0; state.goalDone = false; state.tab = 'missions';
+  state.gardenHoney = 0; state.gardenNectar = 0; state.goalDone = false; state.tab = 'missions';
   toast(`Capítulo ${state.swarms + 1}! +${g} Geleia Real`, '#2f7a12');
   sfx.level(); events.push({ type: 'chapter', chapter: state.swarms + 1, jelly: state.jelly }); save(); return true;
 }
@@ -1320,7 +1325,7 @@ function updateBee(b, dt) {
     if (b.st === 'unload' && b.t < tune.unloadTime) return;
     if (b.cargoP > 0) { state.pollen += b.cargoP; state.win.pollen += b.cargoP; float(h.door.x + 18, h.door.y - 26, `+${fmtRate(b.cargoP)}`, '#b07a00', 'icon-pollen'); b.cargoP = 0; }
     const room = cap() - state.nectar, put = Math.min(room, b.cargoN);
-    if (put > 0) { state.nectar += put; b.cargoN -= put; }
+    if (put > 0) { state.nectar += put; state.gardenNectar += put; b.cargoN -= put; }
     if (b.cargoN <= 0.0001) { if (b.st === 'unload' || b.st === 'wait') dropSound(); b.cargoN = 0; b.st = 'idle'; b.t = 0; b.ang = Math.atan2(b.y - h.top.y, b.x - h.top.x); }
     else b.st = 'wait';
   }
@@ -1333,7 +1338,7 @@ function save() {
   try {
     const s = state;
     localStorage.setItem(SAVE_KEY, JSON.stringify({
-      at: Date.now(), honey: s.honey, nectar: s.nectar, pollen: s.pollen, jelly: s.jelly, gardenHoney: s.gardenHoney,
+      at: Date.now(), honey: s.honey, nectar: s.nectar, pollen: s.pollen, jelly: s.jelly, gardenHoney: s.gardenHoney, gardenNectar: s.gardenNectar,
       swarms: s.swarms, xp: s.xp, level: s.level, beesBought: s.beesBought, bees: s.bees.length, up: s.up, flowerLv: s.flowerLv,
       plots: s.plots.map(p => [p.open ? 1 : 0, p.flower, p.built ? 1 : 0, p.i, p.j]), goalDone: s.goalDone, missions: s.missions, mDel: s.mDel, mv: 2, bldLv: s.bldLv, bldRun: s.bldRun,
       rateHoney: s.rateHoney, ratePollen: s.ratePollen, muted, res: s.res, lab: s.lab, nestRun: s.nestRun, lots: s.lots, avatar: s.avatar, structs: s.structs.map(t => [t.id, t.lv, t.i, t.j, Math.round(t.fuel), t.mode, t.auto ? 1 : 0, t.f ? 1 : 0, (t.jobs || []).map(j => [+j.left.toFixed(1), j.total, j.bees])]),
@@ -1347,7 +1352,7 @@ function load() {
   let d; try { d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { d = null; }
   if (!d) return;
   const s = state;
-  ['honey', 'nectar', 'pollen', 'jelly', 'gardenHoney', 'swarms', 'xp', 'level', 'beesBought', 'goalDone', 'rateHoney', 'ratePollen']
+  ['honey', 'nectar', 'pollen', 'jelly', 'gardenHoney', 'gardenNectar', 'swarms', 'xp', 'level', 'beesBought', 'goalDone', 'rateHoney', 'ratePollen']
     .forEach(k => { if (d[k] != null && (typeof d[k] !== 'number' || isFinite(d[k]))) s[k] = d[k]; });
   if (d.up) Object.assign(s.up, d.up);
   if (d.flowerLv) FLOWERS.forEach(f => { const v = d.flowerLv[f.id]; if (Number.isFinite(v) && v >= 1) s.flowerLv[f.id] = Math.floor(v); });
@@ -1486,7 +1491,7 @@ function worldTap(x, y) {
   if (state.fenceMode) { applyFence([fenceNear(x, y)]); return; } // fence mode: a tap builds (or takes away) the piece there
   if (state.moveMode) { // Mover: a tap picks up a decoration, a structure or a bed
     const d = decoAt(x, y); if (d >= 0) { movePlace(d); return; }
-    const st = structAt(x, y); if (st >= 0) { const t = state.structs[st]; state.place = { struct: t.id, i: t.i + 0.5, j: t.j + 0.5, f: t.f || 0, from: st }; sfx.tap(); return; }
+    const st = structAt(x, y); if (st >= 0) { const t = state.structs[st]; state.place = { struct: t.id, i: t.i + SZ(t.id) / 2, j: t.j + SZ(t.id) / 2, f: t.f || 0, from: st }; sfx.tap(); return; }
     const k = plotAt(x, y); if (k >= 0) { const p = state.plots[k]; state.place = { bed: true, i: p.i + 0.5, j: p.j + 0.5, from: k }; sfx.tap(); return; }
     const h = hiveBox(); if (x > h.x + h.w * 0.12 && x < h.x + h.w * 0.88 && y > h.y + h.h * 0.08 && y < h.y + h.h * 0.85) { state.place = { bld: 'hive', i: HIVE.i, j: HIVE.j, f: HIVE.f, from: 0 }; sfx.tap(); return; }
     for (const h of ['nest', 'lab']) { const lb = houseBox(h), B = BLD[h](); if (x > lb.x && x < lb.x + lb.w && y > lb.y && y < lb.y + lb.h) { state.place = { bld: h, i: B.i, j: B.j, f: B.f, from: 0 }; sfx.tap(); return; } }
@@ -1675,7 +1680,7 @@ function drawStruct(id, x, y, k = 1, lit = true, t = null, fl = t ? t.f : 0, bar
   const path = pts => { ctx.beginPath(); pts.forEach(([a, b], n) => n ? ctx.lineTo(a, b) : ctx.moveTo(a, b)); ctx.closePath(); };
   const fillS = (f, sc = '#5a3a1a', lw = 2.5) => { ctx.fillStyle = f; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = sc; ctx.stroke(); };
   const T = state ? state.t : 0;
-  const SPR = { throne: { w: 118, ax: 0.5, ay: 0.863, crown: [0.32, 0.07] }, fountain: { w: tune.fountainWidth, ax: 0.5, ay: tune.fountainGround, water: true }, apiary: { w: tune.apiaryWidth, ax: 0.5, ay: tune.apiaryGround, bees: true }, nest: { w: NEST_ART_W, ax: 0.5, ay: tune.nestGround, bees: true }, sundial: { w: tune.sundialWidth, ax: 0.5, ay: tune.sundialGround, dial: [0.41, 0.27, 0.34, 0.18, -0.65] } }[id], sim = SPR && IMG['struct-' + id]; // a structure with its art: ground point at (ax, ay) of the sprite; water: its water is drawn in code
+  const SPR = { throne: { w: 118, ax: 0.5, ay: 0.863, crown: [0.32, 0.07] }, fountain: { w: tune.fountainWidth, ax: 0.5, ay: tune.fountainGround, water: true }, apiary: { w: tune.apiaryWidth, ax: 0.5, ay: tune.apiaryGround, bees: true }, nest: { w: NEST_ART_W, ax: 0.5, ay: tune.nestGround, bees: true }, sundial: { w: tune.sundialWidth, ax: 0.5, ay: tune.sundialGround, dial: [0.41, 0.27, 0.34, 0.18, -0.65] }, comb: { w: tune.combWidth, ax: tune.combAx ?? 0.5, ay: tune.combGround ?? 0.9 } }[id], sim = SPR && IMG['struct-' + id]; // a structure with its art: ground point at (ax, ay) of the sprite; water: its water is drawn in code
   if (sim && ok(sim)) {
     ctx.rotate((tune[id + 'Tilt'] || 0) * Math.PI / 180); // <id>Tilt: a small turn about its ground point, to stand the art up straight (tweak panel)
     const w = SPR.w, h = w * sim.naturalHeight / sim.naturalWidth, x0 = -w * SPR.ax, y0 = -h * SPR.ay;
@@ -1726,7 +1731,7 @@ function drawStruct(id, x, y, k = 1, lit = true, t = null, fl = t ? t.f : 0, bar
     for (let n = 0; n < 12; n++) { const a = n * Math.PI / 6; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 20, -52 + Math.sin(a) * 9); ctx.lineTo(Math.cos(a) * 24, -52 + Math.sin(a) * 11); ctx.stroke(); }
     drawSundialShadow(0, -52, 22, 10, 0);
     path([[0, -52], [-2, -52], [-2, -70], [12, -52]]); fillS('#b07a2a', '#5a3a1a', 1.5); // the gnomon
-  } else if (id === 'comb') { // Casa do Favo, drawn in code until it has art: a wooden workshop with a honeycomb front and a honey pot by the door
+  } else if (id === 'comb') { // Casa do Favo, drawn in code while its art (assets/struct-comb.png) loads: a wooden workshop with a honeycomb front and a honey pot by the door
     const q = tune.combWidth / 88; ctx.scale(q, q);
     path([[-44, -6], [0, 16], [44, -6], [0, -28]]); fillS('#c9a86a', '#7a5a30'); // the wooden deck
     path([[-34, -8], [0, 8], [0, -56], [-34, -72]]); fillS('#fff1c9'); // left wall
@@ -1774,7 +1779,7 @@ function shadowSpecs() { // every shadow on the map: its kind, name, ground poin
   });
   state.structs.forEach((t, k) => {
     if (state.place && state.place.struct && state.place.from === k) return;
-    const g = iso(t.i + 0.5, t.j + 0.5); L.push({ k: capK(t.id), name: STRUCT_BY[t.id].name, x: g.x, y: g.y, w: 104, f: t.f });
+    const g = stC(t); L.push({ k: capK(t.id), name: STRUCT_BY[t.id].name, x: g.x, y: g.y, w: t.id === 'comb' ? tune.combWidth : t.id === 'fountain' ? tune.fountainWidth * 104 / 156 : 104, f: t.f, diamond: t.id === 'comb' }); // the Casa do Favo stands on a square deck: a diamond, like the hive's
   });
   return L;
 }
@@ -1812,7 +1817,7 @@ function drawDeco(d, sel) {
 const SWAY_KEY = { trees: 'swayTree', bushes: 'swayBush', flowers: 'swayFlower' }; // rocks stay still
 function placeBox(P) { // the sprite box of what is being placed
   if (P.bld) return P.bld === 'hive' ? hiveBox(P) : houseBox(P.bld, P);
-  if (P.struct) { const g = iso(placeCell(P).i + 0.5, placeCell(P).j + 0.5); return { x: g.x - 54, y: g.y - 100, w: 108, h: 134 }; }
+  if (P.struct) { const c = structCell0(P), n = SZ(P.struct), g = iso(c.i + n / 2, c.j + n / 2), w = P.struct === 'comb' ? tune.combWidth * 0.84 : P.struct === 'fountain' ? tune.fountainWidth * 0.69 : 108, h = P.struct === 'comb' ? tune.combWidth : P.struct === 'fountain' ? tune.fountainWidth * 0.86 : 134; return { x: g.x - w / 2, y: g.y - h * 0.75, w, h }; }
   if (!P.bed) return decoBox(P);
   const c = iso(placeCell(P).i + 0.5, placeCell(P).j + 0.5), h = PLOT_W * 159 / 220;
   return { x: c.x - PLOT_W / 2, y: c.y - h * 0.49, w: PLOT_W, h };
@@ -1828,8 +1833,8 @@ function drawPlacing() { // the decoration or bed being placed: a green ring (or
     return;
   }
   if (P.struct) {
-    const { i, j } = placeCell(P), g = iso(i + 0.5, j + 0.5);
-    ctx.save(); ctx.beginPath(); rectPath({ i0: i, i1: i + 1, j0: j, j1: j + 1 });
+    const { i, j } = structCell0(P), n = SZ(P.struct), g = iso(i + n / 2, j + n / 2);
+    ctx.save(); ctx.beginPath(); rectPath({ i0: i, i1: i + n, j0: j, j1: j + n });
     ctx.fillStyle = good ? 'rgba(92,191,42,0.3)' : 'rgba(232,69,46,0.35)'; ctx.fill();
     ctx.setLineDash([8, 6]); ctx.lineDashOffset = -state.t * 20; ctx.lineWidth = 3; ctx.strokeStyle = good ? '#5cbf2a' : '#e8452e'; ctx.stroke(); ctx.restore();
     ctx.save(); ctx.globalAlpha = good ? 0.95 : 0.6; drawStruct(P.struct, g.x, g.y - 6 - bob, 1, true, null, P.f); ctx.restore();
@@ -1865,7 +1870,7 @@ function drawPlaceBar() { // while placing, in place of the tabs: what it is, it
     return;
   }
   if (P.struct) {
-    drawStruct(P.struct, 342, P.struct === 'throne' ? 624 : 618, P.struct === 'throne' ? 0.34 : 0.42, true, null, P.f);
+    drawStruct(P.struct, 342, P.struct === 'throne' ? 624 : 618, uiK(P.struct, P.struct === 'throne' ? 0.34 : 0.42), true, null, P.f);
     text(STRUCT_BY[P.struct].name, 378, 586, 19, '#4a2f14', 'left');
     text(good ? 'Arraste ou toque na grama' : 'Aqui não dá: escolha grama livre', 378, 612, 14, good ? '#7a5a35' : '#d2452e', 'left', 600);
     btn(312, 640, 160, 54, { label: 'Cancelar', fn: () => { state.place = null; sfx.tap(); }, size: 19, color: '#ffb38a', mid: '#f08a5a', dark: '#c4521f' });
@@ -2115,7 +2120,7 @@ function drawWorld() {
   const L = LOTS[state.lots]; if (L) items.push({ d: (L.i0 + L.i1 + L.j0 + L.j1) / 2, f: drawLotSign });
   state.decos.forEach((d, k) => { if (!movingDeco(k)) items.push({ d: d.i + d.j, f: () => drawDeco(d, k === state.decoSel) }); });
   fenceItems(items);
-  state.structs.forEach((t, k) => { if (!(state.place && state.place.struct && state.place.from === k)) { const g = iso(t.i + 0.5, t.j + 0.5); items.push({ d: t.i + t.j + 1, f: () => { drawStruct(t.id, g.x, g.y, 1 + Math.sin((t.pop || 0) * Math.PI) * 0.08, structLit(t), t); if (t.id === 'comb') drawCombCard(t, g); } }); } });
+  state.structs.forEach((t, k) => { if (!(state.place && state.place.struct && state.place.from === k)) { const g = stC(t); items.push({ d: t.i + t.j + SZ(t.id), f: () => { drawStruct(t.id, g.x, g.y, 1 + Math.sin((t.pop || 0) * Math.PI) * 0.08, structLit(t), t); if (t.id === 'comb') drawCombCard(t, g); } }); } });
   const mv = state.place && state.place.bld; // the building being moved is drawn by drawPlacing
   if (mv !== 'hive') items.push({ d: HIVE.i + HIVE.j + 0.2, f: () => drawHive() });
   if (mv !== 'lab') items.push({ d: LAB.i + LAB.j, f: () => drawLab() });
@@ -2476,7 +2481,7 @@ function drawPanelBody(tab) {
     STRUCTS.forEach((d, k) => {
       const t = d.multi ? null : structOf(d.id), c = structCost(d.id), full = d.multi && apiaries() >= tune.apiaryMax, locked = !t && d.level && s.level < d.level();
       const info = d.multi ? `Abelhas ${s.bees.length}/${beeCap()}` : t && d.prod ? `Nv ${t.lv}\n${t.jobs.length}/${combSlots(t)} fazendo` : t && d.noTank ? `Nv ${t.lv}\n${pct(awayTerms(t.lv).rate)}% fora` : t ? `Nv ${t.lv}\n${t.fuel > 0 ? d.eff(structFull(t)) : 'sem pólen'}` : d.what;
-      cardAt(238 + k * 60, (x, y) => drawStruct(d.id, x, y + 18, d.id === 'throne' || d.id === 'sundial' ? 0.3 : 0.36, true), d.name, info,
+      cardAt(238 + k * 60, (x, y) => drawStruct(d.id, x, y + 18, uiK(d.id, d.id === 'throne' || d.id === 'sundial' ? 0.3 : 0.36), true), d.name, info,
         y => full ? btn(1158, y + 10, 84, 36, { label: 'Máx', on: false, fn: () => {}, size: 15 })
           : locked ? btn(1158, y + 10, 84, 36, { parts: [['icon-lock', `Nv ${d.level()}`]], on: false, fn: () => startBuildStruct(d.id), size: 14 })
           : t ? btn(1158, y + 10, 84, 36, { label: 'Ver', fn: () => { s.structSel = s.structs.indexOf(t); s.tab = 'struct'; sfx.tap(); }, size: 15 })
@@ -2503,7 +2508,7 @@ function drawPanelBody(tab) {
       return;
     }
     if (d.prod) { // the Casa do Favo: its slots, the Favo's price, and the way to the Encomendas
-      drawStruct(d.id, 1126, 234, 0.62, true, null, 0);
+      drawStruct(d.id, 1126, 234, uiK(d.id, 0.62), true, null, 0);
       const slots = combSlots(t), free = s.bees.length - beesWorking();
       text(`Nível ${t.lv} de ${structMax(d.id)} · ${slots} vaga${slots > 1 ? 's' : ''}`, 1126, 258, 14, '#7a5a35', 'center', 600);
       icon('icon-comb', 1064, 284, 24); text(`Favos guardados: ${s.goods.comb}`, 1080, 285, 16, '#8a5a00', 'left');
@@ -2540,7 +2545,7 @@ function drawPanelBody(tab) {
       text(`Geleia Real: ${s.jelly}`, 1126, 592, 13, '#8a5a00', 'center', 600);
       return;
     }
-    drawStruct(d.id, 1126, { throne: 240, fountain: 226 }[d.id] || 238, { throne: 0.48, fountain: 0.62 }[d.id] || 0.78, t.fuel > 0);
+    drawStruct(d.id, 1126, { throne: 240, fountain: 226 }[d.id] || 238, uiK(d.id, { throne: 0.48, fountain: 0.62 }[d.id] || 0.78), t.fuel > 0);
     text(`Nível ${t.lv} de ${tune.structMaxLevel} · ${d.what}`, 1126, 262, 14, '#7a5a35', 'center', 600);
     text(t.fuel > 0 ? `Agora: ${d.eff(structFull(t))}` : 'Desligada: sem pólen no tanque', 1126, 286, 17, t.fuel > 0 ? '#2f7a12' : '#d2452e');
     const f = Math.min(1, t.fuel / structCap(t));
@@ -2881,7 +2886,7 @@ const scenes = {
     },
   },
 };
-function start() { reset(); load(); scene = 'play'; startAudio(); events.push({ type: 'start' }); }
+function start() { reset(); load(); fitStructs(); scene = 'play'; startAudio(); events.push({ type: 'start' }); }
 
 // ---- Loop: fixed step, frame time clamped ---------------------------------------------
 function step() {

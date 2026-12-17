@@ -531,3 +531,21 @@
   source: {vendor: "the person", product: "Bee a Gardener", url: "references/coleta-agil.jpeg"}
   date: 2026-12-17
   ships: true
+- path: assets\struct-comb.png
+  origin: you
+  tool: "supplied by the person as casa-de-favos.jpeg (made from Claude's prompt: wooden workshop on stilts, terracotta scale roof with brick chimney, cream wall with arched door and round window, honeycomb right wall with honey drips, honey-frame rack), moved to references/casa-de-favos.jpeg; magenta background keyed out by min(R-G, B-G) with despill, trimmed and resized to 320x356 by a PIL step (Claude Code); also embedded in assets/sprites.js. Replaces the Casa do Favo drawn in code"
+  source: {vendor: "the person", product: "casa-de-favos.jpeg", url: "references/casa-de-favos.jpeg"}
+  date: 2026-12-17
+  ships: true
+- path: assets\icon-comb.png
+  origin: you
+  tool: "supplied by the person as favo.jpeg (made from Claude's prompt: a chunk of honeycomb, amber honey cells, three wax-capped cells, a honey drop), moved to references/favo.jpeg; magenta keyed out by min(R-G, B-G) with despill, trimmed, padded square and resized to 128x128 by a PIL step (Claude Code); also embedded in assets/sprites.js. Replaces the Favo icon drawn in code"
+  source: {vendor: "the person", product: "favo.jpeg", url: "references/favo.jpeg"}
+  date: 2026-12-17
+  ships: true
+- path: assets\icon-seal.png
+  origin: you
+  tool: "supplied by the person as selo.jpeg (made from Claude's prompt: a red wax seal with a gold hexagon and an embossed bee, two blue ribbon tails), moved to references/selo.jpeg; magenta keyed out by min(R-G, B-G) with despill, trimmed, padded square and resized to 128x128 by a PIL step (Claude Code); also embedded in assets/sprites.js. Replaces the Selo icon drawn in code"
+  source: {vendor: "the person", product: "selo.jpeg", url: "references/selo.jpeg"}
+  date: 2026-12-17
+  ships: true
