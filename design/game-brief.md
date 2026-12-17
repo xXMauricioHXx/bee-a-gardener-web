@@ -79,6 +79,7 @@ After play: Queria que fosse possivel comprar mais espaços da ilha (escolha: ma
 After play: Remover missões de entregar nectar, pois disputa com o nectar que esta sendo transformado, não dando tempo de enrtegar nectar
 After play: Pode ser de produzir nectar ao inves de entregar
 After play: Gerar imagens do favo e do selo (vieram o favo.jpeg e o selo.jpeg)
+After play: Ajuste para não encostar em construções (Fonte maior, fountainWidth 188; Relógio menor, sundialWidth 45)
 
 **Pitch:** Um jardim aconchegante visto de cima, onde você planta flores e suas abelhas operárias voam sozinhas para buscar néctar e pólen, enquanto a colmeia transforma tudo em mel e cresce devagar. *(inferred (strong))*
 

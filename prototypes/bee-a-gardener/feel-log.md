@@ -99,3 +99,5 @@
 - 2026-12-17 · combGround 0.9 → 0.88 · "Casa do Favo e sua sombra ajustadas à mão no painel" (tuned in the panel)
 - 2026-12-17 · combAx 0.47 → 0.45 · "Casa do Favo e sua sombra ajustadas à mão no painel" (tuned in the panel)
 - 2026-12-17 · shCombW 0.433 → 0.436 · "Casa do Favo e sua sombra ajustadas à mão no painel" (tuned in the panel)
+- 2026-12-17 · fountainWidth 156 → 188 · "tuned in the panel: bigger Fonte, smaller Relógio de Sol" (tuned in the panel)
+- 2026-12-17 · sundialWidth 84 → 45 · "tuned in the panel: bigger Fonte, smaller Relógio de Sol" (tuned in the panel)

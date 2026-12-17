@@ -433,7 +433,8 @@ window.CONFIG = {
   fountainTilt: { value: 0, min: -15, max: 15, step: 0.5 },
   apiaryTilt: { value: 0, min: -15, max: 15, step: 0.5 },
   nestTilt: { value: 0, min: -15, max: 15, step: 0.5 },
-  fountainWidth: { value: 156, min: 60, max: 240, step: 1 },     // the fountain's art: drawn width
+  fountainWidth: { value: 188, min: 60, max: 240, step: 1 },     // the fountain's art: drawn width
+  fountainCells: { value: 2, min: 1, max: 3, step: 1 },        // ...the square of cells it takes on the ground (2: 2x2), so nothing is placed under it
   fountainGround: { value: 0.77, min: 0.5, max: 1, step: 0.01 },  // ...the height in its frame where it touches the ground (0 top, 1 bottom)
   fountainFill: { value: 1.2, min: 0.1, max: 6, step: 0.1 },      // ...seconds its water takes to rise when it turns on, and to drain when its tank runs dry
   fountainFlow: { value: 1, min: 0.2, max: 3, step: 0.05 },        // ...how fast its water moves (waves, falls, jet)
@@ -447,7 +448,7 @@ window.CONFIG = {
   sundialJelly: { value: 2, min: 1, max: 100, step: 1 },     // Relógio de Sol: jelly to build; level n to n+1 costs this x (n+1); burns no pollen
   sundialRate: { value: 0.04, min: 0, max: 0.2, step: 0.005 },  // ...+share of the rate earned while away, per level (offlineRate + this x level, at most 1)
   sundialHours: { value: 1, min: 0, max: 6, step: 0.5 },        // ...+hours that pay while away, per level
-  sundialWidth: { value: 84, min: 40, max: 200, step: 1 },        // ...its art's drawn width
+  sundialWidth: { value: 45, min: 40, max: 200, step: 1 },        // ...its art's drawn width
   sundialGround: { value: 0.92, min: 0.5, max: 1, step: 0.01 },   // ...the height in its frame where it touches the ground (0 top, 1 bottom)
   sundialShadowAlpha: { value: 0.55, min: 0, max: 1, step: 0.05 }, // ...how dark the gnomon's shadow on the dial is (it turns with the real hour)
   // ---- Casa do Favo: honey and bees, given time, make honeycombs (Favos) for the daily Encomendas ----

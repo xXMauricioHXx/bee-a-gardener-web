@@ -665,10 +665,16 @@ const STRUCTS = [
 ];
 /** The highest level a structure can reach. */
 /** In a menu, a structure drawn at scale k: the Casa do Favo shrunk to the others' width, whatever its size on the map. */
-const uiK = (id, k) => id === 'comb' ? k * 104 / tune.combWidth : k;
+const uiK = (id, k) => id === 'comb' ? k * 104 / tune.combWidth : id === 'fountain' ? k * 156 / tune.fountainWidth : id === 'sundial' ? k * 84 / tune.sundialWidth : k; // menus keep their size when the art grows
 const structMax = id => id === 'comb' ? tune.combMaxLevel : tune.structMaxLevel;
-/** How many cells a structure takes on each side: the Casa do Favo combCells (2: a 2x2 square), the others 1. */
-const SZ = id => id === 'comb' ? Math.max(1, Math.round(tune.combCells ?? 2)) : 1;
+/** How many cells a structure takes on each side: the Casa do Favo combCells and the Fonte fountainCells (2: a 2x2 square), the others 1. */
+const SZ = id => id === 'comb' ? Math.max(1, Math.round(tune.combCells ?? 2)) : id === 'fountain' ? Math.max(1, Math.round(tune.fountainCells ?? 2)) : 1;
+/** Moves each structure that no longer fits where it stands (an old save, before it grew to a bigger square) to the nearest square it fits. */
+function fitStructs() {
+  state.structs.forEach((t, k) => { if (structFits(t.id, t.i, t.j, k)) return; let best = null, bd = Infinity;
+    for (let i = t.i - 8; i <= t.i + 8; i++) for (let j = t.j - 8; j <= t.j + 8; j++) { const d = Math.hypot(i - t.i, j - t.j); if (d < bd && structFits(t.id, i, j, k)) { bd = d; best = { i, j }; } }
+    if (best) { t.i = best.i; t.j = best.j; } });
+}
 /** A structure's middle on the ground, in world points: the centre of its square of cells. */
 const stC = t => iso(t.i + SZ(t.id) / 2, t.j + SZ(t.id) / 2);
 /** The corner cell of the square a structure being placed snaps to: the one whose square is centred nearest the finger. */
@@ -803,7 +809,7 @@ function levelStruct(t) {
 }
 const structCell = (i, j, skip = -1) => state.structs.some((t, k) => k !== skip && i >= t.i && i < t.i + SZ(t.id) && j >= t.j && j < t.j + SZ(t.id)); // a cell under any structure's square; skip: the index of the one being moved
 function structAt(x, y) { // the structure under a world point
-  for (let k = state.structs.length - 1; k >= 0; k--) { const t = state.structs[k], g = stC(t), n = SZ(t.id), hw = t.id === 'comb' ? tune.combWidth * 0.42 : 60, ht = t.id === 'comb' ? tune.combWidth * 0.85 : 100; if (Math.abs(x - g.x) < hw && y > g.y - ht && y < g.y + TH * n / 2) return k; } // its index; front-most first
+  for (let k = state.structs.length - 1; k >= 0; k--) { const t = state.structs[k], g = stC(t), n = SZ(t.id), hw = t.id === 'comb' ? tune.combWidth * 0.42 : t.id === 'fountain' ? tune.fountainWidth * 0.385 : 60, ht = t.id === 'comb' ? tune.combWidth * 0.85 : t.id === 'fountain' ? tune.fountainWidth * 0.64 : 100; if (Math.abs(x - g.x) < hw && y > g.y - ht && y < g.y + TH * n / 2) return k; } // its index; front-most first
   return -1;
 }
 function freeCellNear(id = null) { // the free cell nearest the middle of the screen; with a structure's id, the free square it needs (returned as its middle)
@@ -1774,7 +1780,7 @@ function shadowSpecs() { // every shadow on the map: its kind, name, ground poin
   });
   state.structs.forEach((t, k) => {
     if (state.place && state.place.struct && state.place.from === k) return;
-    const g = stC(t); L.push({ k: capK(t.id), name: STRUCT_BY[t.id].name, x: g.x, y: g.y, w: t.id === 'comb' ? tune.combWidth : 104, f: t.f, diamond: t.id === 'comb' }); // the Casa do Favo stands on a square deck: a diamond, like the hive's
+    const g = stC(t); L.push({ k: capK(t.id), name: STRUCT_BY[t.id].name, x: g.x, y: g.y, w: t.id === 'comb' ? tune.combWidth : t.id === 'fountain' ? tune.fountainWidth * 104 / 156 : 104, f: t.f, diamond: t.id === 'comb' }); // the Casa do Favo stands on a square deck: a diamond, like the hive's
   });
   return L;
 }
@@ -1812,7 +1818,7 @@ function drawDeco(d, sel) {
 const SWAY_KEY = { trees: 'swayTree', bushes: 'swayBush', flowers: 'swayFlower' }; // rocks stay still
 function placeBox(P) { // the sprite box of what is being placed
   if (P.bld) return P.bld === 'hive' ? hiveBox(P) : houseBox(P.bld, P);
-  if (P.struct) { const c = structCell0(P), n = SZ(P.struct), g = iso(c.i + n / 2, c.j + n / 2), w = P.struct === 'comb' ? tune.combWidth * 0.84 : 108, h = P.struct === 'comb' ? tune.combWidth : 134; return { x: g.x - w / 2, y: g.y - h * 0.75, w, h }; }
+  if (P.struct) { const c = structCell0(P), n = SZ(P.struct), g = iso(c.i + n / 2, c.j + n / 2), w = P.struct === 'comb' ? tune.combWidth * 0.84 : P.struct === 'fountain' ? tune.fountainWidth * 0.69 : 108, h = P.struct === 'comb' ? tune.combWidth : P.struct === 'fountain' ? tune.fountainWidth * 0.86 : 134; return { x: g.x - w / 2, y: g.y - h * 0.75, w, h }; }
   if (!P.bed) return decoBox(P);
   const c = iso(placeCell(P).i + 0.5, placeCell(P).j + 0.5), h = PLOT_W * 159 / 220;
   return { x: c.x - PLOT_W / 2, y: c.y - h * 0.49, w: PLOT_W, h };
@@ -2540,7 +2546,7 @@ function drawPanelBody(tab) {
       text(`Geleia Real: ${s.jelly}`, 1126, 592, 13, '#8a5a00', 'center', 600);
       return;
     }
-    drawStruct(d.id, 1126, { throne: 240, fountain: 226 }[d.id] || 238, { throne: 0.48, fountain: 0.62 }[d.id] || 0.78, t.fuel > 0);
+    drawStruct(d.id, 1126, { throne: 240, fountain: 226 }[d.id] || 238, uiK(d.id, { throne: 0.48, fountain: 0.62 }[d.id] || 0.78), t.fuel > 0);
     text(`Nível ${t.lv} de ${tune.structMaxLevel} · ${d.what}`, 1126, 262, 14, '#7a5a35', 'center', 600);
     text(t.fuel > 0 ? `Agora: ${d.eff(structFull(t))}` : 'Desligada: sem pólen no tanque', 1126, 286, 17, t.fuel > 0 ? '#2f7a12' : '#d2452e');
     const f = Math.min(1, t.fuel / structCap(t));
@@ -2881,7 +2887,7 @@ const scenes = {
     },
   },
 };
-function start() { reset(); load(); scene = 'play'; startAudio(); events.push({ type: 'start' }); }
+function start() { reset(); load(); fitStructs(); scene = 'play'; startAudio(); events.push({ type: 'start' }); }
 
 // ---- Loop: fixed step, frame time clamped ---------------------------------------------
 function step() {
