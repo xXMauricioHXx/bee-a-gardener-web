@@ -24,3 +24,4 @@
 - cestinha.jpeg: take: the wicker basket full of pollen balls the person generated from Claude's prompt, magenta backdrop; the source of assets/icon-basket.png, the Cestinha maior research icon (iteration 91)
 - coleta-agil.jpeg: take: a white daisy with gold speed swooshes and a small blue stopwatch the person generated from Claude's prompt, magenta backdrop; the source of assets/icon-gather.png, the Coleta ágil research icon (iteration 92)
 - casa-de-favos.jpeg: take: the Casa do Favo the person generated from Claude's prompt (wooden workshop on stilts, honeycomb right wall, frame rack), magenta backdrop; the source of assets/struct-comb.png (iteration 94)
+- favo.jpeg: take: the Favo de mel icon the person generated from Claude's prompt, magenta backdrop; the source of assets/icon-comb.png (iteration 97)

@@ -388,7 +388,7 @@ window.CONFIG = {
   mission1Reward: { value: 150, min: 0, max: 100000, step: 10 },  // pollen
   mission2Goal: { value: 500, min: 1, max: 1e7, step: 10 },       // deliver pollen (x missionHoneyGrowth^k)
   mission2Reward: { value: 1000, min: 0, max: 100000, step: 10 }, // honey
-  mission3Goal: { value: 300, min: 1, max: 1e7, step: 10 },       // deliver nectar (x missionNectarGrowth^k)
+  mission3Goal: { value: 10000, min: 1, max: 1e8, step: 100 },   // nectar the bees bring in this chapter (x missionNectarGrowth^k); 2 nectar make 1 honey at Eficiência 1
   mission3Reward: { value: 600, min: 0, max: 100000, step: 10 },  // honey
   mission4Goal: { value: 5, min: 1, max: 100, step: 1 },          // hive Speed level (+5 a chapter)
   mission4Reward: { value: 150, min: 0, max: 100000, step: 10 },  // pollen
@@ -406,7 +406,7 @@ window.CONFIG = {
   mission10Reward: { value: 500, min: 0, max: 100000, step: 10 }, // pollen
   missionGrowth: { value: 2.5, min: 1, max: 10, step: 0.1 },       // rewards grow this much with every chapter
   missionHoneyGrowth: { value: 3, min: 1, max: 10, step: 0.1 },    // honey and pollen goals grow this much with every chapter
-  missionNectarGrowth: { value: 2.5, min: 1, max: 10, step: 0.1 }, // the nectar delivery grows this much with every chapter
+  missionNectarGrowth: { value: 3, min: 1, max: 10, step: 0.1 },  // the nectar to collect grows this much with every chapter (as honey made does)
 
   // ---- Chapters: closing one gives Royal Jelly and ten new missions; nothing is lost ----
   chapterJelly: { value: 6, min: 1, max: 100, step: 1 },          // royal jelly for closing the first chapter

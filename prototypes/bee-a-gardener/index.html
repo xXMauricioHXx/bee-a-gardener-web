@@ -119,7 +119,7 @@ const IMG = {};
   'bush-c', 'bush-d', 'tree-a', 'tree-b', 'wild-white', 'wild-pink', 'greenhouse',
   'rock-pebbles', 'rock-pile', 'rock-stone', 'rock-pebbled', 'rock-slab', 'rock-cairn', 'rock-crag', 'rock-arch',
   'deco-grass-tuft', 'deco-grass-clump', 'deco-grass-bunch', 'deco-grass-low', 'deco-grass-tall', 'deco-grass-reed',
-  'deco-daisy', 'deco-daisies', 'deco-daisy-bouquet', 'deco-daisy-bush', 'deco-pink', 'deco-pinks', 'deco-pink-bouquet', 'deco-pink-bush', 'struct-throne', 'struct-fountain', 'struct-apiary', 'struct-nest', 'struct-sundial', 'struct-comb'].forEach(n => {
+  'deco-daisy', 'deco-daisies', 'deco-daisy-bouquet', 'deco-daisy-bush', 'deco-pink', 'deco-pinks', 'deco-pink-bouquet', 'deco-pink-bush', 'struct-throne', 'struct-fountain', 'struct-apiary', 'struct-nest', 'struct-sundial', 'struct-comb', 'icon-comb'].forEach(n => {
   const im = new Image(); im.src = (window.SPRITES && SPRITES[n]) || `assets/${n}.png`; IMG[n] = im;
 });
 /** Draws an icon in code once (128x128) and keeps it as an image, so icon() and buttons use it like the others. */
@@ -128,18 +128,7 @@ function codeIcon(n, draw) {
   const im = new Image(); im.src = c.toDataURL(); IMG[n] = im;
 }
 const hexPath = (g, cx, cy, r) => { g.beginPath(); for (let n = 0; n < 6; n++) { const a = Math.PI / 6 + n * Math.PI / 3; g[n ? 'lineTo' : 'moveTo'](cx + r * Math.cos(a), cy + r * Math.sin(a)); } g.closePath(); };
-codeIcon('icon-comb', g => { // a Favo de mel: seven golden cells, honey dripping off the bottom
-  const r = 22, dx = r * Math.sqrt(3), cells = [[0, 0], [dx, 0], [-dx, 0], [dx / 2, r * 1.5], [-dx / 2, r * 1.5], [dx / 2, -r * 1.5], [-dx / 2, -r * 1.5]];
-  g.lineJoin = 'round';
-  cells.forEach(([x, y], k) => {
-    hexPath(g, 64 + x, 62 + y, r - 1); const gr = g.createLinearGradient(0, 62 + y - r, 0, 62 + y + r);
-    gr.addColorStop(0, k % 3 ? '#ffd65a' : '#ffe58a'); gr.addColorStop(1, k % 3 ? '#f0a312' : '#f5b52a'); g.fillStyle = gr; g.fill();
-    g.lineWidth = 5; g.strokeStyle = '#b8690a'; g.stroke();
-    hexPath(g, 64 + x - 4, 62 + y - 5, r * 0.32); g.fillStyle = 'rgba(255,255,240,0.55)'; g.fill();
-  });
-  g.fillStyle = '#f0a312'; g.strokeStyle = '#b8690a'; g.lineWidth = 3;
-  [[52, 100, 12], [76, 98, 8]].forEach(([x, y, l]) => { g.beginPath(); g.moveTo(x - 5, y); g.lineTo(x + 5, y); g.lineTo(x + 4, y + l); g.arc(x, y + l, 5, 0, Math.PI); g.closePath(); g.fill(); });
-});
+// icon-comb (the Favo) is your art: assets/icon-comb.png
 codeIcon('icon-seal', g => { // a Selo: a red wax seal with ribbons and a bee's hexagon pressed in
   g.fillStyle = '#3b8fd6'; g.strokeStyle = '#1f5f96'; g.lineWidth = 4;
   [[-1, 1], [1, 1]].forEach(([s]) => { g.beginPath(); g.moveTo(64 + s * 8, 78); g.lineTo(64 + s * 34, 122); g.lineTo(64 + s * 20, 116); g.lineTo(64 + s * 12, 124); g.lineTo(64 - s * 6, 84); g.closePath(); g.fill(); g.stroke(); });
@@ -504,12 +493,12 @@ const xpNeed = () => Math.ceil(tune.levelBase * Math.pow(tune.levelGrowth, state
 // a little at a time (state.mDel), and taken away. Rewards grow by missionGrowth. Closing a chapter needs every
 // mission claimed and resets nothing.
 const kindsPlanted = () => new Set(state.plots.filter(p => p.flower).map(p => p.flower)).size;
-const DELIVER = { honey: ['mel', 'icon-honey'], pollen: ['pólen', 'icon-pollen'], nectar: ['néctar', 'icon-nectar'] }; // what can be handed in: its name and icon
+const DELIVER = { honey: ['mel', 'icon-honey'], pollen: ['pólen', 'icon-pollen'] }; // what can be handed in: its name and icon
 const bedsReachable = () => PLOT_CELLS.length + LOTS.filter((L, n) => state.level >= lotLevel(n)).reduce((a, L) => a + L.beds.length, 0); // the island's beds and those of every lot your level can buy
 const MISSIONS = [
   { label: n => `Entregar ${fmt(n)} de mel`, deliver: 'honey', grow: 'missionHoneyGrowth', reward: 'pollen' },
   { label: n => `Entregar ${fmt(n)} de pólen`, deliver: 'pollen', grow: 'missionHoneyGrowth', reward: 'honey' },
-  { label: n => `Entregar ${fmt(n)} de néctar`, deliver: 'nectar', grow: 'missionNectarGrowth', reward: 'honey' },
+  { label: n => `Coletar ${fmt(n)} de néctar`, prog: () => state.gardenNectar, grow: 'missionNectarGrowth', reward: 'honey' }, // what the bees bring in this chapter (handing nectar in raced the hive, which turns it into honey)
   { label: n => `Velocidade nível ${n}`, prog: () => state.up.speed, add: 5, limit: () => upCap(), reward: 'pollen' },
   { label: n => `Armazém nível ${n}`, prog: () => state.up.store, add: 4, limit: () => upCap(), reward: 'honey' },
   { label: n => `Uma flor no nível ${n}`, prog: () => Math.max(...Object.values(state.flowerLv)), add: 4, limit: () => flowerCap(), reward: 'honey' },
@@ -645,7 +634,7 @@ function reset() {
   seed = Number(params.get('seed')) || CONFIG.seed;
   state = {
     t: 0, score: 0, gained: '',
-    honey: tune.startHoney, nectar: 0, pollen: 0, jelly: 0, gardenHoney: 0, swarms: 0,
+    honey: tune.startHoney, nectar: 0, pollen: 0, jelly: 0, gardenHoney: 0, gardenNectar: 0, swarms: 0,
     xp: 0, level: 1, beesBought: 0, bees: [], convertT: 0,
     lots: 0, decos: [], fences: [], shovel: false, fenceMode: false, fenceTool: 'build', fenceDraft: null, structs: [], bld: null, structSel: null, place: null, moveMode: false, decoSel: -1, decoCat: 'trees', plots: BEDS.map(([i, j, lot], k) => ({ i, j, lot, built: lot < 0, open: k < tune.startOpenPlots, flower: null, recharge: 0, reserved: false, tapCd: 0, pop: 0 })),
     up: { speed: 1, eff: 1, store: 1 }, flowerLv: Object.fromEntries(FLOWERS.map(f => [f.id, 1])), flowerSel: 'daisy', flowerPlot: -1, buyMode: 1, tab: null, avatar: AVATARS[0], lastTab: 'bees', panelK: 0, sel: -1,
@@ -1201,7 +1190,7 @@ function tapFlower(p) {
   if (!p.flower || p.recharge > 0 || p.tapCd > 0) return false;
   p.tapCd = tune.tapCooldown; p.pop = 0.6;
   const n = tune.tapNectar * mult() * flowerMult(p.flower) * fertN(), pl = tune.tapPollen * mult() * flowerMult(p.flower) * fertP();
-  state.nectar = Math.min(cap(), state.nectar + n); state.pollen += pl; state.win.pollen += pl;
+  const nIn = Math.max(0, Math.min(cap(), state.nectar + n) - state.nectar); state.nectar += nIn; state.gardenNectar += nIn; state.pollen += pl; state.win.pollen += pl;
   const fp = flowerPoint(p); float(fp.x, fp.y - 30, `+${fmtRate(n)}`, '#a23cc8', 'icon-nectar');
   sfx.tap(); return true;
 }
@@ -1278,7 +1267,7 @@ function nextChapter() {
   if (!state.goalDone) return false;
   const g = chapterJelly(); state.jelly += g; state.swarms++;
   state.missions = MISSIONS.map(() => false); state.mNote = MISSIONS.map(() => false); state.mDel = MISSIONS.map(() => 0);
-  state.gardenHoney = 0; state.goalDone = false; state.tab = 'missions';
+  state.gardenHoney = 0; state.gardenNectar = 0; state.goalDone = false; state.tab = 'missions';
   toast(`Capítulo ${state.swarms + 1}! +${g} Geleia Real`, '#2f7a12');
   sfx.level(); events.push({ type: 'chapter', chapter: state.swarms + 1, jelly: state.jelly }); save(); return true;
 }
@@ -1338,7 +1327,7 @@ function updateBee(b, dt) {
     if (b.st === 'unload' && b.t < tune.unloadTime) return;
     if (b.cargoP > 0) { state.pollen += b.cargoP; state.win.pollen += b.cargoP; float(h.door.x + 18, h.door.y - 26, `+${fmtRate(b.cargoP)}`, '#b07a00', 'icon-pollen'); b.cargoP = 0; }
     const room = cap() - state.nectar, put = Math.min(room, b.cargoN);
-    if (put > 0) { state.nectar += put; b.cargoN -= put; }
+    if (put > 0) { state.nectar += put; state.gardenNectar += put; b.cargoN -= put; }
     if (b.cargoN <= 0.0001) { if (b.st === 'unload' || b.st === 'wait') dropSound(); b.cargoN = 0; b.st = 'idle'; b.t = 0; b.ang = Math.atan2(b.y - h.top.y, b.x - h.top.x); }
     else b.st = 'wait';
   }
@@ -1351,7 +1340,7 @@ function save() {
   try {
     const s = state;
     localStorage.setItem(SAVE_KEY, JSON.stringify({
-      at: Date.now(), honey: s.honey, nectar: s.nectar, pollen: s.pollen, jelly: s.jelly, gardenHoney: s.gardenHoney,
+      at: Date.now(), honey: s.honey, nectar: s.nectar, pollen: s.pollen, jelly: s.jelly, gardenHoney: s.gardenHoney, gardenNectar: s.gardenNectar,
       swarms: s.swarms, xp: s.xp, level: s.level, beesBought: s.beesBought, bees: s.bees.length, up: s.up, flowerLv: s.flowerLv,
       plots: s.plots.map(p => [p.open ? 1 : 0, p.flower, p.built ? 1 : 0, p.i, p.j]), goalDone: s.goalDone, missions: s.missions, mDel: s.mDel, mv: 2, bldLv: s.bldLv, bldRun: s.bldRun,
       rateHoney: s.rateHoney, ratePollen: s.ratePollen, muted, res: s.res, lab: s.lab, nestRun: s.nestRun, lots: s.lots, avatar: s.avatar, structs: s.structs.map(t => [t.id, t.lv, t.i, t.j, Math.round(t.fuel), t.mode, t.auto ? 1 : 0, t.f ? 1 : 0, (t.jobs || []).map(j => [+j.left.toFixed(1), j.total, j.bees])]),
@@ -1365,7 +1354,7 @@ function load() {
   let d; try { d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { d = null; }
   if (!d) return;
   const s = state;
-  ['honey', 'nectar', 'pollen', 'jelly', 'gardenHoney', 'swarms', 'xp', 'level', 'beesBought', 'goalDone', 'rateHoney', 'ratePollen']
+  ['honey', 'nectar', 'pollen', 'jelly', 'gardenHoney', 'gardenNectar', 'swarms', 'xp', 'level', 'beesBought', 'goalDone', 'rateHoney', 'ratePollen']
     .forEach(k => { if (d[k] != null && (typeof d[k] !== 'number' || isFinite(d[k]))) s[k] = d[k]; });
   if (d.up) Object.assign(s.up, d.up);
   if (d.flowerLv) FLOWERS.forEach(f => { const v = d.flowerLv[f.id]; if (Number.isFinite(v) && v >= 1) s.flowerLv[f.id] = Math.floor(v); });
