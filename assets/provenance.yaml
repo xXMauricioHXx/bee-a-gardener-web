@@ -100,9 +100,9 @@
   date: 2026-12-15
 - path: assets\greenhouse.png
   origin: you
-  tool: "an image the person generated (estufa3.jpeg); green background keyed out (glass made half see-through), cropped and resized to 360 px by a PIL step (Claude Code)"
-  source: {vendor: "the person", product: "estufa3.jpeg", url: "estufa3.jpeg (repo root)"}
-  date: 2026-12-14
+  tool: "supplied by the person as estuda.jpeg (the greenhouse repainted in the Apiário's style: cream wood arches, metal corner brackets, honeycomb emblem, potted flowers inside, wooden deck), copied to references/estufa-4.jpeg; magenta background keyed out by min(R-G, B-G) with despill, trimmed and resized to 360x330 by a PIL step (Claude Code); also embedded in assets/sprites.js. Earlier version: estufa3.jpeg"
+  source: {vendor: "the person", product: "estuda.jpeg", url: "references/estufa-4.jpeg"}
+  date: 2026-12-16
   ships: true
 - path: assets\grass-tex.png
   origin: you
@@ -112,9 +112,9 @@
   ships: true
 - path: assets\hive.png
   origin: you
-  tool: "sliced and resized from the Unity project by a PIL pack step (Claude Code)"
-  source: {vendor: "the person", product: "Projeto Abelha Mobile", url: "Assets/Art/Sprites/Colmeia.png"}
-  date: 2026-12-14
+  tool: "supplied by the person as colmeia.jpeg (the skep repainted in the Apiário's style: terracotta scale-tile roof with a wooden knob, brick chimney with smoke, cream round window and arched door, honey drips, wooden stand), copied to references/colmeia.jpeg; magenta background keyed out by min(R-G, B-G) with despill, the chimney smoke turned translucent white, trimmed and resized to 320x366 by a PIL step (Claude Code); also embedded in assets/sprites.js. Earlier version: the Unity project's Assets/Art/Sprites/Colmeia.png"
+  source: {vendor: "the person", product: "colmeia.jpeg", url: "references/colmeia.jpeg"}
+  date: 2026-12-16
   ships: true
 - path: assets\icon-bee.png
   origin: you
