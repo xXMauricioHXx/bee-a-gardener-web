@@ -464,23 +464,23 @@ const xpNeed = () => Math.ceil(tune.levelBase * Math.pow(tune.levelGrowth, state
 // Missions: ten per garden, counted in this garden only (level and research stay through a swarm,
 // so no mission asks for them). Each reads mission<N>Goal and mission<N>Reward from config.js;
 // both grow by missionGrowth with every swarm; add: a count with a natural limit grows by this
-// much instead; cap: a goal that cannot pass a hard limit.
+// much instead; cap: a goal that cannot pass a hard limit; limit: a live ceiling (the bee missions stop at today's bee cap).
 // Swarming needs every mission claimed.
 const kindsPlanted = () => new Set(state.plots.filter(p => p.flower).map(p => p.flower)).size;
 const MISSIONS = [
   { label: n => `Plantar ${n} flores`, prog: () => state.plots.filter(p => p.flower).length, cap: 12, reward: 'honey' },
-  { label: n => `Ter ${n} abelhas`, prog: () => state.bees.length, add: 3, reward: 'pollen' },
+  { label: n => `Ter ${n} abelhas`, prog: () => state.bees.length, add: 3, limit: () => beeCap(), reward: 'pollen' },
   { label: n => `Abrir ${n} canteiros`, prog: () => plotsOpen(), cap: 12, add: 2, reward: 'honey' },
   { label: n => `Velocidade nível ${n}`, prog: () => state.up.speed, add: 6, reward: 'pollen' },
   { label: n => `Fazer ${fmt(n)} de mel`, prog: () => state.gardenHoney, reward: 'honey' },
-  { label: n => `Ter ${n} abelhas`, prog: () => state.bees.length, add: 5, reward: 'pollen' },
+  { label: n => `Ter ${n} abelhas`, prog: () => state.bees.length, add: 5, limit: () => beeCap(), reward: 'pollen' },
   { label: n => `Uma flor no nível ${n}`, prog: () => Math.max(...Object.values(state.flowerLv)), add: 2, reward: 'honey' },
   { label: n => `${n} tipos de flor`, prog: () => kindsPlanted(), cap: 12, add: 1, reward: 'pollen' },
   { label: n => `Abrir ${n} canteiros`, prog: () => plotsOpen(), cap: 12, reward: 'honey' },
   { label: n => `Fazer ${fmt(n)} de mel`, prog: () => state.gardenHoney, reward: 'pollen' },
 ];
 const mGrow = () => Math.pow(tune.missionGrowth, state.swarms);
-const missionGoal = k => { const m = MISSIONS[k], b = tune[`mission${k + 1}Goal`], g = m.add ? b + m.add * state.swarms : Math.ceil(b * mGrow()); return MISSIONS[k].cap ? Math.min(MISSIONS[k].cap, g) : g; };
+const missionGoal = k => { const m = MISSIONS[k], b = tune[`mission${k + 1}Goal`], g = m.add ? b + m.add * state.swarms : Math.ceil(b * mGrow()); const c = m.cap ? Math.min(m.cap, g) : g; return m.limit ? Math.min(m.limit(), c) : c; }; // limit: never past what can be had now (bees: the hive's cap, since Apiários need jelly that only a swarm gives)
 const missionReward = k => Math.ceil(tune[`mission${k + 1}Reward`] * mGrow());
 const missionReady = k => !state.missions[k] && MISSIONS[k].prog() >= missionGoal(k);
 const missionsDone = () => state.missions.filter(Boolean).length;
