@@ -33,7 +33,7 @@ const params = new URLSearchParams(location.search);
 const tune = new Proxy({}, { get: (_, k) => CONFIG[k] && CONFIG[k].value }); // live: tune.speed is CONFIG.speed.value (undefined, not a crash, if an old cached config.js lacks it)
 // What a value newer than an old cached config.js falls back to, so an undefined one never reaches the canvas
 // (an undefined alpha makes a colour the canvas refuses, and the frame stops half drawn). Same values as config.js.
-const CONFIG_FALLBACK = { loadMinSeconds: 0.8, breathAmp: 0.012, breathSpeed: 1.6, dripSeconds: 3.5, dripFall: 5, glintSeconds: 7, glintAlpha: 0.55, doorBeeSeconds: 2.6,
+const CONFIG_FALLBACK = { shadowAlpha: 0.25, shadowBlur: 5, shadowShear: 0.7, shadowSquash: 0.45, loadMinSeconds: 0.8, breathAmp: 0.012, breathSpeed: 1.6, dripSeconds: 3.5, dripFall: 5, glintSeconds: 7, glintAlpha: 0.55, doorBeeSeconds: 2.6,
   butterflies: 4, butterflySeconds: 6, petals: 7, petalSeconds: 7, petalDrift: 260, petalFall: 90 };
 for (const [k, v] of Object.entries(CONFIG_FALLBACK)) if (!CONFIG[k]) CONFIG[k] = { value: v, min: 0, max: Math.max(1, v * 4), step: v >= 10 ? 1 : 0.01 };
 const STEP = 1 / 60;            // simulation step in seconds; motion is per second, never per frame
@@ -167,7 +167,7 @@ const iso = (i, j) => ({ x: CX + (i - j) * TW / 2, y: CY + (i + j) * TH / 2 });
 const ISL = { i0: -0.25, i1: 6.25, j0: -0.25, j1: 4.45, thick: 44 };
 // The hive and the greenhouse start where config.js puts them; once moved (Mover), state.bld holds where they stand and which way they face.
 const bldAt = (k, a) => state && state.bld && state.bld[k] ? state.bld[k][a] : a === 'f' ? 0 : tune[k + a.toUpperCase()];
-const HIVE = { get i() { return bldAt('hive', 'i'); }, get j() { return bldAt('hive', 'j'); }, get f() { return bldAt('hive', 'f'); }, get w() { return tune.hiveWidth; } };
+const HIVE = { get i() { return bldSnap1('hive', bldAt('hive', 'i')); }, get j() { return bldSnap1('hive', bldAt('hive', 'j')); }, get f() { return bldAt('hive', 'f'); }, get w() { return tune.hiveWidth; } };
 const PLOT_W = 118;
 // Beds in the order they open: nearest the hive first.
 const PLOT_CELLS = [[2, 1], [3, 1], [2, 2], [3, 2], [4, 1], [4, 2], [2, 3], [3, 3], [5, 1], [5, 2], [4, 3], [5, 3]];
@@ -248,24 +248,37 @@ function decorBox(n, key) { // where a scenery sprite is drawn: its box and its 
   const w = tune[key + 'Width'], p = iso(tune[key + 'I'], tune[key + 'J']), im = IMG[n], h = ok(im) ? w * im.naturalHeight / im.naturalWidth : w;
   return { x: p.x - w / 2, y: p.y - h + 8, w, h, d: tune[key + 'I'] + tune[key + 'J'] };
 }
+/** Where building k's art stands: the middle of its cells, moved by <k>ArtX and <k>ArtY (world points) so the art can sit right on them. */
+const artAt = (k, at) => { const b = iso(at.i, at.j); return { x: b.x + (tune[k + 'ArtX'] ?? 0), y: b.y + (tune[k + 'ArtY'] ?? 0) }; };
 function hiveBox(at = HIVE) { // the hive sprite's box and its door (on the other side when it is turned); at: where it stands
   const im = IMG.hive, w = HIVE.w, h = ok(im) ? w * im.naturalHeight / im.naturalWidth : w * 1.08;
-  const b = iso(at.i, at.j), x = b.x - w / 2, y = b.y + 30 - h;
+  const b = artAt('hive', at), x = b.x - w / 2, y = b.y + 30 - h;
   return { x, y, w, h, door: { x: x + w * (at.f ? 0.28 : 0.72), y: y + h * 0.66 }, top: { x: x + w * 0.5, y: y + h * 0.18 } };
 }
-const LAB = { get i() { return bldAt('lab', 'i'); }, get j() { return bldAt('lab', 'j'); }, get f() { return bldAt('lab', 'f'); } }; // the Research Lab greenhouse, front-left of the island
+const LAB = { get i() { return bldSnap1('lab', bldAt('lab', 'i')); }, get j() { return bldSnap1('lab', bldAt('lab', 'j')); }, get f() { return bldAt('lab', 'f'); } }; // the Research Lab greenhouse, front-left of the island
 const GH = { get w() { return tune.labWidth; }, ax: 180, ay: 219, sw: 360, roof: 127 }; // greenhouse sprite: drawn width; its ground centre and roof top in sprite pixels
 const ghK = () => GH.w / GH.sw; // sprite pixels to screen pixels
 function labBox(at = LAB) { // the greenhouse's tap area, from its sprite: half footprint, front depth, height; at: where it stands
-  const b = iso(at.i, at.j), k = ghK(), ax = 0.91 * GH.ax * k, ay = 0.4 * GH.ax * k, tall = Math.round(GH.ay * k);
+  const b = artAt('lab', at), k = ghK(), ax = 0.91 * GH.ax * k, ay = 0.4 * GH.ax * k, tall = Math.round(GH.ay * k);
   return { x: b.x - ax, y: b.y - tall - 8, w: ax * 2, h: tall + 8 + ay, bx: b.x, by: b.y, top: b.y - tall, ay };
 }
-const NEST = { get i() { return bldAt('nest', 'i'); }, get j() { return bldAt('nest', 'j'); }, get f() { return bldAt('nest', 'f'); } }; // the Ninho de Operárias
+const NEST = { get i() { return bldSnap1('nest', bldAt('nest', 'i')); }, get j() { return bldSnap1('nest', bldAt('nest', 'j')); }, get f() { return bldAt('nest', 'f'); } }; // the Ninho de Operárias: it stands in the middle of one cell and takes that cell only
+/** Each building stands on a square of whole cells: hiveCells, labCells, nestCells on a side. */
+const BSZ = k => Math.max(1, Math.round(tune[k + 'Cells'] ?? (k === 'nest' ? 1 : 2)));
+/** A building's middle on one axis, moved to the middle of the square of cells nearest it. */
+function bldSnap1(k, v) { const n = BSZ(k); return Math.floor(v - n / 2 + 0.5) + n / 2; }
+const bldSnap = (k, P) => ({ ...P, i: bldSnap1(k, P.i), j: bldSnap1(k, P.j) }); // a building being placed, on the cells it will take
+/** The first cell of building k's square, with (i, j) its middle. */
+const bldCell0 = (k, i, j) => ({ i: Math.round(i - BSZ(k) / 2), j: Math.round(j - BSZ(k) / 2), n: BSZ(k) });
+/** (i, j) inside a building's square, grown by m; skip: the building to leave out. */
+function inBld(i, j, m = 0, skip = null) {
+  return Object.keys(BLD).some(k => { if (k === skip) return false; const B = BLD[k](), c = bldCell0(k, B.i, B.j); return i > c.i - m && i < c.i + c.n + m && j > c.j - m && j < c.j + c.n + m; });
+}
 const NEST_ART_W = 70; // the code-drawn nest's width at scale 1
 const NEST_OLD_JELLY = 3; // what each level of the old Ninho structure cost in Royal Jelly, paid back to saves that built it
 const nestK = () => tune.nestWidth / NEST_ART_W;
 function nestBox(at = NEST) { // the nest's tap area, from its sprite (art: you) once it has loaded; (bx, by) its ground point, top its roof
-  const b = iso(at.i, at.j), im = IMG['struct-nest'], w = tune.nestWidth;
+  const b = artAt('nest', at), im = IMG['struct-nest'], w = tune.nestWidth;
   const h = ok(im) ? w * im.naturalHeight / im.naturalWidth : 112 * nestK(), ay = ok(im) ? tune.nestGround : 106 / 112;
   return { x: b.x - w / 2, y: b.y - h * ay, w, h, bx: b.x, by: b.y, top: b.y - h * ay, ay: h * (1 - ay) };
 }
@@ -653,7 +666,7 @@ function bedOk(i, j, skip = -1, skipStruct = -1) { // a whole free cell of land 
   for (let a = 0; a <= 2; a++) for (let b = 0; b <= 2; b++) if (!land.some(r => inRect(r, i + a / 2, j + b / 2))) return false;
   if (state.plots.some((p, k) => k !== skip && owned(p) && p.i === i && p.j === j)) return false;
   if (structCell(i, j, skipStruct)) return false;
-  if ([HIVE, LAB, NEST].some(o => near(o.i, o.j, 1 + tune.decoSceneryGap / 2))) return false;
+  if (inBld(cx, cy)) return false;
   if (DECOR.some(([, key]) => near(tune[key + 'I'], tune[key + 'J'], tune.decoSceneryGap))) return false;
   return !state.decos.some(d => d.i > i - m && d.i < i + 1 + m && d.j > j - m && d.j < j + 1 + m);
 }
@@ -680,7 +693,9 @@ function fitStructs() {
     if (best) { t.i = best.i; t.j = best.j; } });
 }
 /** A structure's middle on the ground, in world points: the centre of its square of cells. */
-const stC = t => iso(t.i + SZ(t.id) / 2, t.j + SZ(t.id) / 2);
+/** Where structure id's art stands with its square from cell (i, j): the square's middle, moved by <id>ArtX/Y (world points). */
+const stG = (id, i, j) => { const n = SZ(id), b = iso(i + n / 2, j + n / 2); return { x: b.x + (tune[id + 'ArtX'] ?? 0), y: b.y + (tune[id + 'ArtY'] ?? 0) }; };
+const stC = t => stG(t.id, t.i, t.j);
 /** The corner cell of the square a structure being placed snaps to: the one whose square is centred nearest the finger. */
 const structCell0 = P => { const n = SZ(P.struct); return { i: Math.floor(P.i - n / 2 + 0.5), j: Math.floor(P.j - n / 2 + 0.5) }; };
 /** Whether a structure fits with its corner at (i, j): every cell of its square free (skip: the index of the one being moved). */
@@ -813,8 +828,12 @@ function levelStruct(t) {
 }
 const structCell = (i, j, skip = -1) => state.structs.some((t, k) => k !== skip && i >= t.i && i < t.i + SZ(t.id) && j >= t.j && j < t.j + SZ(t.id)); // a cell under any structure's square; skip: the index of the one being moved
 function structAt(x, y) { // the structure under a world point
-  for (let k = state.structs.length - 1; k >= 0; k--) { const t = state.structs[k], g = stC(t), n = SZ(t.id), hw = t.id === 'comb' ? tune.combWidth * 0.42 : t.id === 'fountain' ? tune.fountainWidth * 0.385 : 60, ht = t.id === 'comb' ? tune.combWidth * 0.85 : t.id === 'fountain' ? tune.fountainWidth * 0.64 : 100; if (Math.abs(x - g.x) < hw && y > g.y - ht && y < g.y + TH * n / 2) return k; } // its index; front-most first
+  for (let k = state.structs.length - 1; k >= 0; k--) { const b = structBox(state.structs[k]); if (x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h) return k; } // its index; front-most first
   return -1;
+}
+function structBox(t) { // a built structure's tap box in world points, from its art's ground point
+  const g = stC(t), n = SZ(t.id), hw = t.id === 'comb' ? tune.combWidth * 0.42 : t.id === 'fountain' ? tune.fountainWidth * 0.385 : 60, ht = t.id === 'comb' ? tune.combWidth * 0.85 : t.id === 'fountain' ? tune.fountainWidth * 0.64 : 100;
+  return { x: g.x - hw, y: g.y - ht, w: hw * 2, h: ht + TH * n / 2 };
 }
 function freeCellNear(id = null) { // the free cell nearest the middle of the screen; with a structure's id, the free square it needs (returned as its middle)
   const w = toWorld(W / 2, H / 2 + 60), ij = toIJ(w.x, w.y), n = id ? SZ(id) : 1;
@@ -830,15 +849,16 @@ const BUILDS = [
     info() { const r = this.room(), all = 4 * state.lots; return state.lots ? `${all - r} de ${all} feitos` : 'sem terreno'; } },
 ];
 const placeCell = P => ({ i: Math.floor(P.i), j: Math.floor(P.j) }); // a bed being placed snaps to the cell under it
-function bldOk(k, i, j) { // the hive or the greenhouse standing at (i, j): on land you have, clear of the beds, the structures, the other building, the scenery and the decorations; skipStruct: the index of the structure being moved
-  const r = 1 + tune.decoSceneryGap / 2 - 0.05, near = (a, b, R) => Math.hypot(i - a, j - b) < R, others = Object.keys(BLD).filter(x => x !== k).map(x => BLD[x]()), land = landRects();
-  for (const [a, b] of [[0, 0], [-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]]) if (!land.some(R => inRect(R, i + a, j + b))) return false;
-  if (state.plots.some(p => owned(p) && near(p.i + 0.5, p.j + 0.5, r))) return false;
-  if (state.structs.some(t => near(t.i + SZ(t.id) / 2, t.j + SZ(t.id) / 2, r + (SZ(t.id) - 1) / 2))) return false;
-  if (others.some(o => near(o.i, o.j, tune.buildingGap))) return false;
-  if (DECOR.some(([, key]) => near(tune[key + 'I'], tune[key + 'J'], tune.buildingSceneryGap))) return false;
-  if (state.fences.some(q => fenceDist(i, j, fenceParse(q)) < tune.fenceBuildingGap)) return false;
-  return !state.decos.some(d => near(d.i, d.j, r));
+function bldOk(k, i, j) { // a building with its middle near (i, j): the square of whole cells it snaps to free, like beds (it may move onto its own cells)
+  const c = bldCell0(k, bldSnap1(k, i), bldSnap1(k, j)), land = landRects(), m = 0.2, cx = c.i + c.n / 2, cy = c.j + c.n / 2;
+  for (let a = 0; a <= 2 * c.n; a++) for (let b = 0; b <= 2 * c.n; b++) if (!land.some(r => inRect(r, c.i + a / 2, c.j + b / 2))) return false;
+  for (let a = 0; a < c.n; a++) for (let b = 0; b < c.n; b++) {
+    const ci = c.i + a, cj = c.j + b;
+    if (state.plots.some(p => owned(p) && p.i === ci && p.j === cj) || structCell(ci, cj) || inBld(ci + 0.5, cj + 0.5, 0, k)) return false;
+  }
+  if (DECOR.some(([, key]) => Math.hypot(cx - tune[key + 'I'], cy - tune[key + 'J']) < tune.buildingSceneryGap + (c.n - 1) / 2)) return false;
+  if (state.fences.some(q => fenceDist(cx, cy, fenceParse(q)) < c.n / 2 - 0.05)) return false;
+  return !state.decos.some(d => d.i > c.i - m && d.i < c.i + c.n + m && d.j > c.j - m && d.j < c.j + c.n + m);
 }
 function cancelPlace() { const P = state.place; state.place = null; if (P && P.from < 0 && !P.struct && !P.bld) state.tab = P.bed ? 'garden' : 'deco'; sfx.tap(); } // a new bed or decoration called off: back to the tab it came from
 const turnPlace = () => { const P = state.place; if (!P || P.bed) return; P.f = P.f ? 0 : 1; sfx.tap(); }; // Girar: what is being placed faces the other way
@@ -864,7 +884,7 @@ function placeOk(i, j, skip = -1) { // free grass: on land you have, off the bed
   if (!landRects().some(r => i > r.i0 + m && i < r.i1 - m && j > r.j0 + m && j < r.j1 - m)) return false;
   if (state.plots.some(p => owned(p) && i > p.i - m && i < p.i + 1 + m && j > p.j - m && j < p.j + 1 + m)) return false;
   if (state.structs.some(t => i > t.i - m && i < t.i + SZ(t.id) + m && j > t.j - m && j < t.j + SZ(t.id) + m)) return false;
-  if ([HIVE, LAB, NEST].some(o => near(o.i, o.j, 1 + tune.decoSceneryGap / 2))) return false;
+  if (inBld(i, j, m)) return false;
   if (DECOR.some(([, key]) => near(tune[key + 'I'], tune[key + 'J'], tune.decoSceneryGap))) return false;
   if (state.fences.some(k => fenceDist(i, j, fenceParse(k)) < tune.fenceDecoGap)) return false;
   return !state.decos.some((d, k) => k !== skip && near(d.i, d.j, tune.decoGap));
@@ -908,7 +928,7 @@ function confirmStruct() { // put down a structure: a new one is paid now, with 
 function confirmBld() { // the hive or the greenhouse in its new place, facing the way it was turned
   const P = state.place;
   if (!bldOk(P.bld, P.i, P.j)) { toast('Escolha um lugar livre no terreno'); sfx.no(); return false; }
-  (state.bld = state.bld || {})[P.bld] = { i: P.i, j: P.j, f: P.f ? 1 : 0 }; state.place = null;
+  const at = bldSnap(P.bld, P); (state.bld = state.bld || {})[P.bld] = { i: at.i, j: at.j, f: P.f ? 1 : 0 }; state.place = null;
   if (P.bld === 'hive') { const h = hiveBox(); state.hivePop = 1; state.bees.forEach(b => { if (b.st === 'back') fly(b, h.door, 'back'); }); float(h.top.x, h.top.y - 20, 'No lugar novo!', '#2f7a12'); } // bees on their way home turn to the new door
   else { const lb = houseBox(P.bld); state[P.bld + 'Pop'] = 1; float(lb.bx, lb.top - 20, 'No lugar novo!', '#2f7a12'); }
   sfx.plant(); events.push({ type: 'move', what: P.bld }); save(); return true;
@@ -962,7 +982,7 @@ function fenceDist(pi, pj, e) { // tiles from a point to a piece
 function fenceOk(e) { // a piece on land you have, clear of the buildings, the fixed scenery and the decorations
   const land = landRects(), m = fenceMid(e);
   if (![...fenceEnds(e), [m.i, m.j]].every(([i, j]) => land.some(r => inRect(r, i, j)))) return false;
-  if ([HIVE, LAB, NEST].some(o => fenceDist(o.i, o.j, e) < tune.fenceBuildingGap)) return false;
+  if (Object.keys(BLD).some(k => { const B = BLD[k](); return fenceDist(B.i, B.j, e) < BSZ(k) / 2 - 0.05; })) return false; // along a building's edge, never through it
   if (DECOR.some(([, key]) => fenceDist(tune[key + 'I'], tune[key + 'J'], e) < tune.fenceDecoGap)) return false;
   return !state.decos.some(d => fenceDist(d.i, d.j, e) < tune.fenceDecoGap);
 }
@@ -1716,7 +1736,7 @@ function doorBees(d, dir, ph = 0) {
 }
 /** A structure's art: drawn width, its ground point at (ax, ay) of the sprite; water: its water is drawn in code. */
 function structArt(id) {
-  return { throne: { w: 118, ax: 0.5, ay: 0.863, crown: [0.32, 0.07] }, fountain: { w: tune.fountainWidth, ax: 0.5, ay: tune.fountainGround, water: true }, apiary: { w: tune.apiaryWidth, ax: 0.5, ay: tune.apiaryGround, bees: true }, nest: { w: NEST_ART_W, ax: 0.5, ay: tune.nestGround, bees: true }, sundial: { w: tune.sundialWidth, ax: 0.5, ay: tune.sundialGround, dial: [0.41, 0.27, 0.34, 0.18, -0.65] }, comb: { w: tune.combWidth, ax: tune.combAx ?? 0.5, ay: tune.combGround ?? 0.9 } }[id];
+  return { throne: { w: tune.throneWidth ?? 118, ax: 0.5, ay: 0.863, crown: [0.32, 0.07] }, fountain: { w: tune.fountainWidth, ax: 0.5, ay: tune.fountainGround, water: true }, apiary: { w: tune.apiaryWidth, ax: 0.5, ay: tune.apiaryGround, bees: true }, nest: { w: NEST_ART_W, ax: 0.5, ay: tune.nestGround, bees: true }, sundial: { w: tune.sundialWidth, ax: 0.5, ay: tune.sundialGround, dial: [0.41, 0.27, 0.34, 0.18, -0.65] }, comb: { w: tune.combWidth, ax: tune.combAx ?? 0.5, ay: tune.combGround ?? 0.9 } }[id];
 }
 function drawStruct(id, x, y, k = 1, lit = true, t = null, fl = t ? t.f : 0, bare = false) { // fl: turned (drawn mirrored); bare: the Ninho on the map (drawn by drawNest)
   ctx.save(); ctx.translate(x, y); ctx.scale(fl ? -k : k, k);
@@ -1828,24 +1848,24 @@ function decoSway(d) {
 }
 const SWAY_KEY = { trees: 'swayTree', bushes: 'swayBush', flowers: 'swayFlower' }; // rocks stay still
 function placeBox(P) { // the sprite box of what is being placed
-  if (P.bld) return P.bld === 'hive' ? hiveBox(P) : houseBox(P.bld, P);
-  if (P.struct) { const c = structCell0(P), n = SZ(P.struct), g = iso(c.i + n / 2, c.j + n / 2), w = P.struct === 'comb' ? tune.combWidth * 0.84 : P.struct === 'fountain' ? tune.fountainWidth * 0.69 : 108, h = P.struct === 'comb' ? tune.combWidth : P.struct === 'fountain' ? tune.fountainWidth * 0.86 : 134; return { x: g.x - w / 2, y: g.y - h * 0.75, w, h }; }
+  if (P.bld) { const N = bldSnap(P.bld, P); return P.bld === 'hive' ? hiveBox(N) : houseBox(P.bld, N); }
+  if (P.struct) { const c = structCell0(P), g = stG(P.struct, c.i, c.j), w = P.struct === 'comb' ? tune.combWidth * 0.84 : P.struct === 'fountain' ? tune.fountainWidth * 0.69 : 108, h = P.struct === 'comb' ? tune.combWidth : P.struct === 'fountain' ? tune.fountainWidth * 0.86 : 134; return { x: g.x - w / 2, y: g.y - h * 0.75, w, h }; }
   if (!P.bed) return decoBox(P);
   const c = iso(placeCell(P).i + 0.5, placeCell(P).j + 0.5), h = PLOT_W * 159 / 220;
   return { x: c.x - PLOT_W / 2, y: c.y - h * 0.49, w: PLOT_W, h };
 }
 function drawPlacing() { // the decoration or bed being placed: a green ring (or cell) where it can stand, red where it cannot
   const P = state.place, good = placeGood(P), bob = Math.abs(Math.sin(state.t * 4)) * 4;
-  if (P.bld) { // the hive or the greenhouse: a ring on the ground and the building over it, turned as it will stand
-    const g = iso(P.i, P.j);
-    ctx.save(); ctx.beginPath(); ctx.ellipse(g.x, g.y, 84, 42, 0, 0, Math.PI * 2);
+  if (P.bld) { // a building: the cells it will take and the building over them, turned as it will stand
+    const N = bldSnap(P.bld, P), c = bldCell0(P.bld, N.i, N.j);
+    ctx.save(); ctx.beginPath(); cellPath(c.i, c.j, c.n);
     ctx.fillStyle = good ? 'rgba(92,191,42,0.3)' : 'rgba(232,69,46,0.35)'; ctx.fill();
     ctx.setLineDash([8, 6]); ctx.lineDashOffset = -state.t * 20; ctx.lineWidth = 3; ctx.strokeStyle = good ? '#5cbf2a' : '#e8452e'; ctx.stroke(); ctx.restore();
-    ctx.save(); ctx.globalAlpha = good ? 0.95 : 0.6; ctx.translate(0, -6 - bob); if (P.bld === 'hive') drawHive(P); else if (P.bld === 'lab') drawLab(P); else drawNest(P); ctx.restore();
+    ctx.save(); ctx.globalAlpha = good ? 0.95 : 0.6; ctx.translate(0, -6 - bob); if (P.bld === 'hive') drawHive(N); else if (P.bld === 'lab') drawLab(N); else drawNest(N); ctx.restore();
     return;
   }
   if (P.struct) {
-    const { i, j } = structCell0(P), n = SZ(P.struct), g = iso(i + n / 2, j + n / 2);
+    const { i, j } = structCell0(P), n = SZ(P.struct), g = stG(P.struct, i, j);
     ctx.save(); ctx.beginPath(); rectPath({ i0: i, i1: i + n, j0: j, j1: j + n });
     ctx.fillStyle = good ? 'rgba(92,191,42,0.3)' : 'rgba(232,69,46,0.35)'; ctx.fill();
     ctx.setLineDash([8, 6]); ctx.lineDashOffset = -state.t * 20; ctx.lineWidth = 3; ctx.strokeStyle = good ? '#5cbf2a' : '#e8452e'; ctx.stroke(); ctx.restore();
@@ -2163,8 +2183,7 @@ function drawDevGridOver() { // over everything, so the room taken shows through
   const mv = state.place && state.place.bld;
   for (const [key, o] of Object.entries(BLD)) { // a building: its base (it must stand on land) and the room decorations keep from it
     if (mv === key) continue; const b = o();
-    ctx.beginPath(); cellPath(b.i - 0.6, b.j - 0.6, 1.2); ctx.fillStyle = `rgba(${GRID_COL.bld},0.18)`; ctx.fill(); ctx.strokeStyle = `rgba(${GRID_COL.bld},0.95)`; ctx.stroke();
-    ring(b.i, b.j, 1 + tune.decoSceneryGap / 2, 'bld');
+    const c = bldCell0(key, b.i, b.j); ctx.beginPath(); cellPath(c.i, c.j, c.n); ctx.fillStyle = `rgba(${GRID_COL.bld},0.28)`; ctx.fill(); ctx.strokeStyle = `rgba(${GRID_COL.bld},0.95)`; ctx.stroke(); // its square of cells
   }
   state.decos.forEach((d, k) => { // a decoration: its foot, and half the gap two of them keep (two rings may touch, never cross)
     if (movingDeco(k)) return; const p = iso(d.i, d.j);
@@ -2216,11 +2235,70 @@ function drawPetals() { // petals carried across the land by the wind, turning a
   }
   ctx.restore();
 }
+// ---- Shadows: each sprite's silhouette, blurred once and kept, laid on the ground under everything ----
+// The blur is done once per sprite and size, never per frame: a frame only copies the kept shadows.
+const SHADOW_CACHE = new Map();
+function shadowSprite(n, w) { // the blurred black silhouette of sprite n drawn w wide: a canvas, made once
+  const im = IMG[n]; if (!ok(im) || w < 2) return null;
+  const bl = Math.max(0, Math.round(tune.shadowBlur)), key = n + '|' + Math.round(w) + '|' + bl;
+  let c = SHADOW_CACHE.get(key); if (c) return c;
+  if (SHADOW_CACHE.size > 300) SHADOW_CACHE.clear(); // sliders make new sizes: keep it bounded
+  const h = w * im.naturalHeight / im.naturalWidth, pad = bl * 2 + 2;
+  c = document.createElement('canvas'); c.width = Math.ceil(w + pad * 2); c.height = Math.ceil(h + pad * 2);
+  const g = c.getContext('2d');
+  if (bl) g.filter = `blur(${bl}px)`; g.drawImage(im, pad, pad, w, h); g.filter = 'none';
+  g.globalCompositeOperation = 'source-in'; g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height);
+  c.pad = pad; c.sh = h; SHADOW_CACHE.set(key, c); return c;
+}
+// Each kind's shadow can be moved and sized by hand (tweak panel: Editar sombras): sh<Kind>X/Y move it (world points), sh<Kind>W/H stretch it.
+const SHADOW_KINDS = { Hive: 'Colmeia', Lab: 'Estufa', Nest: 'Ninho', Comb: 'Casa do Favo', Fountain: 'Fonte', Apiary: 'Apiário', Throne: 'Trono', Sundial: 'Relógio de Sol', Tree: 'Árvores', Bush: 'Plantas', Flower: 'Flores', Rock: 'Pedras' };
+const DECO_SH = { trees: 'Tree', bushes: 'Bush', flowers: 'Flower', rocks: 'Rock' };
+const shV = (kind, a, d) => tune['sh' + kind + a] ?? d;
+function shadowList() { // every shadow on the map: its kind, sprite, ground point, drawn width, ground point in the sprite and whether turned
+  const L = [], mv = state.place && state.place.bld;
+  if (mv !== 'hive') { const h = hiveBox(); L.push({ kind: 'Hive', n: 'hive', gx: h.x + h.w / 2, gy: h.y + h.h - 30, w: h.w, ay: (h.h - 30) / h.h, ax: 0.5, f: !!HIVE.f }); }
+  if (mv !== 'lab' && ok(IMG.greenhouse)) { const b = labBox(), k = ghK(), gh = GH.w * IMG.greenhouse.naturalHeight / IMG.greenhouse.naturalWidth; L.push({ kind: 'Lab', n: 'greenhouse', gx: b.bx, gy: b.by, w: GH.w, ay: GH.ay * k / gh, ax: GH.ax / GH.sw, f: !!LAB.f }); }
+  if (mv !== 'nest') { const b = nestBox(); L.push({ kind: 'Nest', n: 'struct-nest', gx: b.bx, gy: b.by, w: tune.nestWidth, ay: tune.nestGround, ax: 0.5, f: !!NEST.f }); }
+  state.structs.forEach((t, k) => {
+    if (state.place && state.place.struct && state.place.from === k) return;
+    const A = structArt(t.id); if (!A) return; const g = stC(t);
+    L.push({ kind: t.id[0].toUpperCase() + t.id.slice(1), n: 'struct-' + t.id, gx: g.x, gy: g.y, w: A.w, ay: A.ay, ax: A.ax, f: !!t.f });
+  });
+  state.decos.forEach((d, k) => { if (movingDeco(k)) return; const b = decoBox(d), p = iso(d.i, d.j); L.push({ kind: DECO_SH[DECO_BY[d.id].cat] || 'Bush', n: d.id, gx: p.x, gy: p.y, w: b.w, ay: (b.h - 8) / b.h, ax: 0.5, f: !!d.f }); });
+  return L;
+}
+/** The transform that lays a shadow on the ground: from its ground point (moved by sh<Kind>X/Y), stretched by sh<Kind>W/H, falling toward the front. */
+function shadowAt(s, g = ctx) {
+  g.translate(s.gx + shV(s.kind, 'X', 0), s.gy + shV(s.kind, 'Y', 0)); g.scale(shV(s.kind, 'W', 1), shV(s.kind, 'H', 1));
+  g.transform(1, 0, -tune.shadowShear, -tune.shadowSquash, 0, 0); // flipped onto the ground in front: the light comes from behind, high up
+}
+/** Lays one shadow (from shadowList) on the ground: the sprite's blurred silhouette, kept. */
+function castShadow(s) {
+  const c = shadowSprite(s.n, s.w); if (!c) return;
+  ctx.save(); ctx.globalAlpha = tune.shadowAlpha; shadowAt(s); if (s.f) ctx.scale(-1, 1);
+  ctx.drawImage(c, -s.w * s.ax - c.pad, -c.sh * s.ay - c.pad); ctx.restore();
+}
+/** A shadow's box on screen (logical pixels): its middle and half sizes, for the tweak panel. */
+function shadowScreenBox(s) {
+  const im = IMG[s.n]; if (!ok(im)) return null;
+  const h = s.w * im.naturalHeight / im.naturalWidth, m = new DOMMatrix(); shadowAt(s, { translate: (x, y) => m.translateSelf(x, y), scale: (x, y) => m.scaleSelf(x, y), transform: (a, b, c, d, e, f) => m.multiplySelf(new DOMMatrix([a, b, c, d, e, f])) });
+  const xs = [], ys = [];
+  for (const x of [-s.w * s.ax, s.w * (1 - s.ax)]) for (const y of [-h * s.ay, h * (1 - s.ay)]) { const p = m.transformPoint({ x: s.f ? -x : x, y }), q = toScreen(p.x, p.y); xs.push(q.x); ys.push(q.y); }
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, rx: (x1 - x0) / 2, ry: (y1 - y0) / 2 };
+}
+function drawShadows() { // every building, structure and decoration on the map
+  if (!(tune.shadowAlpha > 0)) return;
+  ctx.save(); ctx.beginPath(); for (const r of landRects()) rectPath(r); ctx.clip(); // only on the land: never over the sky past the island's edge
+  for (const s of shadowList()) castShadow(s);
+  ctx.restore();
+}
 function drawWorld() {
   drawBackground();
   ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(cam.z, cam.z); ctx.translate(-cam.x, -cam.y); // the camera
   drawLotForSale(); drawIsland(); // the lot for sale lies under the island's dirt sides
   const bedShown = (p, k) => owned(p) && !(state.place && state.place.bed && state.place.from === k);
+  drawShadows();
   if (devGrid) drawDevGridUnder();
   const items = [];
   for (const [n, key] of DECOR) { const b = decorBox(n, key); items.push({ d: b.d, f: () => img(n, b.x, b.y, b.w, b.h) }); }
@@ -2928,7 +3006,7 @@ function handleTaps() {
   }
 }
 // ---- Loading: every picture loaded and decoded, and the font, before the title, so nothing pops in or stalls the first time it shows ----
-const LOAD = { done: 0, total: 1, shown: 0, t: 0, out: 0 }; // shown: the bar, easing after done / total; out: the fade to the title
+const LOAD = { done: 0, total: 1, shown: 0, t: 0, out: 0 }; // shown: the bar, easing after done / total; out: the fade into the game
 const LOAD_FADE = 0.35, LOAD_GIVE_UP = 20; // seconds: the fade; how long before the title comes anyway (a file that never answers)
 function preload() {
   const list = Object.values(IMG), one = () => { LOAD.done++; };
@@ -2956,11 +3034,12 @@ const scenes = {
       LOAD.shown = Math.min(LOAD.done / LOAD.total, LOAD.shown + dt * 1.6); // never faster than the files, never a jump
       const ready = LOAD.shown >= 1 && LOAD.t >= tune.loadMinSeconds;
       if (ready || LOAD.t >= LOAD_GIVE_UP) LOAD.out += dt;
-      if (LOAD.out >= LOAD_FADE) scene = 'title';
-      if (LOAD.out > 0) scenes.title.update(dt); // the garden behind the title starts moving as it shows
+      if (LOAD.out > 0 && !LOAD.began) { LOAD.began = true; reset(); load(); fitStructs(); events.push({ type: 'start' }); } // straight into the saved garden, no title card
+      if (LOAD.out >= LOAD_FADE) { scene = 'play'; startAudio(); return; } // sound waits for the first tap or key if the browser asks for one
+      if (LOAD.out > 0) update(dt); // the garden starts moving as it shows
     },
     draw() {
-      if (LOAD.out > 0) scenes.title.draw(); // the title shows through as the loading screen fades
+      if (LOAD.out > 0) scenes.play.draw(); // the garden shows through as the loading screen fades
       ctx.save(); ctx.globalAlpha = 1 - Math.min(1, LOAD.out / LOAD_FADE); drawLoading(); ctx.restore();
     },
   },
@@ -3072,6 +3151,9 @@ window.game = {
     get on() { return devGrid; },
     set on(v) { devGrid = !!v; },
   },
+  shadows: { // for the tweak panel's Editar sombras: each shadow's kind and box on screen
+    items() { return scene === 'play' && tune.shadowAlpha > 0 ? shadowList().map(s => { const b = shadowScreenBox(s); return b && { key: s.kind, name: 'Sombra: ' + SHADOW_KINDS[s.kind], ...b, unit: cam.z }; }).filter(Boolean) : []; },
+  },
   layout: { // for the tweak panel's Mover objetos: the movable scenery, front-most last, and screen ↔ tile maths
     items() {
       const list = [
@@ -3079,6 +3161,11 @@ window.game = {
         { name: 'Estufa', key: 'lab', box: () => scr(labBox()), d: LAB.i + LAB.j },
         { name: 'Ninho de Operárias', key: 'nest', box: () => scr(nestBox()), d: NEST.i + NEST.j },
         ...DECOR.map(([n, key, name]) => ({ name, key, box: () => scr(decorBox(n, key)), d: decorBox(n, key).d })),
+        ...state.structs.map((t, k) => ({ // a built structure: its art's size and place on its cells are config values (cfg); dragging moves it to other cells in this save
+          name: STRUCT_BY[t.id].name, key: 'struct' + k, cfg: t.id, box: () => scr(structBox(t)), d: t.i + t.j + SZ(t.id),
+          at: () => ({ i: t.i + SZ(t.id) / 2, j: t.j + SZ(t.id) / 2 }),
+          move(i, j) { const n = SZ(t.id), ci = Math.round(i - n / 2), cj = Math.round(j - n / 2); if ((ci !== t.i || cj !== t.j) && structFits(t.id, ci, cj, k)) { t.i = ci; t.j = cj; save(); } },
+        })),
       ];
       return list.sort((a, b) => a.d - b.d);
     },
