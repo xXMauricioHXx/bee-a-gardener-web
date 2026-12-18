@@ -86,6 +86,20 @@ After play: Falta um pouco de vida, as construções, tirando a fonte, são muit
 After play: Remova todas as sombras
 After play: Adicionar uma tela de loading para carregar todos os objetos
 After play: No modo desenvolvedor poderia mostrar o grid do terreno, só pra eu ver quanto de espaço cada coisa ocupa
+After play: O Ninho de Operárias ocupa mais de 1 quadrado; deixar do mesmo tamanho ocupando só 1 quadrado da grade
+After play: Fazer o mesmo com todos os objetos, para que se encaixem na grade de forma correta; as decorações podem ficar de fora por enquanto
+After play: Quero mudar a posição da imagem da colmeia dentro das 4 casas
+After play: Valores do painel mantidos (iteração 113): Colmeia maior (hiveWidth 230) e imagem assentada nas 4 casas (hiveArtX -5, hiveArtY 31)
+After play: Valores do painel para a Estufa (iteração 114): mantidos o tamanho (labWidth 215) e a imagem (labArtY -7); o lugar escolhido (i 0,43, j 5,5) ficava fora da ilha inicial, então ela continua nas casas i 0–1, j 2–3, por escolha. O Ninho, que desde a iteração 110 ficava metade fora da ilha inicial, passa para a casa (2, 0)
+After play: A Casa do Favo não dá para mover no painel de ajuste (Mover objetos)
+After play: Valores do painel mantidos (iteração 116): Casa do Favo combWidth 210, combArtX -9, combArtY 25; Trono throneWidth 95, throneArtY 9; Fonte fountainArtX -1, fountainArtY 14; Relógio de Sol sundialArtX -1, sundialArtY 4 (labI/J do painel ignorados: o lugar antigo, fora da ilha inicial)
+After play: Acho que dá pra voltar com as sombras
+After play: Gostaria de mover as sombras
+After play: Valores do painel mantidos (iteração 119): sombra da Colmeia X -26, Y -42, L 1,03, A 1,18; da Casa do Favo X -14, Y -15, A 1,24; do Apiário X -12, Y -11, L 1,24 (labI/J ignorados de novo)
+After play: Valores do painel mantidos (iteração 120): sombra da Estufa X 45, Y 20, L 1,43, A 1,72
+After play: Valores do painel mantidos (iteração 121): sombra da Fonte X 8, Y -18, L 1,08, A 1,76
+After play: Valores do painel mantidos (iteração 122): sombra do Trono X -4, Y -5, L 1,01, A 0,91
+After play: Remover a tela intermediária (título com Toque para começar): depois do loading, ir direto para o jogo
 
 **Pitch:** Um jardim aconchegante visto de cima, onde você planta flores e suas abelhas operárias voam sozinhas para buscar néctar e pólen, enquanto a colmeia transforma tudo em mel e cresce devagar. *(inferred (strong))*
 
@@ -183,6 +197,13 @@ Não há como perder. Por volta do minuto 3, o armazém de néctar enche e a con
 - [x] Sem sombras (iteração 106): todas as sombras do mundo foram tiradas, a pedido: as no formato dos objetos, as manchas de contato (e o Editar sombras do painel), as das nuvens, as embaixo das abelhas, a das estruturas nos menus e a sombra desfocada embaixo da ilha; os ajustes shadow*, sh<Tipo>* e cloud* saíram do config.js. Ficam a sombra do ponteiro do Relógio de Sol (ela marca a hora) e a dos cartões da interface. As linhas de sombra acima são histórico
 - [x] Tela de carregamento (iteração 107): antes do título, espera todas as imagens do jogo carregarem e serem decodificadas e a fonte chegar, com uma barra de mel enchendo, uma abelha voando na ponta e a porcentagem; some suavemente mostrando o título por baixo. Fica pelo menos loadMinSeconds (0,8 s) para não piscar; um arquivo que falha conta como pronto; depois de 20 s vai para o título de qualquer jeito
 - [x] Grade do terreno no modo desenvolvedor (iteração 109): no painel de ajuste (tecla `), o botão Mostrar grade desenha as casas do terreno e o espaço de cada coisa pelas mesmas regras da colocação: canteiros (laranja) e estruturas (azul) em casas inteiras, pintadas por baixo e contornadas por cima da arte; colmeia, estufa e ninho (vermelho) com a base que precisa estar no terreno e, tracejado, a distância que as decorações guardam; decorações (verde) com o pé e, tracejado, metade da distância mínima entre duas. Só para quem ajusta: o jogador não vê
+- [x] Ninho em uma casa só (iteração 110): o Ninho de Operárias fica no meio de uma casa da grade e ocupa só ela, com a arte do mesmo tamanho; ao mover, encaixa na casa sob o dedo e precisa dela inteira livre, como um canteiro; canteiros, estruturas, decorações e cercas podem encostar nela. Começa na casa (0, 4)
+- [x] Prédios na grade (iteração 111): Colmeia e Estufa encaixam num quadrado de 2×2 casas e o Ninho em 1 casa (hiveCells, labCells, nestCells); ao mover, cada um encaixa nas casas mais próximas do dedo e precisa delas inteiras livres, como canteiros e estruturas; canteiros, estruturas, decorações, cercas e outros prédios podem encostar, nunca ficar por cima. A grade de desenvolvedor mostra essas casas. Começam em Colmeia (0–1, 0–1), Estufa (0–1, 2–3), Ninho (0, 4). Canteiros e estruturas já encaixavam; decorações seguem livres
+- [x] Ajuste da imagem nos prédios (iteração 112): hiveArtX/Y, labArtX/Y e nestArtX/Y movem só a imagem da Colmeia, da Estufa e do Ninho sobre as casas que ocupam (porta, toque e abelhas acompanham); no painel de ajuste, em Mover objetos, as setas de um prédio mudam esses valores (Shift: 10 por vez) e o rótulo mostra "arte x, y". Só para quem ajusta
+- [x] Estruturas no Mover objetos (iteração 115): Casa do Favo, Fonte, Apiário, Trono e Relógio de Sol construídos entram no Mover objetos do painel: [ ] muda a largura da arte (throneWidth novo; combWidth e fountainWidth vão até 400), as setas movem a arte nas casas (<id>ArtX/Y, iguais para todas do mesmo tipo) e arrastar muda as casas dela no jogo salvo (casa inteira, só onde cabe). Só para quem ajusta
+- [x] Sombras de volta (iteração 117): cada prédio, estrutura e decoração tem a sombra no próprio formato, caindo no chão para a frente e para a direita, com a borda suave; o desfoque é feito uma vez por imagem e tamanho e guardado, então cada quadro só copia as sombras prontas (o que derrubava o FPS antes era desfocar a tela toda a cada quadro). Ficam só sobre o terreno. Ajustes: shadowAlpha (0 desliga), shadowBlur, shadowShear, shadowSquash
+- [x] Editar sombras (iteração 118): no painel de ajuste, o botão Editar sombras mostra a área de cada sombra; arrastar move, as alças (direita e embaixo) esticam, setas movem 1 ponto (Shift 10), [ ] largura e - = altura. Vale para todas do mesmo tipo: Colmeia, Estufa, Ninho, Casa do Favo, Fonte, Apiário, Trono, Relógio de Sol, Árvores, Plantas, Flores e Pedras (sh<Tipo>X/Y/W/H). Só para quem ajusta
+- [x] Direto para o jogo (iteração 123): a tela de carregamento some mostrando o jardim salvo, sem o cartão de título; o som começa no primeiro toque ou tecla, quando o navegador exige. O título só aparece com ?scene=title
 
 ## Your systems
 - plantar flores nos canteiros · in the slice

@@ -96,13 +96,13 @@
     if (L()) { // Mover objetos: this game's scenery can be dragged on the island
       moverBtn = el('button', FONT + 'width:100%;background:#333;border:1px solid #666;border-radius:3px;padding:4px;margin-bottom:4px', 'Mover objetos');
       moverBtn.id = 'tune-move'; moverBtn.addEventListener('click', () => { setMoving(!moving); moverBtn.blur(); });
-      panel.append(moverBtn, el('div', 'color:#bbb;margin-bottom:8px', 'Arraste um objeto. Setas: ajuste fino (Shift: maior). [ ]: tamanho. Esc: soltar. Save copia tudo.'));
+      panel.append(moverBtn, el('div', 'color:#bbb;margin-bottom:8px', 'Arraste um objeto. Setas: ajuste fino (Shift: maior); num prédio, movem só a imagem dentro das casas. [ ]: tamanho. Esc: soltar. Save copia tudo.'));
     }
     if (window.game && window.game.grid) { // Mostrar grade: the land's cells and the room each thing takes, drawn by the game
       const gridBtn = el('button', FONT + 'width:100%;background:#333;border:1px solid #666;border-radius:3px;padding:4px;margin-bottom:4px', '');
       const showGrid = () => { const on = window.game.grid.on; gridBtn.style.background = on ? '#357' : '#333'; gridBtn.textContent = on ? 'Mostrar grade: ligado' : 'Mostrar grade'; };
       gridBtn.id = 'tune-grid'; gridBtn.addEventListener('click', () => { window.game.grid.on = !window.game.grid.on; showGrid(); gridBtn.blur(); }); showGrid();
-      panel.append(gridBtn, el('div', 'color:#bbb;margin-bottom:8px', 'Casas do terreno. Laranja: canteiros. Azul: estruturas (casas inteiras). Vermelho: colmeia, estufa e ninho (base e, tracejado, a distância das decorações). Verde: decorações (pé e, tracejado, metade da distância entre duas).'));
+      panel.append(gridBtn, el('div', 'color:#bbb;margin-bottom:8px', 'Casas do terreno. Laranja: canteiros. Azul: estruturas (casas inteiras). Vermelho: colmeia, estufa e ninho (as casas que ocupam). Verde: decorações (pé e, tracejado, metade da distância entre duas).'));
     }
     if (SH()) { // Editar sombras: this game's shadows can be moved and resized by hand
       shadeBtn = el('button', FONT + 'width:100%;background:#333;border:1px solid #666;border-radius:3px;padding:4px;margin-bottom:4px', 'Editar sombras');
@@ -158,14 +158,16 @@
   // Each item's position and width are <key>I, <key>J and <key>Width in config.js; Save copies them
   // with the rest. The game draws the outlines through window.DEV_OVERLAY, set only while this is on.
   const L = () => window.game && window.game.layout;
-  let moving = false, sel = null, drag = null, moverBtn = null;
+  let moving = false, sel = null, selIt = null, drag = null, moverBtn = null;
+  const pre = it => it.cfg || it.key; // the config prefix of an item (several structures of a kind share theirs)
   const trio = key => [key + 'I', key + 'J', key + 'Width'];
+  const hasArt = key => !!(CONFIG[key + 'ArtX'] && CONFIG[key + 'ArtY']); // a building on the grid: the arrows move its art on its cells
   const setv = (k, v) => { const c = CONFIG[k]; c.value = snap(k, Math.min(c.max, Math.max(c.min, v))); if (rows[k]) show(k); moved(k); };
   const inside = (p, b) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
   function pick(p) { const items = L().items(); for (let n = items.length - 1; n >= 0; n--) if (inside(p, items[n].box())) return items[n]; return null; }
   function setMoving(on) {
     if (on && shading) setShading(false);
-    moving = on && !!L(); sel = null; drag = null;
+    moving = on && !!L(); sel = null; selIt = null; drag = null;
     window.DEV_OVERLAY = moving ? overlay : null;
     if (moverBtn) { moverBtn.style.background = moving ? '#357' : '#333'; moverBtn.textContent = moving ? 'Mover objetos: ligado' : 'Mover objetos'; }
   }
@@ -174,7 +176,10 @@
     L().items().forEach(it => {
       const b = it.box(), on = sel === it.key;
       g.setLineDash(on ? [] : [6, 4]); g.lineWidth = on ? 3 : 1.5; g.strokeStyle = on ? '#ff3d7f' : 'rgba(255,255,255,0.9)'; g.strokeRect(b.x, b.y, b.w, b.h);
-      const [ki, kj, kw] = trio(it.key), t = on ? `${it.name}  i ${CONFIG[ki].value}  j ${CONFIG[kj].value}  largura ${CONFIG[kw].value}` : it.name;
+      const k = pre(it), [ki, kj, kw] = trio(k), at = it.at && it.at();
+      const where = CONFIG[ki] && CONFIG[kj] ? `  i ${CONFIG[ki].value}  j ${CONFIG[kj].value}` : at ? `  casa ${at.i}, ${at.j}` : '';
+      const size = CONFIG[kw] ? `  largura ${CONFIG[kw].value}` : '', art = hasArt(k) ? `  arte ${CONFIG[k + 'ArtX'].value}, ${CONFIG[k + 'ArtY'].value}` : '';
+      const t = on ? `${it.name}${where}${size}${art}` : it.name;
       const w = g.measureText(t).width + 12; g.setLineDash([]); g.fillStyle = on ? 'rgba(160,20,70,0.9)' : 'rgba(20,20,20,0.6)'; g.fillRect(b.x, b.y - 22, w, 20); g.fillStyle = '#fff'; g.fillText(t, b.x + 6, b.y - 7);
     });
     g.fillStyle = 'rgba(20,20,20,0.8)'; g.fillRect(8, 690, 640, 24); g.fillStyle = '#fff';
@@ -186,22 +191,29 @@
     const p = L().toLogical(e.clientX, e.clientY);
     if (p.x < 0 || p.y < 0 || p.x > 1280 || p.y > 720) return;
     e.stopPropagation(); e.preventDefault(); // the game never sees a tap while moving
-    const it = pick(p); sel = it ? it.key : null;
-    if (it) { if (L().free) L().free(it.key); const [ki, kj] = trio(it.key); drag = { p, i: CONFIG[ki].value, j: CONFIG[kj].value }; }
+    const it = pick(p); sel = it ? it.key : null; selIt = it;
+    if (it && it.move) { const a = it.at(); drag = { p, i: a.i, j: a.j, it }; } // a structure: moved in this save, by whole cells
+    else if (it) { if (L().free) L().free(it.key); const [ki, kj] = trio(it.key); drag = { p, i: CONFIG[ki].value, j: CONFIG[kj].value }; }
   }, true);
   addEventListener('pointermove', e => {
     if (!moving || !drag) return;
     e.stopPropagation();
     const p = L().toLogical(e.clientX, e.clientY), d = L().toIJ(p.x - drag.p.x, p.y - drag.p.y), [ki, kj] = trio(sel);
+    if (drag.it) { drag.it.move(drag.i + d.i, drag.j + d.j); return; }
     setv(ki, drag.i + d.i); setv(kj, drag.j + d.j);
   }, true);
   addEventListener('pointerup', e => { if (drag) { drag = null; e.stopPropagation(); } }, true);
   addEventListener('keydown', e => {
     if (!moving || !sel || (panel && panel.contains(e.target))) return;
-    const [ki, kj, kw] = trio(sel), f = e.shiftKey ? 10 : 1;
-    const nudge = (dx, dy) => { const d = L().toIJ(dx * 2 * f, dy * 2 * f); setv(ki, CONFIG[ki].value + d.i); setv(kj, CONFIG[kj].value + d.j); };
+    const k = selIt ? pre(selIt) : sel, [ki, kj, kw] = trio(k), f = e.shiftKey ? 10 : 1;
+    const nudge = (dx, dy) => {
+      if (hasArt(k)) { setv(k + 'ArtX', CONFIG[k + 'ArtX'].value + dx * f); setv(k + 'ArtY', CONFIG[k + 'ArtY'].value + dy * f); return; }
+      if (!CONFIG[ki] || !CONFIG[kj]) return;
+      const d = L().toIJ(dx * 2 * f, dy * 2 * f); setv(ki, CONFIG[ki].value + d.i); setv(kj, CONFIG[kj].value + d.j);
+    };
+    const size = dw => { if (CONFIG[kw]) setv(kw, CONFIG[kw].value + dw); };
     const act = { ArrowLeft: () => nudge(-1, 0), ArrowRight: () => nudge(1, 0), ArrowUp: () => nudge(0, -1), ArrowDown: () => nudge(0, 1),
-      BracketLeft: () => setv(kw, CONFIG[kw].value - f), BracketRight: () => setv(kw, CONFIG[kw].value + f), Escape: () => { sel = null; } }[e.code];
+      BracketLeft: () => size(-f), BracketRight: () => size(f), Escape: () => { sel = null; selIt = null; } }[e.code];
     if (!act) return;
     e.preventDefault(); e.stopPropagation(); act();
   }, true);
@@ -248,21 +260,21 @@
     if (!p || p.x < 0 || p.y < 0 || p.x > 1280 || p.y > 720) return;
     e.stopPropagation(); e.preventDefault(); // the game never sees a tap while editing
     const hit = shPick(p); shSel = hit ? hit.it.key : null;
-    if (hit) { const [kx, ky] = four(shSel); shDrag = { p, mode: hit.mode, it: hit.it, x: CONFIG[kx].value, y: CONFIG[ky].value }; }
+    if (hit) { const [kx, ky, kw, kh] = four(shSel); shDrag = { p, mode: hit.mode, it: hit.it, x: CONFIG[kx].value, y: CONFIG[ky].value, w: CONFIG[kw].value, h: CONFIG[kh].value }; }
   }, true);
   addEventListener('pointermove', e => {
     if (!shading || !shDrag) return;
     e.stopPropagation();
     const p = window.game.layout.toLogical(e.clientX, e.clientY), d = shDrag, it = d.it, u = Math.max(1e-3, it.unit), [kx, ky, kw, kh] = four(shSel);
-    if (d.mode === 'move') { setv(kx, d.x + (p.x - d.p.x) / u * (it.f ? -1 : 1)); setv(ky, d.y + (p.y - d.p.y) / u); }
-    else if (d.mode === 'w') setv(kw, Math.abs(p.x - it.x) / u);
-    else setv(kh, Math.abs(p.y - it.y) / u);
+    if (d.mode === 'move') { setv(kx, d.x + (p.x - d.p.x) / u); setv(ky, d.y + (p.y - d.p.y) / u); } // unit: screen pixels per world point
+    else if (d.mode === 'w') setv(kw, d.w * Math.abs(p.x - it.x) / Math.max(1, it.rx)); // the handle follows the pointer: the stretch grows with it
+    else setv(kh, d.h * Math.abs(p.y - it.y) / Math.max(1, it.ry));
   }, true);
   addEventListener('pointerup', e => { if (shDrag) { shDrag = null; e.stopPropagation(); } }, true);
   addEventListener('keydown', e => {
     if (!shading || !shSel || (panel && panel.contains(e.target))) return;
-    const [kx, ky, kw, kh] = four(shSel), f = e.shiftKey ? 10 : 1, s = 0.002 * f, add = (k, v) => setv(k, CONFIG[k].value + v);
-    const act = { ArrowLeft: () => add(kx, -s), ArrowRight: () => add(kx, s), ArrowUp: () => add(ky, -s), ArrowDown: () => add(ky, s),
+    const [kx, ky, kw, kh] = four(shSel), f = e.shiftKey ? 10 : 1, s = 0.01 * f, add = (k, v) => setv(k, CONFIG[k].value + v);
+    const act = { ArrowLeft: () => add(kx, -f), ArrowRight: () => add(kx, f), ArrowUp: () => add(ky, -f), ArrowDown: () => add(ky, f),
       BracketLeft: () => add(kw, -s), BracketRight: () => add(kw, s), Minus: () => add(kh, -s), Equal: () => add(kh, s), Escape: () => { shSel = null; } }[e.code];
     if (!act) return;
     e.preventDefault(); e.stopPropagation(); act();

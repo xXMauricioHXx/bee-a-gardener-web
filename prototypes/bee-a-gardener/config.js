@@ -68,6 +68,24 @@ window.CONFIG = {
 
   loadMinSeconds: { value: 0.8, min: 0, max: 5, step: 0.1 },      // the loading screen stays at least this long, so it never just flashes
 
+  // ---- Shadows: each sprite's own shape, blurred once and kept (a frame only copies them) ----
+  shadowAlpha: { value: 0.25, min: 0, max: 0.8, step: 0.01 },     // how dark the shadows are (0: no shadows)
+  shadowBlur: { value: 5, min: 0, max: 20, step: 1 },              // how soft their edges are, in points
+  shadowShear: { value: 0.7, min: -2, max: 2, step: 0.05 },         // how far they lean sideways as they fall toward the front (+ right, - left)
+  shadowSquash: { value: 0.35, min: 0.1, max: 1, step: 0.01 },     // how flat they lie on the ground (1: as tall as the sprite)
+  // sh<Kind>X/Y move one kind's shadows (world points, + right, + down); sh<Kind>W/H stretch them (1: as cast). Editar sombras in the tweak panel sets them
+  shHiveX: { value: -26, min: -150, max: 150, step: 1 }, shHiveY: { value: -42, min: -150, max: 150, step: 1 }, shHiveW: { value: 1.03, min: 0.1, max: 3, step: 0.01 }, shHiveH: { value: 1.18, min: 0.1, max: 3, step: 0.01 },
+  shLabX: { value: 45, min: -150, max: 150, step: 1 }, shLabY: { value: 20, min: -150, max: 150, step: 1 }, shLabW: { value: 1.43, min: 0.1, max: 3, step: 0.01 }, shLabH: { value: 1.72, min: 0.1, max: 3, step: 0.01 },
+  shNestX: { value: 0, min: -150, max: 150, step: 1 }, shNestY: { value: 0, min: -150, max: 150, step: 1 }, shNestW: { value: 1, min: 0.1, max: 3, step: 0.01 }, shNestH: { value: 1, min: 0.1, max: 3, step: 0.01 },
+  shCombX: { value: -14, min: -150, max: 150, step: 1 }, shCombY: { value: -15, min: -150, max: 150, step: 1 }, shCombW: { value: 1, min: 0.1, max: 3, step: 0.01 }, shCombH: { value: 1.24, min: 0.1, max: 3, step: 0.01 },
+  shFountainX: { value: 8, min: -150, max: 150, step: 1 }, shFountainY: { value: -18, min: -150, max: 150, step: 1 }, shFountainW: { value: 1.08, min: 0.1, max: 3, step: 0.01 }, shFountainH: { value: 1.76, min: 0.1, max: 3, step: 0.01 },
+  shApiaryX: { value: -12, min: -150, max: 150, step: 1 }, shApiaryY: { value: -11, min: -150, max: 150, step: 1 }, shApiaryW: { value: 1.24, min: 0.1, max: 3, step: 0.01 }, shApiaryH: { value: 1, min: 0.1, max: 3, step: 0.01 },
+  shThroneX: { value: -4, min: -150, max: 150, step: 1 }, shThroneY: { value: -5, min: -150, max: 150, step: 1 }, shThroneW: { value: 1.01, min: 0.1, max: 3, step: 0.01 }, shThroneH: { value: 0.91, min: 0.1, max: 3, step: 0.01 },
+  shSundialX: { value: 0, min: -150, max: 150, step: 1 }, shSundialY: { value: 0, min: -150, max: 150, step: 1 }, shSundialW: { value: 1, min: 0.1, max: 3, step: 0.01 }, shSundialH: { value: 1, min: 0.1, max: 3, step: 0.01 },
+  shTreeX: { value: 0, min: -150, max: 150, step: 1 }, shTreeY: { value: 0, min: -150, max: 150, step: 1 }, shTreeW: { value: 1, min: 0.1, max: 3, step: 0.01 }, shTreeH: { value: 1, min: 0.1, max: 3, step: 0.01 },
+  shBushX: { value: 0, min: -150, max: 150, step: 1 }, shBushY: { value: 0, min: -150, max: 150, step: 1 }, shBushW: { value: 1, min: 0.1, max: 3, step: 0.01 }, shBushH: { value: 1, min: 0.1, max: 3, step: 0.01 },
+  shFlowerX: { value: 0, min: -150, max: 150, step: 1 }, shFlowerY: { value: 0, min: -150, max: 150, step: 1 }, shFlowerW: { value: 1, min: 0.1, max: 3, step: 0.01 }, shFlowerH: { value: 1, min: 0.1, max: 3, step: 0.01 },
+  shRockX: { value: 0, min: -150, max: 150, step: 1 }, shRockY: { value: 0, min: -150, max: 150, step: 1 }, shRockW: { value: 1, min: 0.1, max: 3, step: 0.01 }, shRockH: { value: 1, min: 0.1, max: 3, step: 0.01 },
   // ---- Life: the buildings breathe, honey drips, glass gleams, bees come and go; butterflies and petals in the garden ----
   breathAmp: { value: 0.012, min: 0, max: 0.05, step: 0.001 },    // how much a building swells as it breathes (share of its height; stone ones stay still)
   breathSpeed: { value: 1.6, min: 0, max: 6, step: 0.1 },          // how fast (radians a second: 1.6 is one breath in about 4 s)
@@ -108,7 +126,6 @@ window.CONFIG = {
   fenceCost: { value: 5, min: 0, max: 100000, step: 1 },          // pollen for each piece (one cell side); decoRefund of it comes back when taken away
   fenceHeight: { value: 30, min: 10, max: 80, step: 1 },          // how tall the fence stands, px
   fencePostW: { value: 11, min: 4, max: 40, step: 1 },            // a post's width, px
-  fenceBuildingGap: { value: 0.9, min: 0, max: 3, step: 0.05 },   // the closest a fence may pass the hive, the greenhouse and the nest, in tiles
   fenceDecoGap: { value: 0.25, min: 0, max: 2, step: 0.05 },      // the closest a fence may pass a decoration or a fixed tree, in tiles
 
   // ---- Hive: nectar storage and honey making ----
@@ -382,7 +399,7 @@ window.CONFIG = {
   fountainTilt: { value: 0, min: -15, max: 15, step: 0.5 },
   apiaryTilt: { value: 0, min: -15, max: 15, step: 0.5 },
   nestTilt: { value: 0, min: -15, max: 15, step: 0.5 },
-  fountainWidth: { value: 188, min: 60, max: 240, step: 1 },     // the fountain's art: drawn width
+  fountainWidth: { value: 188, min: 60, max: 400, step: 1 },     // the fountain's art: drawn width
   fountainCells: { value: 2, min: 1, max: 3, step: 1 },        // ...the square of cells it takes on the ground (2: 2x2), so nothing is placed under it
   fountainGround: { value: 0.77, min: 0.5, max: 1, step: 0.01 },  // ...the height in its frame where it touches the ground (0 top, 1 bottom)
   fountainFill: { value: 1.2, min: 0.1, max: 6, step: 0.1 },      // ...seconds its water takes to rise when it turns on, and to drain when its tank runs dry
@@ -412,7 +429,7 @@ window.CONFIG = {
   combBees: { value: 2, min: 1, max: 20, step: 1 },            // bees that leave the flowers to make one Favo
   combTime: { value: 600, min: 5, max: 86400, step: 5 },       // seconds one Favo takes at Nv 1 (also while away)
   combTimeLevel: { value: 0.88, min: 0.3, max: 1, step: 0.01 }, // ...x this for every level past 1
-  combWidth: { value: 196, min: 40, max: 200, step: 1 },        // its art's drawn width (assets/struct-comb.png)
+  combWidth: { value: 210, min: 40, max: 400, step: 1 },        // its art's drawn width (assets/struct-comb.png)
   combCells: { value: 2, min: 1, max: 3, step: 1 },            // ...the square of cells it takes on the ground (2: 2x2), so nothing is placed under it
   combGround: { value: 0.88, min: 0.5, max: 1, step: 0.01 },      // ...the height in its frame where it touches the ground (0 top, 1 bottom)
   combAx: { value: 0.45, min: 0.2, max: 0.8, step: 0.01 },       // ...the point across its frame that stands on the cell's middle (the frame rack sticks out right)
@@ -440,9 +457,9 @@ window.CONFIG = {
   // ---- Scenery layout: where each building and tree stands (tile i, tile j) and its drawn width
   // in px. Move them in the tweak panel (` key, or ?tune): "Mover objetos" drags them on the island.
   // hiveI/J and labI/J are where the hive and the greenhouse start: once the player moves one (Mover), the save keeps its place.
-  hiveI: { value: 1.16, min: -1, max: 7, step: 0.01 },
-  hiveJ: { value: 1.09, min: -1, max: 5.5, step: 0.01 },
-  hiveWidth: { value: 196, min: 40, max: 400, step: 1 },
+  hiveI: { value: 1.01, min: -1, max: 7, step: 0.01 },
+  hiveJ: { value: 0.99, min: -1, max: 5.5, step: 0.01 },
+  hiveWidth: { value: 230, min: 40, max: 400, step: 1 },
   hiveChimneyX: { value: 0.23, min: 0, max: 1, step: 0.005 },    // where the chimney's mouth is in the hive's sprite (share of its width, from the left)
   hiveChimneyY: { value: 0.07, min: 0, max: 1, step: 0.005 },    // ...and of its height, from the top
   smokePuffs: { value: 4, min: 0, max: 10, step: 1 },             // little clouds out of the chimney at once (0: none)
@@ -451,14 +468,35 @@ window.CONFIG = {
   smokeDrift: { value: 18, min: -80, max: 80, step: 1 },          // how far the wind carries it to the right, in px
   smokeSize: { value: 11, min: 2, max: 30, step: 0.5 },            // its size, in px, when it leaves the chimney (it grows as it rises)
   smokeAlpha: { value: 0.8, min: 0, max: 1, step: 0.05 },
-  labI: { value: 0.6, min: -1, max: 7, step: 0.01 },             // the Research Lab greenhouse
-  labJ: { value: 2.44, min: -1, max: 5.5, step: 0.01 },
-  labWidth: { value: 200, min: 40, max: 400, step: 1 },
-  nestI: { value: 0.57, min: -1, max: 7, step: 0.01 },            // the Ninho de Operárias (bee research)
-  nestJ: { value: 3.89, min: -1, max: 5.5, step: 0.01 },
+  labI: { value: 1, min: -1, max: 7, step: 0.01 },             // the Research Lab greenhouse
+  labJ: { value: 3, min: -1, max: 5.5, step: 0.01 },
+  labWidth: { value: 215, min: 40, max: 400, step: 1 },
+  nestI: { value: 2.5, min: -1, max: 7, step: 0.01 },            // the Ninho de Operárias (bee research)
+  nestJ: { value: 0.5, min: -1, max: 5.5, step: 0.01 },
   nestWidth: { value: 96, min: 40, max: 300, step: 1 },          // ...its art's drawn width
   nestGround: { value: 0.86, min: 0.5, max: 1, step: 0.01 },        // ...the height in its frame where it touches the ground (0 top, 1 bottom)
-  buildingGap: { value: 1.8, min: 0.5, max: 4, step: 0.1 },       // the closest the hive and the greenhouse may stand to each other when moved, in tiles
+  hiveCells: { value: 2, min: 1, max: 4, step: 1 },              // the hive's square of whole cells on the grid, on a side
+  labCells: { value: 2, min: 1, max: 4, step: 1 },               // ...the greenhouse's
+  nestCells: { value: 1, min: 1, max: 4, step: 1 },              // ...the Ninho's
+  // <k>ArtX/Y move a building's art on its cells without moving the cells (world points; + right, + down). Mover objetos: the arrows set them
+  hiveArtX: { value: -5, min: -120, max: 120, step: 1 },
+  hiveArtY: { value: 31, min: -120, max: 120, step: 1 },
+  labArtX: { value: 0, min: -120, max: 120, step: 1 },
+  labArtY: { value: -7, min: -120, max: 120, step: 1 },
+  nestArtX: { value: 0, min: -120, max: 120, step: 1 },
+  nestArtY: { value: 0, min: -120, max: 120, step: 1 },
+  // the same for the structures: every one of a kind shares its values. Mover objetos: the arrows set them
+  combArtX: { value: -9, min: -120, max: 120, step: 1 },
+  combArtY: { value: 25, min: -120, max: 120, step: 1 },
+  fountainArtX: { value: -1, min: -120, max: 120, step: 1 },
+  fountainArtY: { value: 14, min: -120, max: 120, step: 1 },
+  apiaryArtX: { value: 0, min: -120, max: 120, step: 1 },
+  apiaryArtY: { value: 0, min: -120, max: 120, step: 1 },
+  throneArtX: { value: 0, min: -120, max: 120, step: 1 },
+  throneArtY: { value: 9, min: -120, max: 120, step: 1 },
+  sundialArtX: { value: -1, min: -120, max: 120, step: 1 },
+  sundialArtY: { value: 4, min: -120, max: 120, step: 1 },
+  throneWidth: { value: 95, min: 40, max: 300, step: 1 },        // the Trono's art: drawn width
   buildingSceneryGap: { value: 0.6, min: 0.1, max: 3, step: 0.05 }, // ...and to the fixed trees and bushes (a bush stands 0.75 from the greenhouse where it starts)
   treeBI: { value: -0.05, min: -1, max: 7, step: 0.01 },          // the tree at the back left
   treeBJ: { value: 0.35, min: -1, max: 5.5, step: 0.01 },
