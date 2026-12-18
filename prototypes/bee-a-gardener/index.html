@@ -133,6 +133,17 @@ function codeIcon(n, draw) {
   const im = new Image(); im.src = c.toDataURL(); IMG[n] = im;
 }
 const hexPath = (g, cx, cy, r) => { g.beginPath(); for (let n = 0; n < 6; n++) { const a = Math.PI / 6 + n * Math.PI / 3; g[n ? 'lineTo' : 'moveTo'](cx + r * Math.cos(a), cy + r * Math.sin(a)); } g.closePath(); };
+// icon-mead (the Hidromel): an amber bottle with a cork and a honeycomb label, drawn in code
+codeIcon('icon-mead', g => {
+  g.lineJoin = 'round'; g.lineWidth = 6; g.strokeStyle = '#6a3a0a';
+  g.beginPath(); g.moveTo(52, 22); g.lineTo(76, 22); g.lineTo(76, 44); g.quadraticCurveTo(102, 56, 102, 82); g.lineTo(102, 108); g.quadraticCurveTo(102, 122, 88, 122);
+  g.lineTo(40, 122); g.quadraticCurveTo(26, 122, 26, 108); g.lineTo(26, 82); g.quadraticCurveTo(26, 56, 52, 44); g.closePath();
+  const gr = g.createLinearGradient(26, 0, 102, 0); gr.addColorStop(0, '#f7a93a'); gr.addColorStop(1, '#c4620e'); g.fillStyle = gr; g.fill(); g.stroke();
+  g.fillStyle = 'rgba(255,244,200,0.6)'; g.beginPath(); g.moveTo(36, 74); g.quadraticCurveTo(40, 62, 50, 56); g.lineTo(52, 62); g.quadraticCurveTo(44, 68, 42, 78); g.lineTo(42, 110); g.lineTo(36, 110); g.closePath(); g.fill();
+  g.fillStyle = '#c08a58'; g.beginPath(); g.roundRect(48, 6, 32, 20, 5); g.fill(); g.lineWidth = 5; g.stroke();
+  g.fillStyle = '#fff1c9'; g.beginPath(); g.roundRect(42, 80, 44, 30, 7); g.fill(); g.lineWidth = 4; g.stroke();
+  hexPath(g, 64, 95, 9); g.fillStyle = '#f5b52a'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#b8690a'; g.stroke();
+});
 // icon-comb (the Favo) is your art: assets/icon-comb.png
 // icon-seal (the Selo) is your art too: assets/icon-seal.png
 const ok = im => im && im.complete && im.naturalWidth > 0;
@@ -488,7 +499,8 @@ function fmtTime(s) { s = Math.floor(s); const h = Math.floor(s / 3600), m = Mat
 
 // ---- Rules ------------------------------------------------------------------------------
 let scene, state;
-const mult = () => 1 + structEff('throne'); // the Trono da Rainha, while it burns pollen
+const mult = () => (1 + structEff('throne')) * (1 + partyOn() * (tune.partyBoost ?? 0)); // the Trono da Rainha, while it burns pollen; a Festa (Brinde de Hidromel) on top
+const partyOn = () => state && state.party > 0 ? 1 : 0;
 const cap = () => tune.storeBase * Math.pow(tune.storeGrowth, state.up.store - 1);
 const interval = () => Math.max(tune.minInterval, tune.convertInterval * Math.pow(tune.speedFactor, state.up.speed - 1));
 const batch = () => tune.convertBatch * Math.pow(tune.batchGrowth ?? 1.25, state.up.speed - 1) * mult(); // grows by a share per level, as the nectar coming in does; the Trono speeds the hive as much as it speeds the bees
@@ -653,7 +665,7 @@ function reset() {
     disp: { honey: tune.startHoney, nectar: 0, pollen: 0, xp: 0 },
     win: { honey: 0, pollen: 0, t: 0 }, rateHoney: 0, ratePollen: 0, rateNectar: 0, saveT: 0,
     res: Object.fromEntries(RES.map(r => [r.id, 0])), lab: null, nestRun: null, bldLv: { hive: 1, lab: 1, nest: 1 }, bldRun: { hive: null, lab: null, nest: null }, pinTip: null, labCat: 'flowers', labCd: 0, labPop: 0, nestCd: 0, nestPop: 0,
-    goods: { comb: 0 }, seals: 0, sealBees: 0, orders: [], orderDay: -1, swapDay: -1,
+    goods: { comb: 0, mead: 0 }, seals: 0, sealBees: 0, orders: [], orderDay: -1, swapDay: -1, party: 0,
   };
   for (let k = 0; k < tune.startBees; k++) state.bees.push(newBee());
   camHome();
@@ -680,13 +692,14 @@ const STRUCTS = [
   { id: 'apiary', name: 'Apiário', what: 'mais vagas de abelha', multi: true },
   { id: 'sundial', name: 'Relógio de Sol', what: 'ganhos enquanto fora', noTank: true }, // levels, but no tank: it never goes out
   { id: 'comb', name: 'Casa do Favo', what: 'faz favos de mel', noTank: true, prod: true, level: () => tune.combLevel }, // prod: makes goods with honey, bees and time
+  { id: 'cellar', name: 'Adega', what: 'faz hidromel', noTank: true, prod: true, level: () => tune.cellarLevel }, // Favos + honey + time make Hidromel; no bees
 ];
 /** The highest level a structure can reach. */
 /** In a menu, a structure drawn at scale k: the Casa do Favo shrunk to the others' width, whatever its size on the map. */
-const uiK = (id, k) => id === 'comb' ? k * 104 / tune.combWidth : id === 'fountain' ? k * 156 / tune.fountainWidth : id === 'sundial' ? k * 84 / tune.sundialWidth : k; // menus keep their size when the art grows
-const structMax = id => id === 'comb' ? tune.combMaxLevel : tune.structMaxLevel;
+const uiK = (id, k) => id === 'comb' ? k * 104 / tune.combWidth : id === 'cellar' ? k * 104 / tune.cellarWidth : id === 'fountain' ? k * 156 / tune.fountainWidth : id === 'sundial' ? k * 84 / tune.sundialWidth : k; // menus keep their size when the art grows
+const structMax = id => id === 'comb' || id === 'cellar' ? tune[id + 'MaxLevel'] : tune.structMaxLevel;
 /** How many cells a structure takes on each side: the Casa do Favo combCells and the Fonte fountainCells (2: a 2x2 square), the others 1. */
-const SZ = id => id === 'comb' ? Math.max(1, Math.round(tune.combCells ?? 2)) : id === 'fountain' ? Math.max(1, Math.round(tune.fountainCells ?? 2)) : 1;
+const SZ = id => id === 'comb' || id === 'cellar' ? Math.max(1, Math.round(tune[id + 'Cells'] ?? 2)) : id === 'fountain' ? Math.max(1, Math.round(tune.fountainCells ?? 2)) : 1;
 /** Moves each structure that no longer fits where it stands (an old save, before it grew to a bigger square) to the nearest square it fits. */
 function fitStructs() {
   state.structs.forEach((t, k) => { if (structFits(t.id, t.i, t.j, k)) return; let best = null, bd = Infinity;
@@ -748,12 +761,53 @@ function finishComb(t, j, quiet = false) {
   toast('Favo de mel pronto!', '#2f7a12'); sfx.level(); events.push({ type: 'comb', have: state.goods.comb });
 }
 
-// ---- Encomendas: orders for Favos. Each period (orderHours of real time) the board fills up to ordersPerDay;
+// ---- Adega: Favos + honey + time ferment into Hidromel. No bees: the barrels work alone ----
+/** How many barrels the Adega fills at once at its level. */
+const cellarSlots = t => Math.min(tune.cellarMaxSlots, 1 + Math.floor((t.lv - 1) / tune.cellarSlotsEvery));
+/** Seconds one Hidromel ferments at the Adega's level. */
+const cellarTime = t => tune.cellarTime * Math.pow(tune.cellarTimeLevel, t.lv - 1);
+/** Honey one Hidromel costs: it grows with every chapter, as the Favo's does. */
+const cellarHoney = () => Math.ceil(tune.cellarHoney * Math.pow(tune.cellarHoneyGrowth, state.swarms));
+/** The working slots and time of a production structure (Casa do Favo or Adega). */
+const prodSlots = t => t.id === 'cellar' ? cellarSlots(t) : combSlots(t);
+/** Starts one Hidromel: pays the Favos and the honey into a barrel. */
+function startMead() {
+  const t = structOf('cellar'); if (!t) return false;
+  if (t.jobs.length >= cellarSlots(t)) { toast('Todos os barris ocupados: evolua a Adega'); sfx.no(); return false; }
+  if (state.goods.comb < tune.cellarCombs) { toast(`Precisa de ${tune.cellarCombs} favos: faça na Casa do Favo`); sfx.no(); return false; }
+  const c = cellarHoney(); if (state.honey < c) { toast('Falta mel'); sfx.no(); return false; }
+  state.honey -= c; state.goods.comb -= tune.cellarCombs; const s = cellarTime(t); t.jobs.push({ left: s, total: s, bees: 0 });
+  const g = stC(t); float(g.x, g.y - 110, 'Fermentando...', '#9a3a12', 'icon-mead');
+  sfx.buy(); events.push({ type: 'meadStart', jobs: t.jobs.length }); save(); return true;
+}
+/** One Hidromel is ready: it goes to your store. */
+function finishMead(t, j, quiet = false) {
+  t.jobs.splice(t.jobs.indexOf(j), 1); state.goods.mead++;
+  if (quiet) return;
+  const g = stC(t); float(g.x, g.y - 110, '+1 Hidromel', '#9a3a12', 'icon-mead'); t.pop = 1;
+  toast('Hidromel pronto!', '#2f7a12'); sfx.level(); events.push({ type: 'mead', have: state.goods.mead });
+}
+/** Brinde: 1 Hidromel throws a Festa (more of everything for partySeconds, stacking up to partyMaxSeconds). */
+function toastMead() {
+  if (state.goods.mead < 1) { toast('Falta hidromel: faça na Adega'); sfx.no(); return false; }
+  if (state.party >= tune.partyMaxSeconds - 1) { toast('A festa já está no máximo'); sfx.no(); return false; }
+  state.goods.mead--; state.party = Math.min(tune.partyMaxSeconds, state.party + tune.partySeconds);
+  const h = hiveBox().top; float(h.x, h.y - 30, `Festa! +${pct(tune.partyBoost)}%`, '#c0392b', 'icon-mead');
+  toast(`Um brinde! Festa na colmeia: +${pct(tune.partyBoost)}% de tudo`, '#2f7a12'); sfx.level(); events.push({ type: 'party', left: state.party }); save(); return true;
+}
+
+// ---- Encomendas: orders for Favos (and Hidromel, once the Adega stands). Each period (orderHours of real time) the board fills up to ordersPerDay;
 // one left undone stays, so missing a day costs nothing. One free swap a period.
 /** The period we are in: whole orderHours since the epoch, on the local clock (24: it turns at local midnight). */
 const orderPeriod = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / (tune.orderHours * 3600000));
-/** A new order: 1 to orderMaxItems Favos, paid in Royal Jelly and Selos for each. */
-function newOrder() { const n = 1 + Math.floor(rng() * tune.orderMaxItems); return { n, jelly: n * tune.orderJellyPer, seals: n * tune.orderSealsPer }; }
+/** A new order: 1 to orderMaxItems Favos, paid in Royal Jelly and Selos for each; once the Adega stands, an orderMeadChance share asks for 1 to orderMeadMax Hidromel instead, paid more. */
+function newOrder() {
+  if (structOf('cellar') && rng() < tune.orderMeadChance) { const n = 1 + Math.floor(rng() * tune.orderMeadMax); return { n, jelly: n * tune.orderMeadJellyPer, seals: n * tune.orderMeadSealsPer, kind: 'mead' }; }
+  const n = 1 + Math.floor(rng() * tune.orderMaxItems); return { n, jelly: n * tune.orderJellyPer, seals: n * tune.orderSealsPer };
+}
+/** What an order asks for: 'mead' (Hidromel) or 'comb' (Favos), and its icon. */
+const orderGood = o => o.kind === 'mead' ? 'mead' : 'comb';
+const goodIcon = g => g === 'mead' ? 'icon-mead' : 'icon-comb';
 /** Fills the board when a new period starts (only once the Casa do Favo stands). */
 function refreshOrders() {
   const s = state; if (!structOf('comb')) return;
@@ -762,12 +816,12 @@ function refreshOrders() {
   while (s.orders.length < tune.ordersPerDay) { s.orders.push(newOrder()); added++; }
   if (added && scene === 'play') toast('Encomendas novas no quadro!', '#2f7a12');
 }
-const orderReady = o => state.goods.comb >= o.n;
-/** Hands in an order's Favos for its Royal Jelly and Selos. */
+const orderReady = o => state.goods[orderGood(o)] >= o.n;
+/** Hands in an order's Favos (or Hidromel) for its Royal Jelly and Selos. */
 function deliverOrder(k) {
-  const o = state.orders[k]; if (!o) return false;
-  if (!orderReady(o)) { toast(`Faltam ${o.n - state.goods.comb} favo(s)`); sfx.no(); return false; }
-  state.goods.comb -= o.n; state.jelly += o.jelly; state.seals += o.seals; state.orders.splice(k, 1);
+  const o = state.orders[k]; if (!o) return false; const g = orderGood(o);
+  if (!orderReady(o)) { toast(`Faltam ${o.n - state.goods[g]} ${g === 'mead' ? 'hidromel' : 'favo(s)'}`); sfx.no(); return false; }
+  state.goods[g] -= o.n; state.jelly += o.jelly; state.seals += o.seals; state.orders.splice(k, 1);
   float(1126, 300, `+${o.seals}`, '#c42a1c', 'icon-seal'); toast(`Encomenda entregue: +${o.jelly} Geleia, +${o.seals} Selos`, '#2f7a12');
   sfx.level(); events.push({ type: 'order', n: o.n, jelly: o.jelly, seals: o.seals }); save(); return true;
 }
@@ -833,7 +887,7 @@ function structAt(x, y) { // the structure under a world point
   return -1;
 }
 function structBox(t) { // a built structure's tap box in world points, from its art's ground point
-  const g = stC(t), n = SZ(t.id), hw = t.id === 'comb' ? tune.combWidth * 0.42 : t.id === 'fountain' ? tune.fountainWidth * 0.385 : 60, ht = t.id === 'comb' ? tune.combWidth * 0.85 : t.id === 'fountain' ? tune.fountainWidth * 0.64 : 100;
+  const g = stC(t), n = SZ(t.id), hw = t.id === 'comb' || t.id === 'cellar' ? tune[t.id + 'Width'] * 0.42 : t.id === 'fountain' ? tune.fountainWidth * 0.385 : 60, ht = t.id === 'comb' || t.id === 'cellar' ? tune[t.id + 'Width'] * 0.85 : t.id === 'fountain' ? tune.fountainWidth * 0.64 : 100;
   return { x: g.x - hw, y: g.y - ht, w: hw * 2, h: ht + TH * n / 2 };
 }
 function freeCellNear(id = null) { // the free cell nearest the middle of the screen; with a structure's id, the free square it needs (returned as its middle)
@@ -1368,7 +1422,7 @@ function save() {
       swarms: s.swarms, xp: s.xp, level: s.level, beesBought: s.beesBought, bees: s.bees.length, up: s.up, flowerLv: s.flowerLv,
       plots: s.plots.map(p => [p.open ? 1 : 0, p.flower, p.built ? 1 : 0, p.i, p.j]), goalDone: s.goalDone, missions: s.missions, mDel: s.mDel, mv: 2, bldLv: s.bldLv, bldRun: s.bldRun,
       rateHoney: s.rateHoney, ratePollen: s.ratePollen, muted, res: s.res, lab: s.lab, nestRun: s.nestRun, lots: s.lots, avatar: s.avatar, structs: s.structs.map(t => [t.id, t.lv, t.i, t.j, Math.round(t.fuel), t.mode, t.auto ? 1 : 0, t.f ? 1 : 0, (t.jobs || []).map(j => [+j.left.toFixed(1), j.total, j.bees])]),
-      goods: s.goods, seals: s.seals, sealBees: s.sealBees, orders: s.orders, orderDay: s.orderDay, swapDay: s.swapDay, decos: s.decos.map(d => [d.id, +d.i.toFixed(3), +d.j.toFixed(3), d.paid || 0, d.f ? 1 : 0]), fences: s.fences,
+      goods: s.goods, seals: s.seals, sealBees: s.sealBees, orders: s.orders, orderDay: s.orderDay, swapDay: s.swapDay, party: Math.round(s.party), decos: s.decos.map(d => [d.id, +d.i.toFixed(3), +d.j.toFixed(3), d.paid || 0, d.f ? 1 : 0]), fences: s.fences,
       bld: s.bld && Object.fromEntries(Object.entries(s.bld).map(([k, b]) => [k, [+b.i.toFixed(3), +b.j.toFixed(3), b.f ? 1 : 0]])),
     }));
   } catch (e) { /* private mode: play on without saving */ }
@@ -1393,11 +1447,11 @@ function load() {
   if (Array.isArray(d.structs)) s.structs = d.structs.filter(v => Array.isArray(v) && STRUCT_BY[v[0]] && Number.isInteger(v[2]) && Number.isInteger(v[3]))
     .filter((v, k, a) => STRUCT_BY[v[0]].multi || a.findIndex(w => w[0] === v[0]) === k)
     .map(v => ({ id: v[0], lv: Math.max(1, Math.min(structMax(v[0]), Math.floor(v[1]) || 1)), i: v[2], j: v[3], fuel: Math.max(0, +v[4] || 0), mode: [0, 1, 2].includes(v[5]) ? v[5] : 1, auto: v[6] !== 0, f: v[7] ? 1 : 0, pop: 0,
-      jobs: Array.isArray(v[8]) ? v[8].filter(j => Array.isArray(j) && j.every(Number.isFinite)).map(j => ({ left: j[0], total: Math.max(1, j[1]), bees: Math.max(1, Math.floor(j[2])) })) : [] }));
-  if (d.goods && Number.isFinite(d.goods.comb)) s.goods.comb = Math.max(0, Math.floor(d.goods.comb));
+      jobs: Array.isArray(v[8]) ? v[8].filter(j => Array.isArray(j) && j.every(Number.isFinite)).map(j => ({ left: j[0], total: Math.max(1, j[1]), bees: v[0] === 'cellar' ? 0 : Math.max(1, Math.floor(j[2])) })) : [] }));
+  if (d.goods) ['comb', 'mead'].forEach(g => { if (Number.isFinite(d.goods[g])) s.goods[g] = Math.max(0, Math.floor(d.goods[g])); });
   ['seals', 'sealBees', 'orderDay', 'swapDay'].forEach(k => { if (Number.isFinite(d[k])) s[k] = Math.floor(d[k]); });
   s.sealBees = Math.max(0, Math.min(tune.sealBeeMax, s.sealBees)); s.seals = Math.max(0, s.seals);
-  if (Array.isArray(d.orders)) s.orders = d.orders.filter(o => o && [o.n, o.jelly, o.seals].every(Number.isFinite) && o.n >= 1).slice(0, tune.ordersPerDay);
+  if (Array.isArray(d.orders)) s.orders = d.orders.filter(o => o && [o.n, o.jelly, o.seals].every(Number.isFinite) && o.n >= 1).map(o => ({ n: o.n, jelly: o.jelly, seals: o.seals, ...(o.kind === 'mead' ? { kind: 'mead' } : {}) })).slice(0, tune.ordersPerDay);
   s.structs.forEach(t => { if (!tank(t) && t.fuel > 0) { s.pollen += t.fuel; t.fuel = 0; } }); // an Apiário from an older save: its tank comes back as pollen
   if (Array.isArray(d.plots)) d.plots.forEach((v, k) => {
     const p = s.plots[k]; if (!p || !Array.isArray(v)) return;
@@ -1433,6 +1487,10 @@ function load() {
     if (t) { let made = 0; for (const j of t.jobs.slice()) { j.left -= away; if (j.left <= 0) { finishComb(t, j, true); made++; } }
       while (t.jobs.length && t.jobs.reduce((a, j) => a + j.bees, 0) > s.bees.length - 1) t.jobs.pop(); // never more bees away than you have
       assignBees(beesWorking()); if (made) toast(`${made} favo(s) ficaram prontos enquanto você estava fora`, '#2f7a12'); }
+    const c = s.structs.find(x => x.id === 'cellar'); // the Adega's barrels fermented too
+    if (c) { let made = 0; for (const j of c.jobs.slice()) { j.left -= away; if (j.left <= 0) { finishMead(c, j, true); made++; } }
+      if (made) toast(`${made} hidromel ficaram prontos enquanto você estava fora`, '#2f7a12'); }
+    if (Number.isFinite(d.party)) s.party = Math.max(0, Math.min(tune.partyMaxSeconds, d.party - away)); // the Festa ran on while you were away
   }
   setMuted(!!d.muted);
   const away = Math.max(0, (Date.now() - (d.at || Date.now())) / 1000);
@@ -1472,6 +1530,8 @@ function update(dt) {
   for (const h of Object.keys(HOUSES)) { const run = runOf(h); if (run) { run.left -= dt; if (run.left <= 0) finishResearch(h); } }
   for (const b of Object.keys(BLD_LV)) { const run = s.bldRun[b]; if (run) { run.left -= dt; if (run.left <= 0) finishBld(b); } }
   { const t = structOf('comb'); if (t) for (const j of t.jobs.slice()) { j.left -= dt; if (j.left <= 0) finishComb(t, j); } }
+  { const t = structOf('cellar'); if (t) for (const j of t.jobs.slice()) { j.left -= dt; if (j.left <= 0) finishMead(t, j); } }
+  if (s.party > 0) { s.party = Math.max(0, s.party - dt); if (s.party <= 0 && scene === 'play') toast('A festa acabou', '#7a5a35'); }
   refreshOrders();
   if (scene === 'play') MISSIONS.forEach((m, k) => { if (!s.mNote[k] && missionReady(k)) { s.mNote[k] = true; toast('Missão pronta! Resgate em Missões', '#2f7a12'); } });
   // The hive turns nectar into honey, a batch at a time.
@@ -1737,7 +1797,7 @@ function doorBees(d, dir, ph = 0) {
 }
 /** A structure's art: drawn width, its ground point at (ax, ay) of the sprite; water: its water is drawn in code. */
 function structArt(id) {
-  return { throne: { w: tune.throneWidth ?? 118, ax: 0.5, ay: 0.863, crown: [0.32, 0.07] }, fountain: { w: tune.fountainWidth, ax: 0.5, ay: tune.fountainGround, water: true }, apiary: { w: tune.apiaryWidth, ax: 0.5, ay: tune.apiaryGround, bees: true }, nest: { w: NEST_ART_W, ax: 0.5, ay: tune.nestGround, bees: true }, sundial: { w: tune.sundialWidth, ax: 0.5, ay: tune.sundialGround, dial: [0.41, 0.27, 0.34, 0.18, -0.65] }, comb: { w: tune.combWidth, ax: tune.combAx ?? 0.5, ay: tune.combGround ?? 0.9 } }[id];
+  return { throne: { w: tune.throneWidth ?? 118, ax: 0.5, ay: 0.863, crown: [0.32, 0.07] }, fountain: { w: tune.fountainWidth, ax: 0.5, ay: tune.fountainGround, water: true }, apiary: { w: tune.apiaryWidth, ax: 0.5, ay: tune.apiaryGround, bees: true }, nest: { w: NEST_ART_W, ax: 0.5, ay: tune.nestGround, bees: true }, sundial: { w: tune.sundialWidth, ax: 0.5, ay: tune.sundialGround, dial: [0.41, 0.27, 0.34, 0.18, -0.65] }, comb: { w: tune.combWidth, ax: tune.combAx ?? 0.5, ay: tune.combGround ?? 0.9 }, cellar: { w: tune.cellarWidth, ax: tune.cellarAx ?? 0.5, ay: tune.cellarGround ?? 0.88 } }[id];
 }
 function drawStruct(id, x, y, k = 1, lit = true, t = null, fl = t ? t.f : 0, bare = false) { // fl: turned (drawn mirrored); bare: the Ninho on the map (drawn by drawNest)
   ctx.save(); ctx.translate(x, y); ctx.scale(fl ? -k : k, k);
@@ -1817,6 +1877,28 @@ function drawStruct(id, x, y, k = 1, lit = true, t = null, fl = t ? t.f : 0, bar
     path([[-39, 2], [-37, -12], [-23, -12], [-21, 2]]); fillS('#f0a312', '#7a4a10', 2);
     ctx.beginPath(); ctx.ellipse(-30, -12, 7, 3, 0, 0, Math.PI * 2); fillS('#ffd65a', '#7a4a10', 1.5);
     if (t && t.jobs && t.jobs.length) { ctx.fillStyle = '#f0a312'; for (let n = 0; n < 2; n++) { const a = (T * 0.5 + n * 0.5) % 1; ctx.globalAlpha = 1 - a; ctx.beginPath(); ctx.arc(28 - n * 14, -6 + a * 10, 2.5, 0, Math.PI * 2); ctx.fill(); } ctx.globalAlpha = 1; } // honey drips while it works
+  } else if (id === 'cellar') { // Adega, drawn in code until its art (assets/struct-cellar.png) comes: a stone-and-wood cellar house, an arched door, barrels in front
+    const q = tune.cellarWidth / 88; ctx.scale(q, q);
+    path([[-44, -6], [0, 16], [44, -6], [0, -28]]); fillS('#bdb4a2', '#6e6658'); // the stone floor
+    path([[-34, -8], [0, 8], [0, -46], [-34, -62]]); fillS(lit ? '#e6d8bc' : '#d6d0c4'); // left wall: plastered stone
+    ctx.fillStyle = 'rgba(140,120,90,0.35)'; [[-28, -20], [-8, -12], [-22, -44], [-6, -36]].forEach(([a, b]) => { ctx.beginPath(); ctx.ellipse(a, b, 4, 2.4, 0.4, 0, Math.PI * 2); ctx.fill(); }); // a few stones showing
+    path([[0, 8], [34, -8], [34, -62], [0, -46]]); fillS(lit ? '#c9a06a' : '#bfb3a0'); // right wall: planks
+    ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 1.2; for (let n = 1; n < 4; n++) { const a = n * 8.5; ctx.beginPath(); ctx.moveTo(a, 8 - a * 0.47); ctx.lineTo(a, -46 - a * 0.47); ctx.stroke(); }
+    path([[0, 8], [34, -8], [34, -62], [0, -46]]); ctx.lineWidth = 2.5; ctx.strokeStyle = '#5a3a1a'; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-26, -4); ctx.lineTo(-12, 3); ctx.lineTo(-12, -22); ctx.quadraticCurveTo(-18, -34, -26, -30); ctx.closePath(); fillS('#6a3a1a', '#4a2a10', 2); // the arched door
+    ctx.beginPath(); ctx.arc(-15, -12, 1.3, 0, Math.PI * 2); ctx.fillStyle = '#e8c15a'; ctx.fill();
+    path([[-42, -60], [0, -40], [0, -84], [-6, -88]]); fillS(lit ? '#c4521f' : '#a89488', '#7a2a10'); // the roof, two slopes
+    path([[0, -40], [42, -60], [6, -88], [0, -84]]); fillS(lit ? '#a8431a' : '#978479', '#7a2a10');
+    const barrel = (cx, cy, w, h) => { // an upright barrel: bulging staves, two iron hoops, a lid
+      ctx.beginPath(); ctx.moveTo(cx - w / 2, cy); ctx.quadraticCurveTo(cx - w / 2 - 3, cy - h / 2, cx - w / 2, cy - h); ctx.lineTo(cx + w / 2, cy - h); ctx.quadraticCurveTo(cx + w / 2 + 3, cy - h / 2, cx + w / 2, cy); ctx.closePath(); fillS(lit ? '#a8642a' : '#a09080', '#5a3a1a', 2);
+      ctx.strokeStyle = '#4a4a4a'; ctx.lineWidth = 2.2; [0.22, 0.78].forEach(f => { ctx.beginPath(); ctx.moveTo(cx - w / 2 - 1.5, cy - h * f); ctx.lineTo(cx + w / 2 + 1.5, cy - h * f); ctx.stroke(); });
+      ctx.beginPath(); ctx.ellipse(cx, cy - h, w / 2, w * 0.2, 0, 0, Math.PI * 2); fillS(lit ? '#d09050' : '#b8a898', '#5a3a1a', 1.5);
+    };
+    barrel(30, 1, 15, 19); barrel(13, 9, 16, 21);
+    if (t && t.jobs && t.jobs.length) for (let n = 0; n < 4; n++) { // bubbles rising from the barrels while they ferment
+      const a = (T * 0.6 + n / 4) % 1, bx = (n % 2 ? 30 : 13) + Math.sin(T * 3 + n) * 2, by = (n % 2 ? -18 : -12) - a * 22;
+      ctx.globalAlpha = 1 - a; ctx.beginPath(); ctx.arc(bx, by, 1.6 + a * 1.6, 0, Math.PI * 2); ctx.fillStyle = '#ffd98a'; ctx.fill(); ctx.lineWidth = 0.8; ctx.strokeStyle = '#b86a00'; ctx.stroke(); ctx.globalAlpha = 1;
+    }
   } else { // nest
     ctx.fillStyle = '#7a4a22'; ctx.fillRect(-4, -40, 8, 42); ctx.strokeStyle = '#5a3a1a'; ctx.lineWidth = 2; ctx.strokeRect(-4, -40, 8, 42);
     ctx.fillStyle = lit ? '#e8b45a' : '#cdbb9a'; ctx.fillRect(-26, -80, 52, 44); ctx.strokeStyle = '#5a3a1a'; ctx.lineWidth = 2.5; ctx.strokeRect(-26, -80, 52, 44);
@@ -1850,7 +1932,7 @@ function decoSway(d) {
 const SWAY_KEY = { trees: 'swayTree', bushes: 'swayBush', flowers: 'swayFlower' }; // rocks stay still
 function placeBox(P) { // the sprite box of what is being placed
   if (P.bld) { const N = bldSnap(P.bld, P); return P.bld === 'hive' ? hiveBox(N) : houseBox(P.bld, N); }
-  if (P.struct) { const c = structCell0(P), g = stG(P.struct, c.i, c.j), w = P.struct === 'comb' ? tune.combWidth * 0.84 : P.struct === 'fountain' ? tune.fountainWidth * 0.69 : 108, h = P.struct === 'comb' ? tune.combWidth : P.struct === 'fountain' ? tune.fountainWidth * 0.86 : 134; return { x: g.x - w / 2, y: g.y - h * 0.75, w, h }; }
+  if (P.struct) { const c = structCell0(P), g = stG(P.struct, c.i, c.j), w = P.struct === 'comb' || P.struct === 'cellar' ? tune[P.struct + 'Width'] * 0.84 : P.struct === 'fountain' ? tune.fountainWidth * 0.69 : 108, h = P.struct === 'comb' || P.struct === 'cellar' ? tune[P.struct + 'Width'] : P.struct === 'fountain' ? tune.fountainWidth * 0.86 : 134; return { x: g.x - w / 2, y: g.y - h * 0.75, w, h }; }
   if (!P.bed) return decoBox(P);
   const c = iso(placeCell(P).i + 0.5, placeCell(P).j + 0.5), h = PLOT_W * 159 / 220;
   return { x: c.x - PLOT_W / 2, y: c.y - h * 0.49, w: PLOT_W, h };
@@ -2112,7 +2194,22 @@ function drawCombCard(t, g) { // over the Casa do Favo: the Favo closest to read
     text(t.jobs.length > 1 ? `Favos ×${t.jobs.length}` : 'Favo de mel', x + 36, y + 13, 13, '#4a2f14', 'left'); text(fmtClock(j.left), x + w - 10, y + 13, 12, '#b86a00', 'right');
     rr(x + 36, y + 22, w - 46, 10, 5); ctx.fillStyle = '#e8dcc4'; ctx.fill();
     if (k > 0.02) { rr(x + 36, y + 22, (w - 46) * k, 10, 5); ctx.fillStyle = '#f5a512'; ctx.fill(); }
-  } else if (state.orders.some(orderReady)) { // an order can go out: a bobbing seal
+  } else if (state.orders.some(o => orderReady(o) && orderGood(o) === 'comb')) { // a Favo order can go out: a bobbing seal
+    const y = top - 18 + Math.sin(state.t * 4) * 4;
+    ctx.beginPath(); ctx.arc(g.x, y, 20, 0, Math.PI * 2); ctx.fillStyle = '#fff7e6'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#c42a1c'; ctx.stroke();
+    icon('icon-seal', g.x, y, 28);
+  }
+}
+function drawCellarCard(t, g) { // over the Adega: the barrel closest to ready, or a seal when a Hidromel order can be delivered
+  const top = g.y - tune.cellarWidth * 1.05, w = 150, x = g.x - w / 2;
+  if (t.jobs.length) {
+    const j = t.jobs.reduce((a, b) => a.left < b.left ? a : b), k = Math.min(1, 1 - j.left / j.total);
+    let y = top - 40; const sy = toScreen(x, y).y; if (sy < RUN_CARD_MIN_Y) y += (RUN_CARD_MIN_Y - sy) / cam.z;
+    card(x, y, w, 40, 14); icon('icon-mead', x + 20, y + 20, 26);
+    text(t.jobs.length > 1 ? `Hidromel ×${t.jobs.length}` : 'Hidromel', x + 36, y + 13, 13, '#4a2f14', 'left'); text(fmtClock(j.left), x + w - 10, y + 13, 12, '#9a3a12', 'right');
+    rr(x + 36, y + 22, w - 46, 10, 5); ctx.fillStyle = '#e8dcc4'; ctx.fill();
+    if (k > 0.02) { rr(x + 36, y + 22, (w - 46) * k, 10, 5); ctx.fillStyle = '#d9822b'; ctx.fill(); }
+  } else if (state.orders.some(o => orderReady(o) && orderGood(o) === 'mead')) {
     const y = top - 18 + Math.sin(state.t * 4) * 4;
     ctx.beginPath(); ctx.arc(g.x, y, 20, 0, Math.PI * 2); ctx.fillStyle = '#fff7e6'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#c42a1c'; ctx.stroke();
     icon('icon-seal', g.x, y, 28);
@@ -2149,9 +2246,9 @@ function drawTrails() { // the signature: a dashed path behind every bee in flig
 function drawBees() {
   const list = state.bees.slice().sort((a, b) => a.y - b.y);
   for (const b of list) {
-    const bob = Math.sin(state.t * 7 + b.phase) * 2.5;
-    const w = b.st === 'collect' ? 40 : 46;
-    drawBee(b.x, b.y + bob, w, Math.floor(state.t * 30) + b.phase, b.flip);
+    const dance = partyOn(), bob = dance ? Math.sin(state.t * 14 + b.phase) * 5 : Math.sin(state.t * 7 + b.phase) * 2.5; // in a Festa the bees dance: a quicker hop and a sway
+    const w = b.st === 'collect' ? 40 : 46, bx = b.x + (dance ? Math.sin(state.t * 6 + b.phase * 0.7) * 4 : 0);
+    drawBee(bx, b.y + bob, w, Math.floor(state.t * 30) + b.phase, b.flip);
     if (b.cargoP > 0 || b.cargoN > 0) { ctx.beginPath(); ctx.arc(b.x + (b.flip ? 10 : -10), b.y + bob + 13, 5, 0, Math.PI * 2); ctx.fillStyle = '#ffcf33'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#c98a00'; ctx.stroke(); }
   }
 }
@@ -2307,7 +2404,7 @@ function drawWorld() {
   const L = LOTS[state.lots]; if (L) items.push({ d: (L.i0 + L.i1 + L.j0 + L.j1) / 2, f: drawLotSign });
   state.decos.forEach((d, k) => { if (!movingDeco(k)) items.push({ d: d.i + d.j, f: () => drawDeco(d, k === state.decoSel) }); });
   fenceItems(items);
-  state.structs.forEach((t, k) => { if (!(state.place && state.place.struct && state.place.from === k)) { const g = stC(t); items.push({ d: t.i + t.j + SZ(t.id), f: () => { drawStruct(t.id, g.x, g.y, 1 + Math.sin((t.pop || 0) * Math.PI) * 0.08, structLit(t), t); if (t.id === 'comb') drawCombCard(t, g); } }); } });
+  state.structs.forEach((t, k) => { if (!(state.place && state.place.struct && state.place.from === k)) { const g = stC(t); items.push({ d: t.i + t.j + SZ(t.id), f: () => { drawStruct(t.id, g.x, g.y, 1 + Math.sin((t.pop || 0) * Math.PI) * 0.08, structLit(t), t); if (t.id === 'comb') drawCombCard(t, g); if (t.id === 'cellar') drawCellarCard(t, g); } }); } });
   const mv = state.place && state.place.bld; // the building being moved is drawn by drawPlacing
   if (mv !== 'hive') items.push({ d: HIVE.i + HIVE.j + 0.2, f: () => drawHive() });
   if (mv !== 'lab') items.push({ d: LAB.i + LAB.j, f: () => drawLab() });
@@ -2422,7 +2519,7 @@ function nextUnlock() {
   const L = state.level, found = [];
   FLOWERS.forEach(f => { if (!f.res && fv(f.id, 'Level') > L) found.push([fv(f.id, 'Level'), f.name]); });
   for (let n = state.lots; n < LOTS.length; n++) if (lotLevel(n) > L) found.push([lotLevel(n), `Terreno ${n + 1}`]);
-  [[tune.labLevel, 'o Laboratório'], [tune.nestLevel, 'o Ninho de Operárias'], [tune.combLevel, 'a Casa do Favo']].forEach(([lv, nm]) => { if (lv > L) found.push([lv, nm]); });
+  [[tune.labLevel, 'o Laboratório'], [tune.nestLevel, 'o Ninho de Operárias'], [tune.combLevel, 'a Casa do Favo'], [tune.cellarLevel, 'a Adega']].forEach(([lv, nm]) => { if (lv > L) found.push([lv, nm]); });
   if (!found.length) return null;
   found.sort((a, b) => a[0] - b[0]);
   return { level: found[0][0], names: found.filter(f => f[0] === found[0][0]).map(f => f[1]) };
@@ -2474,6 +2571,12 @@ function drawHUDTop(s) { // resources and toasts
   pill(896, 24, 176, 'icon-pollen', fmt(s.disp.pollen), `+${fmtRate(s.ratePollen)}/s`);
   tip('nectar', 472, 24, 196, 50, 'Néctar', `As abelhas trazem das flores. Fica guardado na colmeia, até ${fmt(cap())}, e vira mel aos poucos.`);
   tip('honey', 684, 24, 196, 50, 'Mel', 'A colmeia faz mel com o néctar. O mel compra flores, canteiros, abelhas, melhorias e pesquisas.');
+  if (s.party > 0) { // the Festa: a ribbon under the honey with its time left
+    const pw = 214, px = 684 + 98 - pw / 2, py = 82, wob = Math.sin(s.t * 5) * 1.5;
+    card(px, py + wob, pw, 34, 17, '#ffe2cf', '#f07a3a'); icon('icon-mead', px + 20, py + 17 + wob, 24);
+    text(`Festa! +${pct(tune.partyBoost)}% · ${fmtClock(s.party)}`, px + 36, py + 18 + wob, 15, '#9a3a12', 'left');
+    tip('party', px, py, pw, 34, 'Festa na colmeia', `Um brinde de Hidromel: +${pct(tune.partyBoost)}% de néctar, mel e pólen enquanto dura. Cada brinde soma ${fmtTime(tune.partySeconds)}, até ${fmtTime(tune.partyMaxSeconds)}.`);
+  }
   tip('pollen', 896, 24, 176, 50, 'Pólen', 'Vem junto com o néctar a cada visita das abelhas, sem limite. Serve para criar abelhas e para as pesquisas do Laboratório.');
   // toasts
   s.toasts.forEach((t, i) => {
@@ -2665,11 +2768,13 @@ function drawPanelBody(tab) {
       lines.forEach((ln, n) => { let sz = 12; ctx.font = font(sz, 600); while (sz > 9 && ctx.measureText(ln).width > 92) ctx.font = font(--sz, 600); text(ln, 1060, y + (lines.length > 1 ? 32 + n * 14 : 40), sz, '#7a5a35', 'left', 600); });
       button(y);
     };
-    BUILDS.forEach((b, k) => cardAt(178, (x, y) => icon(b.icon, x, y, 46), b.name, b.info(), y => btn(1158, y + 10, 84, 36, { label: b.room() > 0 || !s.lots ? 'Construir' : 'Máx', on: b.room() > 0, fn: b.fn, size: 13 })));
-    STRUCTS.forEach((d, k) => {
+    const gList = [...BUILDS.map(b => ({ b })), ...STRUCTS.map(d => ({ d }))], gPer = 5, gPg = pager('garden', gList.length, gPer, 486); // 5 a page: the Canteiro, then the structures
+    const gShow = gList.slice(gPg * gPer, gPg * gPer + gPer), gY = it => 178 + gShow.indexOf(it) * 60;
+    gShow.filter(it => it.b).map(it => it.b).forEach((b, k) => cardAt(gY(gShow.find(it => it.b === b)), (x, y) => icon(b.icon, x, y, 46), b.name, b.info(), y => btn(1158, y + 10, 84, 36, { label: b.room() > 0 || !s.lots ? 'Construir' : 'Máx', on: b.room() > 0, fn: b.fn, size: 13 })));
+    gShow.filter(it => it.d).map(it => it.d).forEach(d => {
       const t = d.multi ? null : structOf(d.id), c = structCost(d.id), full = d.multi && apiaries() >= tune.apiaryMax, locked = !t && d.level && s.level < d.level();
-      const info = d.multi ? `Abelhas ${s.bees.length}/${beeCap()}` : t && d.prod ? `Nv ${t.lv}\n${t.jobs.length}/${combSlots(t)} fazendo` : t && d.noTank ? `Nv ${t.lv}\n${pct(awayTerms(t.lv).rate)}% fora` : t ? `Nv ${t.lv}\n${t.fuel > 0 ? d.eff(structFull(t)) : 'sem pólen'}` : d.what;
-      cardAt(238 + k * 60, (x, y) => drawStruct(d.id, x, y + 18, uiK(d.id, d.id === 'throne' || d.id === 'sundial' ? 0.3 : 0.36), true), d.name, info,
+      const info = d.multi ? `Abelhas ${s.bees.length}/${beeCap()}` : t && d.prod ? `Nv ${t.lv}\n${t.jobs.length}/${prodSlots(t)} ${t.id === 'cellar' ? 'barris' : 'fazendo'}` : t && d.noTank ? `Nv ${t.lv}\n${pct(awayTerms(t.lv).rate)}% fora` : t ? `Nv ${t.lv}\n${t.fuel > 0 ? d.eff(structFull(t)) : 'sem pólen'}` : d.what;
+      cardAt(gY(gShow.find(it => it.d === d)), (x, y) => drawStruct(d.id, x, y + 18, uiK(d.id, d.id === 'throne' || d.id === 'sundial' ? 0.3 : 0.36), true), d.name, info,
         y => full ? btn(1158, y + 10, 84, 36, { label: 'Máx', on: false, fn: () => {}, size: 15 })
           : locked ? btn(1158, y + 10, 84, 36, { parts: [['icon-lock', `Nv ${d.level()}`]], on: false, fn: () => startBuildStruct(d.id), size: 14 })
           : t ? btn(1158, y + 10, 84, 36, { label: 'Ver', fn: () => { s.structSel = s.structs.indexOf(t); s.tab = 'struct'; sfx.tap(); }, size: 15 })
@@ -2693,6 +2798,32 @@ function drawPanelBody(tab) {
       if (apiaries() >= tune.apiaryMax) btn(1012, 498, 228, 50, { label: 'Máximo de apiários', on: false, fn: () => {}, size: 16 });
       else { const c = structCost(d.id); btn(1012, 498, 228, 50, { parts: [[null, 'Mais um'], ['icon-jelly', fmt(c)]], on: s.jelly >= c, fn: () => startBuildStruct(d.id), size: 18 }); }
       text(`Geleia Real: ${s.jelly}`, 1126, 592, 13, '#8a5a00', 'center', 600);
+      return;
+    }
+    if (d.id === 'cellar') { // the Adega: its barrels, the Hidromel's price, the Brinde and the way to the Encomendas
+      drawStruct(d.id, 1126, 222, uiK(d.id, 0.58), true, null, 0);
+      const slots = cellarSlots(t);
+      text(`Nível ${t.lv} de ${structMax(d.id)} · ${slots} barri${slots > 1 ? 's' : 'l'}`, 1126, 246, 14, '#7a5a35', 'center', 600);
+      icon('icon-mead', 1030, 272, 24); text(`Hidromel: ${s.goods.mead}`, 1044, 273, 15, '#9a3a12', 'left');
+      icon('icon-comb', 1146, 272, 22); text(`Favos: ${s.goods.comb}`, 1160, 273, 15, '#8a5a00', 'left');
+      for (let n = 0; n < slots; n++) { // one row a barrel: its progress, or empty
+        const y = 290 + n * 28, j = t.jobs[n];
+        rr(1012, y, 228, 22, 11); ctx.fillStyle = '#efe5d2'; ctx.fill();
+        if (j) { const k = Math.min(1, 1 - j.left / j.total); if (k > 0.03) { rr(1012, y, 228 * k, 22, 11); ctx.fillStyle = '#e0a050'; ctx.fill(); }
+          text(`fermentando · ${fmtClock(j.left)}`, 1126, y + 12, 13, '#5a3a1a'); }
+        else text('barril vazio', 1126, y + 12, 13, '#9a8a70', 'center', 600);
+      }
+      const c = cellarHoney(), can = t.jobs.length < slots && s.honey >= c && s.goods.comb >= tune.cellarCombs;
+      btn(1012, 376, 228, 44, { parts: [[null, 'Fazer'], ['icon-comb', `${tune.cellarCombs}`], ['icon-honey', fmt(c)]], on: can, fn: startMead, size: 16 });
+      text(`${fmtTime(cellarTime(t))} por garrafa · sem abelhas`, 1126, 434, 12, '#7a5a35', 'center', 600);
+      const party = s.party > 0;
+      btn(1012, 446, 228, 42, { parts: [['icon-mead', party ? `Brindar · festa ${fmtClock(s.party)}` : `Brindar: +${pct(tune.partyBoost)}% de tudo`]], on: s.goods.mead >= 1 && s.party < tune.partyMaxSeconds - 1, fn: toastMead, size: 14, color: '#ff9e6a', mid: '#f07a3a', dark: '#c0521a' });
+      const ready = s.orders.filter(orderReady).length;
+      btn(1012, 498, 228, 40, { parts: [['icon-seal', `Encomendas (${s.orders.length})`]], fn: () => { s.tab = 'orders'; sfx.tap(); }, size: 16, color: '#ffc43a', mid: '#f5a512', dark: '#c97a00' });
+      if (ready) { ctx.beginPath(); ctx.arc(1232, 502, 13, 0, Math.PI * 2); ctx.fillStyle = '#e8452e'; ctx.fill(); text(String(ready), 1232, 503, 15, '#fff'); }
+      if (t.lv >= structMax(d.id)) btn(1012, 548, 228, 40, { label: 'Nível máximo', on: false, fn: () => {}, size: 16 });
+      else { const lc = structCost(d.id, t.lv); btn(1012, 548, 228, 40, { parts: [[null, `Nível ${t.lv + 1}`], ['icon-jelly', fmt(lc)]], on: s.jelly >= lc, fn: () => levelStruct(t), size: 16 }); }
+      text(t.lv < structMax(d.id) ? `Nv ${t.lv + 1}: ${cellarSlots({ lv: t.lv + 1 })} barril(s), ${fmtTime(cellarTime({ lv: t.lv + 1 }))} cada` : `Geleia Real: ${s.jelly}`, 1126, 604, 12, '#7a5a35', 'center', 600);
       return;
     }
     if (d.prod) { // the Casa do Favo: its slots, the Favo's price, and the way to the Encomendas
@@ -2756,8 +2887,14 @@ function drawPanelBody(tab) {
     text(`Geleia Real: ${s.jelly}`, 1126, 592, 13, '#8a5a00', 'center', 600);
   } else if (tab === 'orders') { // the board: orders for Favos, paid in Royal Jelly and Selos
     panelTitle('ENCOMENDAS');
-    icon('icon-comb', 1030, 162, 24); text(`${s.goods.comb} favos`, 1046, 163, 15, '#8a5a00', 'left');
-    icon('icon-seal', 1144, 162, 24); text(`${s.seals} selos`, 1160, 163, 15, '#c42a1c', 'left');
+    if (structOf('cellar')) { // three counts: Favos, Hidromel, Selos
+      icon('icon-comb', 1024, 162, 24); text(`${s.goods.comb}`, 1040, 163, 15, '#8a5a00', 'left');
+      icon('icon-mead', 1098, 162, 24); text(`${s.goods.mead}`, 1113, 163, 15, '#9a3a12', 'left');
+      icon('icon-seal', 1172, 162, 24); text(`${s.seals}`, 1188, 163, 15, '#c42a1c', 'left');
+    } else {
+      icon('icon-comb', 1030, 162, 24); text(`${s.goods.comb} favos`, 1046, 163, 15, '#8a5a00', 'left');
+      icon('icon-seal', 1144, 162, 24); text(`${s.seals} selos`, 1160, 163, 15, '#c42a1c', 'left');
+    }
     if (!s.orders.length) {
       const left = ((orderPeriod() + 1) * tune.orderHours * 3600000 - (Date.now() - new Date().getTimezoneOffset() * 60000)) / 1000;
       text('Tudo entregue!', 1126, 280, 22, '#2f7a12'); text(`Novas encomendas em ${fmtTime(left)}`, 1126, 310, 15, '#7a5a35', 'center', 600);
@@ -2765,7 +2902,7 @@ function drawPanelBody(tab) {
     s.orders.forEach((o, k) => {
       const y = 186 + k * 96, ok2 = orderReady(o);
       rr(1004, y, 244, 88, 14); ctx.fillStyle = ok2 ? '#fff4c9' : '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = ok2 ? '#f0c040' : '#efd9ad'; ctx.stroke();
-      for (let n = 0; n < o.n; n++) icon('icon-comb', 1026 + n * 26, y + 24, 26);
+      for (let n = 0; n < o.n; n++) icon(goodIcon(orderGood(o)), 1026 + n * 26, y + 24, 26);
       text(`×${o.n}`, 1018 + o.n * 26, y + 25, 15, '#4a2f14', 'left');
       icon('icon-jelly', 1024, y + 62, 20); text(`+${o.jelly}`, 1036, y + 63, 14, '#8a5a00', 'left');
       icon('icon-seal', 1074, y + 62, 22); text(`+${o.seals}`, 1087, y + 63, 14, '#c42a1c', 'left');
@@ -2774,8 +2911,9 @@ function drawPanelBody(tab) {
     });
     text(`Até ${tune.ordersPerDay} por dia · as não entregues ficam · 1 troca por dia`, 1126, 486, 11, '#7a5a35', 'center', 600);
     btn(1012, 500, 228, 44, { parts: [['icon-seal', 'Loja de Selos']], fn: () => { s.tab = 'seals'; sfx.tap(); }, size: 17, color: '#ffc43a', mid: '#f5a512', dark: '#c97a00' });
-    const t = structOf('comb');
-    if (t) btn(1012, 556, 228, 40, { parts: [['icon-comb', 'Casa do Favo']], fn: () => { s.structSel = s.structs.indexOf(t); s.tab = 'struct'; sfx.tap(); }, size: 15 });
+    const t = structOf('comb'), tc = structOf('cellar'), go = u => () => { s.structSel = s.structs.indexOf(u); s.tab = 'struct'; sfx.tap(); };
+    if (t && tc) { btn(1012, 556, 112, 40, { parts: [['icon-comb', 'Favo']], fn: go(t), size: 15 }); btn(1128, 556, 112, 40, { parts: [['icon-mead', 'Adega']], fn: go(tc), size: 15 }); }
+    else if (t) btn(1012, 556, 228, 40, { parts: [['icon-comb', 'Casa do Favo']], fn: go(t), size: 15 });
   } else if (tab === 'seals') { // Loja de Selos: what the orders buy
     panelTitle('LOJA DE SELOS');
     icon('icon-seal', 1090, 164, 28); text(`${s.seals} selos`, 1108, 165, 18, '#c42a1c', 'left');

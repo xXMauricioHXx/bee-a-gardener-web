@@ -444,6 +444,32 @@ window.CONFIG = {
   sealBeeGrowth: { value: 1.5, min: 1, max: 5, step: 0.1 },     // ...each next one costs this many times the last
   sealBeeMax: { value: 10, min: 0, max: 50, step: 1 },          // ...the most that can be bought
   sealJellyCost: { value: 15, min: 1, max: 1000, step: 1 },     // ...1 Royal Jelly
+  // ---- Adega: Favos and honey, given time, ferment into Hidromel. No bees: the barrels work alone ----
+  // One built; levels with Royal Jelly (cellarJelly x (n+1)). Hidromel goes to the Encomendas or to a Brinde (a Festa).
+  cellarLevel: { value: 16, min: 1, max: 60, step: 1 },        // player level that lets you build it
+  cellarJelly: { value: 12, min: 1, max: 100, step: 1 },       // Royal Jelly to build; level n to n+1 costs this x (n+1)
+  cellarMaxLevel: { value: 5, min: 1, max: 10, step: 1 },      // its highest level
+  cellarSlotsEvery: { value: 2, min: 1, max: 5, step: 1 },     // one more barrel every this many levels (Nv 1: 1, Nv 3: 2, Nv 5: 3)
+  cellarMaxSlots: { value: 3, min: 1, max: 6, step: 1 },       // ...and never more than this
+  cellarCombs: { value: 2, min: 1, max: 20, step: 1 },         // Favos one Hidromel takes
+  cellarHoney: { value: 10000, min: 10, max: 1e8, step: 10 },  // honey one Hidromel takes in chapter 1
+  cellarHoneyGrowth: { value: 3, min: 1, max: 10, step: 0.1 }, // ...x this for every chapter closed (as the Favo's price grows)
+  cellarTime: { value: 1800, min: 5, max: 86400, step: 5 },    // seconds one Hidromel ferments at Nv 1 (also while away)
+  cellarTimeLevel: { value: 0.88, min: 0.3, max: 1, step: 0.01 }, // ...x this for every level past 1
+  cellarWidth: { value: 190, min: 40, max: 400, step: 1 },     // its art's drawn width (assets/struct-cellar.png; drawn in code until it comes)
+  cellarCells: { value: 2, min: 1, max: 3, step: 1 },          // ...the square of cells it takes on the ground (2: 2x2)
+  cellarGround: { value: 0.88, min: 0.5, max: 1, step: 0.01 }, // ...the height in its frame where it touches the ground (0 top, 1 bottom)
+  cellarAx: { value: 0.5, min: 0.2, max: 0.8, step: 0.01 },    // ...the point across its frame that stands on the cell's middle
+  cellarTilt: { value: 0, min: -15, max: 15, step: 0.5 },
+  // Encomendas de Hidromel: once the Adega stands, some orders ask for Hidromel instead of Favos, and pay more
+  orderMeadChance: { value: 0.35, min: 0, max: 1, step: 0.05 }, // share of new orders that ask for Hidromel
+  orderMeadMax: { value: 2, min: 1, max: 10, step: 1 },         // ...1 to this many bottles
+  orderMeadJellyPer: { value: 4, min: 0, max: 50, step: 1 },    // Royal Jelly paid for each Hidromel (a Favo pays orderJellyPer)
+  orderMeadSealsPer: { value: 20, min: 0, max: 500, step: 1 },  // Selos paid for each Hidromel (a Favo pays orderSealsPer)
+  // Brinde: 1 Hidromel throws a Festa in the hive, more of everything for a while
+  partyBoost: { value: 0.5, min: 0, max: 5, step: 0.05 },       // +this share of all production during the Festa (0.5: +50%)
+  partySeconds: { value: 900, min: 10, max: 14400, step: 10 },  // seconds one Brinde adds to the Festa (also while away)
+  partyMaxSeconds: { value: 3600, min: 10, max: 86400, step: 10 }, // ...the Festa never stacks past this
 
   // ---- Away earnings ----
   offlineRate: { value: 0.5, min: 0, max: 1, step: 0.05 },       // share of the recent rate earned while away
@@ -488,6 +514,8 @@ window.CONFIG = {
   // the same for the structures: every one of a kind shares its values. Mover objetos: the arrows set them
   combArtX: { value: -9, min: -120, max: 120, step: 1 },
   combArtY: { value: 25, min: -120, max: 120, step: 1 },
+  cellarArtX: { value: 0, min: -120, max: 120, step: 1 },
+  cellarArtY: { value: 20, min: -120, max: 120, step: 1 },
   fountainArtX: { value: -1, min: -120, max: 120, step: 1 },
   fountainArtY: { value: 14, min: -120, max: 120, step: 1 },
   apiaryArtX: { value: 0, min: -120, max: 120, step: 1 },

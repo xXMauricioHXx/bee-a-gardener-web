@@ -100,6 +100,7 @@ After play: Valores do painel mantidos (iteração 120): sombra da Estufa X 45, 
 After play: Valores do painel mantidos (iteração 121): sombra da Fonte X 8, Y -18, L 1,08, A 1,76
 After play: Valores do painel mantidos (iteração 122): sombra do Trono X -4, Y -5, L 1,01, A 0,91
 After play: Remover a tela intermediária (título com Toque para começar): depois do loading, ir direto para o jogo
+After play: Vamos fazer a adega (escolhas: Favos + mel, só tempo; Encomendas + Brinde; prompt da arte agora e desenho provisório)
 
 **Pitch:** Um jardim aconchegante visto de cima, onde você planta flores e suas abelhas operárias voam sozinhas para buscar néctar e pólen, enquanto a colmeia transforma tudo em mel e cresce devagar. *(inferred (strong))*
 
@@ -181,7 +182,8 @@ Não há como perder. Por volta do minuto 3, o armazém de néctar enche e a con
 - [x] Ícone do Favo de mel com a sua arte (references/favo.jpeg, iteração 97): pedaço de favo com mel âmbar, três alvéolos fechados de cera e uma gota; no HUD da Casa, nos botões, nas Encomendas e no card em cima da Casa
 - [x] Ícone do Selo com a sua arte (references/selo.jpeg, iteração 98): selo de cera vermelha com um hexágono dourado e uma abelha em relevo, duas fitas azuis; nas Encomendas, na Loja de Selos, nos preços e no selo que pula em cima da Casa quando dá para entregar
 - [x] Loja de Selos (iteração 93): vaga de abelha a mais (20 Selos, ×1,5 cada, até 10) e Geleia Real (15 Selos); "Decoração rara" fica como em breve, esperando arte (sealBeeCost, sealBeeGrowth, sealBeeMax, sealJellyCost em config.js)
-- [ ] Decorações exclusivas da Loja de Selos; Oficina de Cera, Padaria da Colmeia e Adega (próximas construções da cadeia do mel)
+- [ ] Decorações exclusivas da Loja de Selos; Oficina de Cera e Padaria da Colmeia (próximas construções da cadeia do mel)
+- [x] Adega (iteração 124): estrutura do Jardim, abre no nível 16 e custa 12 de Geleia Real (Nv 1-5, nível n→n+1 custa 12×(n+1)), ocupa 2x2 casas. Um barril fermenta 1 Hidromel com 2 Favos + mel (10 mil × 3 por capítulo fechado) em 30 min no Nv 1 (×0,88 por nível), sem abelhas; barris: 1 no Nv 1, 2 no Nv 3, 3 no Nv 5; o tempo corre com o jogo fechado. Bolhas sobem dos barris enquanto fermenta; card com o progresso em cima dela e selo pulando quando uma encomenda de Hidromel está pronta. Encomendas de Hidromel: depois que a Adega existe, cerca de 1 em 3 encomendas novas pede 1 ou 2 Hidromel e paga 4 Geleia + 20 Selos por garrafa (o Favo paga 1 + 5). Brinde: 1 Hidromel faz uma Festa na colmeia, +50% de néctar, mel e pólen por 15 min (soma até 1 h, corre com o jogo fechado), com uma faixa no topo com o tempo e as abelhas dançando. O Hidromel é desenhado em código (garrafa âmbar com rolha e rótulo de favo); a Adega também, até chegar a arte (assets/struct-cellar.png). A aba Jardim passou a ter páginas (5 por página) (cellar*, orderMead*, party* em config.js)
 - [ ] Estruturas: arte gerada por você para Apiário e Ninho de Operárias (hoje desenhados em formas no canvas)
 - [x] Decorações (no lugar da aba Flores; plantar segue pelo canteiro vazio): Árvores, Arbustos e Flores com a arte que já existe, pagas com pólen (cada compra do mesmo item um pouco mais cara); comprar põe o item no meio da tela para arrastar, vermelho onde não pode (fora do terreno, em cima de canteiro, colmeia, estufa ou colado em outra decoração), com Colocar e Cancelar; tocar numa decoração colocada abre Mover e Vender (metade do pólen de volta); +1% de néctar a cada 5 decorações, até +20%; ficam ao Enxamear
 - [x] Decorações: Pedras (8 recortadas da folha de pedras que você trouxe, preço pelo tamanho), listas com páginas de 4
@@ -220,6 +222,7 @@ Não há como perder. Por volta do minuto 3, o armazém de néctar enche e a con
 - nível do jogador com barra de XP · thin stand-in *(guessed)*
 - baú com timer · later *(guessed)*
 - Casa do Favo e Encomendas diárias com Selos · in the slice
+- Adega: Hidromel para Encomendas e Brinde (Festa) · in the slice
 - câmaras, castas, cera, própolis, moral, integridade (doc.md) · later *(guessed)*
 - batalhas e inimigos · later
 
