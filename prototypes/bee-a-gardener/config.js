@@ -527,8 +527,8 @@ window.CONFIG = {
   // the same for the structures: every one of a kind shares its values. Mover objetos: the arrows set them
   combArtX: { value: -9, min: -120, max: 120, step: 1 },
   combArtY: { value: 25, min: -120, max: 120, step: 1 },
-  cellarArtX: { value: 0, min: -120, max: 120, step: 1 },
-  cellarArtY: { value: 0, min: -120, max: 120, step: 1 },
+  cellarArtX: { value: -4, min: -120, max: 120, step: 1 },
+  cellarArtY: { value: 12, min: -120, max: 120, step: 1 },
   fountainArtX: { value: -1, min: -120, max: 120, step: 1 },
   fountainArtY: { value: 14, min: -120, max: 120, step: 1 },
   apiaryArtX: { value: 0, min: -120, max: 120, step: 1 },

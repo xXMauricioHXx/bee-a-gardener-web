@@ -123,6 +123,7 @@ After play: Gerei uma nova versão da adega, adega-2.jpeg (sexta versão: a mesm
 After play: O mel do balde da adega poderia ter um movimento, via código
 After play: Algo foi modificado que afetou o desempenho do jogo, investigue
 After play: Ao carregar o jogo fica dessa maneira (só alguns prédios e as sombras, sem a colmeia, os canteiros e a interface)
+After play: Valores do painel mantidos: imagem da Adega cellarArtX -4, cellarArtY 12 (labI/J ignorados)
 
 **Pitch:** Um jardim aconchegante visto de cima, onde você planta flores e suas abelhas operárias voam sozinhas para buscar néctar e pólen, enquanto a colmeia transforma tudo em mel e cresce devagar. *(inferred (strong))*
 
