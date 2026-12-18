@@ -78,6 +78,7 @@ window.CONFIG = {
   shLabX: { value: 45, min: -150, max: 150, step: 1 }, shLabY: { value: 20, min: -150, max: 150, step: 1 }, shLabW: { value: 1.43, min: 0.1, max: 3, step: 0.01 }, shLabH: { value: 1.72, min: 0.1, max: 3, step: 0.01 },
   shNestX: { value: 0, min: -150, max: 150, step: 1 }, shNestY: { value: 0, min: -150, max: 150, step: 1 }, shNestW: { value: 1, min: 0.1, max: 3, step: 0.01 }, shNestH: { value: 1, min: 0.1, max: 3, step: 0.01 },
   shCombX: { value: -14, min: -150, max: 150, step: 1 }, shCombY: { value: -15, min: -150, max: 150, step: 1 }, shCombW: { value: 1, min: 0.1, max: 3, step: 0.01 }, shCombH: { value: 1.24, min: 0.1, max: 3, step: 0.01 },
+  shCellarX: { value: -3, min: -150, max: 150, step: 1 }, shCellarY: { value: -20, min: -150, max: 150, step: 1 }, shCellarW: { value: 1.02, min: 0.1, max: 3, step: 0.01 }, shCellarH: { value: 1.58, min: 0.1, max: 3, step: 0.01 },
   shFountainX: { value: 8, min: -150, max: 150, step: 1 }, shFountainY: { value: -18, min: -150, max: 150, step: 1 }, shFountainW: { value: 1.08, min: 0.1, max: 3, step: 0.01 }, shFountainH: { value: 1.76, min: 0.1, max: 3, step: 0.01 },
   shApiaryX: { value: -12, min: -150, max: 150, step: 1 }, shApiaryY: { value: -11, min: -150, max: 150, step: 1 }, shApiaryW: { value: 1.24, min: 0.1, max: 3, step: 0.01 }, shApiaryH: { value: 1, min: 0.1, max: 3, step: 0.01 },
   shThroneX: { value: -4, min: -150, max: 150, step: 1 }, shThroneY: { value: -5, min: -150, max: 150, step: 1 }, shThroneW: { value: 1.01, min: 0.1, max: 3, step: 0.01 }, shThroneH: { value: 0.91, min: 0.1, max: 3, step: 0.01 },
@@ -296,7 +297,7 @@ window.CONFIG = {
   // ---- Research Lab: one research at a time, paid in honey + pollen, takes real time ----
   // Research is kept through a swarm. Each track: first price (honey, pollen), first time (s),
   // then price and time grow per level; flower research has one level.
-  labLevel: { value: 4, min: 1, max: 30, step: 1 },              // player level that opens the greenhouse
+  labLevel: { value: 4, min: 1, max: 30, step: 1 },              // player level from which the greenhouse can be bought (labCostHoney)
   nestLevel: { value: 5, min: 1, max: 30, step: 1 },             // player level that opens the Ninho de Operárias, where the bee research is
   labTapSeconds: { value: 1, min: 0, max: 30, step: 0.5 },        // tapping the lab takes this off the running research
   labMaxLevel: { value: 10, min: 1, max: 50, step: 1 },           // levels in each fertilizer and bee track
@@ -373,6 +374,13 @@ window.CONFIG = {
   missionGrowth: { value: 2.5, min: 1, max: 10, step: 0.1 },       // rewards grow this much with every chapter
   missionHoneyGrowth: { value: 3, min: 1, max: 10, step: 0.1 },    // honey and pollen goals grow this much with every chapter
   missionNectarGrowth: { value: 3, min: 1, max: 10, step: 0.1 },  // the nectar to collect grows this much with every chapter (as honey made does)
+  // ---- Build missions (iteration 132): each chapter also asks for the next buildings, in order (BUILD_PLAN in the game) ----
+  buildMissionsMax: { value: 3, min: 0, max: 4, step: 1 },        // at most this many build missions in a chapter, each in place of a base mission
+  buildMissionReward: { value: 400, min: 0, max: 100000, step: 10 }, // honey for a build mission (x missionGrowth^k)
+  labCostHoney: { value: 150, min: 0, max: 1e6, step: 10 },        // honey to buy the Estufa (from labLevel; its mission is in the 1st chapter)
+  labCostPollen: { value: 40, min: 0, max: 1e6, step: 5 },         // pollen to buy the Estufa
+  nestCostHoney: { value: 1500, min: 0, max: 1e6, step: 10 },      // honey to buy the Ninho de Operárias (from nestLevel; its mission is in the 2nd chapter)
+  nestCostPollen: { value: 300, min: 0, max: 1e6, step: 5 },       // pollen to buy the Ninho
 
   // ---- Chapters: closing one gives Royal Jelly and ten new missions; nothing is lost ----
   chapterJelly: { value: 6, min: 1, max: 100, step: 1 },          // royal jelly for closing the first chapter
@@ -444,6 +452,44 @@ window.CONFIG = {
   sealBeeGrowth: { value: 1.5, min: 1, max: 5, step: 0.1 },     // ...each next one costs this many times the last
   sealBeeMax: { value: 10, min: 0, max: 50, step: 1 },          // ...the most that can be bought
   sealJellyCost: { value: 15, min: 1, max: 1000, step: 1 },     // ...1 Royal Jelly
+  // ---- Adega: Favos and honey, given time, ferment into Hidromel. No bees: the barrels work alone ----
+  // One built; levels with Royal Jelly (cellarJelly x (n+1)). Hidromel goes to the Encomendas or to a Brinde (a Festa).
+  cellarLevel: { value: 16, min: 1, max: 60, step: 1 },        // player level that lets you build it
+  cellarJelly: { value: 12, min: 1, max: 100, step: 1 },       // Royal Jelly to build; level n to n+1 costs this x (n+1)
+  cellarMaxLevel: { value: 5, min: 1, max: 10, step: 1 },      // its highest level
+  cellarSlotsEvery: { value: 2, min: 1, max: 5, step: 1 },     // one more barrel every this many levels (Nv 1: 1, Nv 3: 2, Nv 5: 3)
+  cellarMaxSlots: { value: 3, min: 1, max: 6, step: 1 },       // ...and never more than this
+  cellarCombs: { value: 2, min: 1, max: 20, step: 1 },         // Favos one Hidromel takes
+  cellarHoney: { value: 10000, min: 10, max: 1e8, step: 10 },  // honey one Hidromel takes in chapter 1
+  cellarHoneyGrowth: { value: 3, min: 1, max: 10, step: 0.1 }, // ...x this for every chapter closed (as the Favo's price grows)
+  cellarTime: { value: 1800, min: 5, max: 86400, step: 5 },    // seconds one Hidromel ferments at Nv 1 (also while away)
+  cellarTimeLevel: { value: 0.88, min: 0.3, max: 1, step: 0.01 }, // ...x this for every level past 1
+  cellarWidth: { value: 200, min: 40, max: 400, step: 1 },     // its art's drawn width (assets/struct-cellar.png)
+  cellarCells: { value: 2, min: 1, max: 3, step: 1 },          // ...the square of cells it takes on the ground (2: 2x2)
+  cellarGround: { value: 0.89, min: 0.5, max: 1, step: 0.01 }, // ...the height in its frame where it touches the ground (0 top, 1 bottom)
+  cellarAx: { value: 0.47, min: 0.2, max: 0.8, step: 0.01 },    // ...the point across its frame that stands on the cell's middle
+  cellarTilt: { value: 0, min: -15, max: 15, step: 0.5 },
+  cellarLanternX: { value: 0.033, min: 0, max: 1, step: 0.01 },  // ...the lantern's flame, as shares of the art's width and height (its glow flickers)
+  cellarLanternY: { value: 0.6, min: 0, max: 1, step: 0.01 },
+  cellarDoorX: { value: 0.18, min: 0, max: 1, step: 0.01 },    // ...the open door, where the light pulses during a Festa
+  cellarDoorY: { value: 0.7, min: 0, max: 1, step: 0.01 },
+  cellarBubbleX: { value: 0.644, min: 0, max: 1, step: 0.01 },  // ...where fermenting bubbles leave the barrel (the brick chimney on the roof)
+  cellarBubbleY: { value: 0.024, min: 0, max: 1, step: 0.01 },
+  cellarTapX: { value: 0.794, min: 0, max: 1, step: 0.001 },   // ...the brass tap's mouth: a stream of mead runs from it into the bucket
+  cellarTapY: { value: 0.833, min: 0, max: 1, step: 0.001 },
+  cellarBucketX: { value: 0.803, min: 0, max: 1, step: 0.001 }, // ...the middle of the mead in the bucket, where ripples open
+  cellarBucketY: { value: 0.912, min: 0, max: 1, step: 0.001 },
+  cellarBucketW: { value: 0.045, min: 0.01, max: 0.2, step: 0.005 }, // ...half the width of that surface, as a share of the art's width
+  cellarPour: { value: 1.6, min: 0.2, max: 5, step: 0.1 },      // how fast the bright bits slide down the stream (runs per second)
+  // Encomendas de Hidromel: once the Adega stands, some orders ask for Hidromel instead of Favos, and pay more
+  orderMeadChance: { value: 0.35, min: 0, max: 1, step: 0.05 }, // share of new orders that ask for Hidromel
+  orderMeadMax: { value: 2, min: 1, max: 10, step: 1 },         // ...1 to this many bottles
+  orderMeadJellyPer: { value: 4, min: 0, max: 50, step: 1 },    // Royal Jelly paid for each Hidromel (a Favo pays orderJellyPer)
+  orderMeadSealsPer: { value: 20, min: 0, max: 500, step: 1 },  // Selos paid for each Hidromel (a Favo pays orderSealsPer)
+  // Brinde: 1 Hidromel throws a Festa in the hive, more of everything for a while
+  partyBoost: { value: 0.5, min: 0, max: 5, step: 0.05 },       // +this share of all production during the Festa (0.5: +50%)
+  partySeconds: { value: 900, min: 10, max: 14400, step: 10 },  // seconds one Brinde adds to the Festa (also while away)
+  partyMaxSeconds: { value: 3600, min: 10, max: 86400, step: 10 }, // ...the Festa never stacks past this
 
   // ---- Away earnings ----
   offlineRate: { value: 0.5, min: 0, max: 1, step: 0.05 },       // share of the recent rate earned while away
@@ -488,6 +534,8 @@ window.CONFIG = {
   // the same for the structures: every one of a kind shares its values. Mover objetos: the arrows set them
   combArtX: { value: -9, min: -120, max: 120, step: 1 },
   combArtY: { value: 25, min: -120, max: 120, step: 1 },
+  cellarArtX: { value: -4, min: -120, max: 120, step: 1 },
+  cellarArtY: { value: 12, min: -120, max: 120, step: 1 },
   fountainArtX: { value: -1, min: -120, max: 120, step: 1 },
   fountainArtY: { value: 14, min: -120, max: 120, step: 1 },
   apiaryArtX: { value: 0, min: -120, max: 120, step: 1 },
