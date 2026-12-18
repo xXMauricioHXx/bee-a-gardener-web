@@ -551,7 +551,7 @@
   ships: true
 - path: assets\struct-cellar.png
   origin: you
-  tool: "supplied by the person as adega.jpeg, third version (made from Claude's prompt: a mead cellar built from one giant light oak barrel standing upright, a cone roof of terracotta scalloped tiles with a honeycomb finial, an arched door with a step, a round window and a lantern on its body, a brass tap dripping into a wooden mug, a hanging honeycomb sign with a honey drip), saved as references/adega-3.jpeg (earlier versions lying on the side: references/adega.jpeg and references/adega-2.jpeg); magenta background keyed out by min(R-G, B-G) with despill, trimmed and resized to 360x552 by a PIL step (Claude Code); also embedded in assets/sprites.js. Replaces the Adega drawn in code"
-  source: {vendor: "the person", product: "adega.jpeg", url: "references/adega-3.jpeg"}
+  tool: "supplied by the person as adega.jpeg, fourth version (made from Claude's prompt: a mead cellar built from one giant light oak barrel standing upright, honey dripping from under a cone roof of terracotta scalloped tiles with a brick chimney, an arched door with two steps, a round amber-lit window dripping honey, a hanging lantern, a shelf of mead bottles and tiny skeps, a brass tap pouring into a wooden bucket, a hanging honeycomb sign), saved as references/adega-4.jpeg (earlier versions: references/adega.jpeg, adega-2.jpeg, adega-3.jpeg); purple-magenta background keyed out by min(R-G, B-G) with despill and a 3 px border cleared, trimmed and resized to 360x413 by a PIL step (Claude Code); also embedded in assets/sprites.js. Replaces the Adega drawn in code"
+  source: {vendor: "the person", product: "adega.jpeg", url: "references/adega-4.jpeg"}
   date: 2026-12-18
   ships: true
