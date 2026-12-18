@@ -89,10 +89,10 @@ window.CONFIG = {
   shApiaryX: { value: -12, min: -150, max: 150, step: 1 }, shApiaryY: { value: -11, min: -150, max: 150, step: 1 }, shApiaryW: { value: 1.24, min: 0.1, max: 3, step: 0.01 }, shApiaryH: { value: 1, min: 0.1, max: 3, step: 0.01 },
   shThroneX: { value: -4, min: -150, max: 150, step: 1 }, shThroneY: { value: -5, min: -150, max: 150, step: 1 }, shThroneW: { value: 1.01, min: 0.1, max: 3, step: 0.01 }, shThroneH: { value: 0.91, min: 0.1, max: 3, step: 0.01 },
   shSundialX: { value: 0, min: -150, max: 150, step: 1 }, shSundialY: { value: 0, min: -150, max: 150, step: 1 }, shSundialW: { value: 1, min: 0.1, max: 3, step: 0.01 }, shSundialH: { value: 1, min: 0.1, max: 3, step: 0.01 },
-  shTreeX: { value: 0, min: -150, max: 150, step: 1 }, shTreeY: { value: 0, min: -150, max: 150, step: 1 }, shTreeW: { value: 1, min: 0.1, max: 3, step: 0.01 }, shTreeH: { value: 1, min: 0.1, max: 3, step: 0.01 },
+  shTreeX: { value: 0, min: -150, max: 150, step: 1 }, shTreeY: { value: 0, min: -150, max: 150, step: 1 }, shTreeW: { value: 1, min: 0.1, max: 3, step: 0.01 }, shTreeH: { value: 1.6, min: 0.1, max: 3, step: 0.01 },
   shBushX: { value: 0, min: -150, max: 150, step: 1 }, shBushY: { value: 0, min: -150, max: 150, step: 1 }, shBushW: { value: 1, min: 0.1, max: 3, step: 0.01 }, shBushH: { value: 1, min: 0.1, max: 3, step: 0.01 },
   shFlowerX: { value: 0, min: -150, max: 150, step: 1 }, shFlowerY: { value: 0, min: -150, max: 150, step: 1 }, shFlowerW: { value: 1, min: 0.1, max: 3, step: 0.01 }, shFlowerH: { value: 1, min: 0.1, max: 3, step: 0.01 },
-  shRockX: { value: 0, min: -150, max: 150, step: 1 }, shRockY: { value: 0, min: -150, max: 150, step: 1 }, shRockW: { value: 1, min: 0.1, max: 3, step: 0.01 }, shRockH: { value: 1, min: 0.1, max: 3, step: 0.01 },
+  shRockX: { value: 0, min: -150, max: 150, step: 1 }, shRockY: { value: -1, min: -150, max: 150, step: 1 }, shRockW: { value: 1, min: 0.1, max: 3, step: 0.01 }, shRockH: { value: 1.97, min: 0.1, max: 3, step: 0.01 },
   // ---- Life: the buildings breathe, honey drips, glass gleams, bees come and go; butterflies and petals in the garden ----
   breathAmp: { value: 0.012, min: 0, max: 0.05, step: 0.001 },    // how much a building swells as it breathes (share of its height; stone ones stay still)
   breathSpeed: { value: 1.6, min: 0, max: 6, step: 0.1 },          // how fast (radians a second: 1.6 is one breath in about 4 s)
@@ -107,6 +107,18 @@ window.CONFIG = {
   petalSeconds: { value: 7, min: 1, max: 20, step: 0.5 },          // ...how long one is in the air
   petalDrift: { value: 260, min: 0, max: 800, step: 10 },          // ...how far the wind carries it sideways, in px
   petalFall: { value: 90, min: 0, max: 400, step: 10 },            // ...how far it falls, in px
+  treeFx: { value: 1, min: 0, max: 3, step: 0.5 },                 // petals and leaves falling from the trees: times each tree's own count (0: none)
+  treeFxSeconds: { value: 4.5, min: 1, max: 15, step: 0.5 },       // ...how long one takes from the crown to the ground
+  treeFxDrift: { value: 40, min: 0, max: 200, step: 5 },           // ...how far the wind carries it sideways, in px
+  treeFxMax: { value: 40, min: 0, max: 200, step: 5 },             // ...the most in the air at once, across the whole garden
+  treeFxSize: { value: 1.7, min: 0.5, max: 4, step: 0.1 },         // ...how big each petal or leaf is
+  ants: { value: 7, min: 0, max: 20, step: 1 },                    // ants walking from each Formigueiro to the nearest bed and back (0: none)
+  antSpeed: { value: 14, min: 2, max: 60, step: 1 },                // ...how fast, in world px a second
+  antSize: { value: 1, min: 0.5, max: 3, step: 0.1 },               // ...how big (1: about 7 px long)
+  antReach: { value: 4, min: 1, max: 12, step: 0.5 },               // ...the farthest bed they walk to, in tiles; past it they walk a short trail beside the mound
+  antMax: { value: 60, min: 0, max: 300, step: 10 },                // ...the most drawn at once, across the whole garden
+  poolAlpha: { value: 0.9, min: 0, max: 1, step: 0.05 },            // the Pedra com poça's moving water: how strong (0: still)
+  poolRippleSeconds: { value: 2.4, min: 0.5, max: 8, step: 0.1 },   // ...how long one drop's rings take to spread and fade
 
   // ---- Camera: drag to move, pinch or mouse wheel to zoom ----
   camMaxZoom: { value: 1.8, min: 1, max: 4, step: 0.1 },          // the closest zoom
@@ -122,6 +134,7 @@ window.CONFIG = {
   decoBushCost: { value: 20, min: 1, max: 100000, step: 1 },      // pollen for the first bush of a kind
   decoFlowerCost: { value: 8, min: 1, max: 100000, step: 1 },     // pollen for the first flower patch of a kind
   decoCostGrowth: { value: 1.25, min: 1, max: 3, step: 0.05 },    // each one of the same kind costs this many times the last
+  decoTotalGrowth: { value: 1.1, min: 1, max: 1.5, step: 0.01 }, // ...and every decoration in the garden, of any kind, makes the next cost this many times more (a sink for spare pollen)
   decoRefund: { value: 0.5, min: 0, max: 1, step: 0.05 },         // share of the pollen back when one is sold
   decoBonusEvery: { value: 5, min: 1, max: 50, step: 1 },         // decorations for each step of the nectar bonus
   decoBonusStep: { value: 0.01, min: 0, max: 0.2, step: 0.01 },   // extra nectar per step
@@ -293,6 +306,29 @@ window.CONFIG = {
   orchidRecharge: { value: 10, min: 0.5, max: 60, step: 0.5 },
   orchidCost: { value: 400000, min: 0, max: 1600000, step: 1 },
   orchidLevel: { value: 1, min: 1, max: 40, step: 1 },
+  // Legendary flowers: bought once with Selos in the Loja de Selos (theirs for good), then planted with honey
+  lotusNectar: { value: 1800, min: 1, max: 6000, step: 1 },     // Lótus Dourada: the most nectar of all
+  lotusPollen: { value: 600, min: 0, max: 6000, step: 1 },
+  lotusRecharge: { value: 10, min: 0.5, max: 60, step: 0.5 },
+  lotusCost: { value: 400000, min: 0, max: 1600000, step: 1 },
+  lotusLevel: { value: 1, min: 1, max: 40, step: 1 },
+  lotusSeals: { value: 150, min: 1, max: 5000, step: 1 },        // Selos to unlock it for good
+  crystalNectar: { value: 600, min: 1, max: 6000, step: 1 },    // Rosa-de-Cristal: refills very fast
+  crystalPollen: { value: 400, min: 0, max: 6000, step: 1 },
+  crystalRecharge: { value: 3, min: 0.5, max: 60, step: 0.5 },
+  crystalCost: { value: 400000, min: 0, max: 1600000, step: 1 },
+  crystalLevel: { value: 1, min: 1, max: 40, step: 1 },
+  crystalSeals: { value: 300, min: 1, max: 5000, step: 1 },
+  moonNectar: { value: 1200, min: 1, max: 6000, step: 1 },      // Flor-da-Lua: yields moonNight times more at night
+  moonPollen: { value: 500, min: 0, max: 6000, step: 1 },
+  moonRecharge: { value: 10, min: 0.5, max: 60, step: 0.5 },
+  moonCost: { value: 400000, min: 0, max: 1600000, step: 1 },
+  moonLevel: { value: 1, min: 1, max: 40, step: 1 },
+  moonSeals: { value: 600, min: 1, max: 5000, step: 1 },
+  moonNight: { value: 2, min: 1, max: 5, step: 0.1 },            // its yield multiplier by night (device clock)
+  moonFrom: { value: 18, min: 0, max: 23, step: 1 },             // night starts at this hour...
+  moonTo: { value: 6, min: 0, max: 23, step: 1 },                // ...and ends at this one
+  legendGlow: { value: 0.75, min: 0, max: 1, step: 0.05 },       // the golden halo behind a legendary flower (0: none)
 
   // ---- Flower upgrades (per flower kind, for every bed of that kind) ----
   flowerUpCostMult: { value: 3, min: 0.5, max: 20, step: 0.5 },     // first upgrade costs this many times the plant cost
@@ -520,8 +556,8 @@ window.CONFIG = {
   smokeDrift: { value: 18, min: -80, max: 80, step: 1 },          // how far the wind carries it to the right, in px
   smokeSize: { value: 11, min: 2, max: 30, step: 0.5 },            // its size, in px, when it leaves the chimney (it grows as it rises)
   smokeAlpha: { value: 0.8, min: 0, max: 1, step: 0.05 },
-  labI: { value: 1, min: -1, max: 7, step: 0.01 },             // the Research Lab greenhouse
-  labJ: { value: 3, min: -1, max: 5.5, step: 0.01 },
+  labI: { value: 0.43, min: -1, max: 7, step: 0.01 },          // the Research Lab greenhouse
+  labJ: { value: 5.5, min: -1, max: 7, step: 0.01 },
   labWidth: { value: 215, min: 40, max: 400, step: 1 },
   nestI: { value: 2.5, min: -1, max: 7, step: 0.01 },            // the Ninho de Operárias (bee research)
   nestJ: { value: 0.5, min: -1, max: 5.5, step: 0.01 },
