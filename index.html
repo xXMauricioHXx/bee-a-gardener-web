@@ -31,6 +31,11 @@
 // ---- Built to be checked ----------------------------------------------------------------
 const params = new URLSearchParams(location.search);
 const tune = new Proxy({}, { get: (_, k) => CONFIG[k] && CONFIG[k].value }); // live: tune.speed is CONFIG.speed.value (undefined, not a crash, if an old cached config.js lacks it)
+// What a value newer than an old cached config.js falls back to, so an undefined one never reaches the canvas
+// (an undefined alpha makes a colour the canvas refuses, and the frame stops half drawn). Same values as config.js.
+const CONFIG_FALLBACK = { loadMinSeconds: 0.8, breathAmp: 0.012, breathSpeed: 1.6, dripSeconds: 3.5, dripFall: 5, glintSeconds: 7, glintAlpha: 0.55, doorBeeSeconds: 2.6,
+  butterflies: 4, butterflySeconds: 6, petals: 7, petalSeconds: 7, petalDrift: 260, petalFall: 90 };
+for (const [k, v] of Object.entries(CONFIG_FALLBACK)) if (!CONFIG[k]) CONFIG[k] = { value: v, min: 0, max: Math.max(1, v * 4), step: v >= 10 ? 1 : 0.01 };
 const STEP = 1 / 60;            // simulation step in seconds; motion is per second, never per frame
 const W = 1280, H = 720;        // logical size
 const PIXEL = false;
@@ -61,7 +66,7 @@ let viewScale = 1;
 // The canvas fills the whole screen. The game is laid out in a W x H frame centred on it; on a
 // screen of another shape the frame gets a margin of OX, OY logical pixels on each side, where
 // the garden keeps going, so nothing is cut and there are no bars.
-let OX = 0, OY = 0;
+let OX = 0, OY = 0, baseT = null; // baseT: the screen's transform, set again at the start of every frame
 function fit() {
   const vv = window.visualViewport, sw = vv ? vv.width : innerWidth, sh = vv ? vv.height : innerHeight;
   // the whole layout fits, unless that makes it too small to tap: then it is shown bigger, the
@@ -71,7 +76,7 @@ function fit() {
   OX = (sw / k - W) / 2; OY = (sh / k - H) / 2;
   canvas.width = Math.round(sw * (devicePixelRatio || 1)); canvas.height = Math.round(sh * (devicePixelRatio || 1));
   canvas.style.width = sw + 'px'; canvas.style.height = sh + 'px';
-  ctx.setTransform(r, 0, 0, r, OX * r, OY * r); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; viewScale = k;
+  ctx.setTransform(r, 0, 0, r, OX * r, OY * r); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; viewScale = k; baseT = ctx.getTransform();
 }
 function fillScreen() { ctx.fillRect(-OX, -OY, W + 2 * OX, H + 2 * OY); } // the whole canvas, margins included
 addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 100));
@@ -1536,13 +1541,6 @@ function rectPath(r, dy = 0) { // adds a tile rectangle to the current path
 function landPath(rs, dy = 0) { ctx.beginPath(); rs.forEach(r => rectPath(r, dy)); } // one path: the grass joins without seams
 function drawIsland() { // the island and the lots owned, drawn as one piece of land
   const T = ISL.thick, rs = landRects().sort((p, q) => (p.i0 + p.j0) - (q.i0 + q.j0)); // back to front
-  // soft shadow under the land
-  ctx.save(); ctx.filter = CHEAP ? 'none' : 'blur(10px)'; ctx.fillStyle = 'rgba(60,90,120,0.18)'; ctx.beginPath();
-  for (const r of rs) {
-    const b = iso(r.i1, r.j0), c = iso(r.i1, r.j1), d = iso(r.i0, r.j1);
-    ctx.moveTo(d.x + 10, d.y + T + 14); ctx.lineTo(c.x, c.y + T + 22); ctx.lineTo(b.x - 10, b.y + T + 14); ctx.lineTo(c.x, c.y); ctx.closePath();
-  }
-  ctx.fill(); ctx.restore();
   // dirt sides: a back piece's sides end under the grass of the piece in front
   const side = (p, q, c1, c2) => {
     const g = ctx.createLinearGradient(0, p.y, 0, q.y + T); g.addColorStop(0, c1); g.addColorStop(1, c2);
@@ -1673,31 +1671,82 @@ function drawSundialShadow(cx, cy, rx, ry, noon = -Math.PI / 2) {
   ctx.save(); ctx.globalAlpha = A; ctx.strokeStyle = '#4a2f14'; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(2, rx * 0.12);
   ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * rx, cy + Math.sin(a) * ry); ctx.stroke(); ctx.restore();
 }
-function drawStruct(id, x, y, k = 1, lit = true, t = null, fl = t ? t.f : 0, bare = false) { // fl: turned (drawn mirrored); bare: no shadow of its own (the Ninho, whose shadow is drawShadows')
+// ---- Life: the buildings breathe, honey drips, glass catches the light, bees come and go ----
+/** The fraction of x, 0 to 1 even when x is negative (JavaScript's x % 1 is negative there: a building at a negative tile gives one). */
+const frac = x => x - Math.floor(x);
+/** How much a building swells now (share of its height); ph: its own point in the cycle, so they never move together. */
+const breath = ph => tune.breathAmp * Math.sin(state.t * tune.breathSpeed + ph);
+/** A drop of honey at (x, y): it swells, then falls and fades; s its size, ph its point in the cycle. */
+function drip(x, y, s, ph = 0) {
+  if (!(tune.dripSeconds > 0)) return;
+  const a = frac((state.t + ph) / tune.dripSeconds);
+  ctx.save(); ctx.fillStyle = '#f5a512';
+  let r = s, yy = y;
+  if (a < 0.7) { r = s * (0.35 + 0.65 * a / 0.7); yy = y + r * 0.5; }
+  else { const q = (a - 0.7) / 0.3; r = s * 0.8; yy = y + s + q * q * s * tune.dripFall; ctx.globalAlpha = 1 - q; }
+  r = Math.max(0, r); // a canvas arc with a radius below zero is an error that stops the frame
+  ctx.beginPath(); ctx.moveTo(x, yy - r * 1.6); ctx.quadraticCurveTo(x + r, yy - r * 0.2, x, yy + r); ctx.quadraticCurveTo(x - r, yy - r * 0.2, x, yy - r * 1.6); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.beginPath(); ctx.arc(x - r * 0.3, yy - r * 0.1, r * 0.28, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+let glintC = null;
+/** A gleam of light sweeping across sprite n drawn at (x, y, w, h), only on its top share (the glass, not the deck); now and then. */
+function glint(n, x, y, w, h, ph = 0, top = 1) {
+  const im = IMG[n], P = tune.glintSeconds; if (!ok(im) || P <= 0 || tune.glintAlpha <= 0) return;
+  const a = frac((state.t + ph) / P), D = Math.min(1, 1.2 / P); if (a > D) return; // the sweep takes 1.2 s, then a rest
+  const u = a / D, W = im.naturalWidth, H = im.naturalHeight;
+  if (!glintC) glintC = document.createElement('canvas');
+  if (glintC.width !== W || glintC.height !== H) { glintC.width = W; glintC.height = H; }
+  const g = glintC.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.drawImage(im, 0, 0);
+  g.globalCompositeOperation = 'source-in'; g.clearRect(0, H * top, W, H); // nothing below the glass
+  const bx = (-0.4 + 1.8 * u) * W, bw = W * 0.12, gr = g.createLinearGradient(bx - bw, 0, bx + bw, bw * 0.8);
+  gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, `rgba(255,255,255,${tune.glintAlpha})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H * top);
+  ctx.drawImage(glintC, x, y, w, h);
+}
+/** Bees coming and going at a door (d): one flies out, one flies in; dir: which way the door faces (1 right, -1 left). */
+function doorBees(d, dir, ph = 0) {
+  const P = tune.doorBeeSeconds; if (P <= 0) return;
+  for (let n = 0; n < 2; n++) {
+    const a = frac((state.t + ph) / P + n / 2), v = n ? 1 - a : a; // v: 0 at the door, 1 far out
+    const x = d.x + dir * v * 80, y = d.y - v * 46 - Math.sin(v * Math.PI) * 14;
+    ctx.save(); ctx.globalAlpha = Math.min(1, v / 0.12, (1 - v) / 0.25);
+    drawBee(x, y, 12 + 16 * v, Math.floor(state.t * 30) + n * 5, n ? dir > 0 : dir < 0); ctx.restore();
+  }
+}
+/** A structure's art: drawn width, its ground point at (ax, ay) of the sprite; water: its water is drawn in code. */
+function structArt(id) {
+  return { throne: { w: 118, ax: 0.5, ay: 0.863, crown: [0.32, 0.07] }, fountain: { w: tune.fountainWidth, ax: 0.5, ay: tune.fountainGround, water: true }, apiary: { w: tune.apiaryWidth, ax: 0.5, ay: tune.apiaryGround, bees: true }, nest: { w: NEST_ART_W, ax: 0.5, ay: tune.nestGround, bees: true }, sundial: { w: tune.sundialWidth, ax: 0.5, ay: tune.sundialGround, dial: [0.41, 0.27, 0.34, 0.18, -0.65] }, comb: { w: tune.combWidth, ax: tune.combAx ?? 0.5, ay: tune.combGround ?? 0.9 } }[id];
+}
+function drawStruct(id, x, y, k = 1, lit = true, t = null, fl = t ? t.f : 0, bare = false) { // fl: turned (drawn mirrored); bare: the Ninho on the map (drawn by drawNest)
   ctx.save(); ctx.translate(x, y); ctx.scale(fl ? -k : k, k);
+  const ph = t ? t.i * 1.3 + t.j * 0.7 : x * 0.01, onMap = !!t || (bare && lit); // its own point in every cycle; onMap: not a menu's picture (the Ninho on the map comes bare; still locked, it stays quiet)
+  if (t && id !== 'fountain' && id !== 'sundial') { const br = breath(ph); ctx.scale(1 - br * 0.5, 1 + br); } // stone stays still; the rest breathes
   if (t && selStruct() === t && state.tab === 'struct') { ctx.lineWidth = 4; ctx.strokeStyle = `rgba(255,210,40,${0.6 + 0.4 * Math.sin(state.t * 6)})`; ctx.beginPath(); ctx.ellipse(0, 0, 58, 29, 0, 0, Math.PI * 2); ctx.stroke(); }
-  if (!t && !bare) { ctx.beginPath(); ctx.ellipse(0, 4, 46, 20, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(60,90,20,0.25)'; ctx.fill(); } // its shadow off the map; on it, drawShadows
   const path = pts => { ctx.beginPath(); pts.forEach(([a, b], n) => n ? ctx.lineTo(a, b) : ctx.moveTo(a, b)); ctx.closePath(); };
   const fillS = (f, sc = '#5a3a1a', lw = 2.5) => { ctx.fillStyle = f; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = sc; ctx.stroke(); };
   const T = state ? state.t : 0;
-  const SPR = { throne: { w: 118, ax: 0.5, ay: 0.863, crown: [0.32, 0.07] }, fountain: { w: tune.fountainWidth, ax: 0.5, ay: tune.fountainGround, water: true }, apiary: { w: tune.apiaryWidth, ax: 0.5, ay: tune.apiaryGround, bees: true }, nest: { w: NEST_ART_W, ax: 0.5, ay: tune.nestGround, bees: true }, sundial: { w: tune.sundialWidth, ax: 0.5, ay: tune.sundialGround, dial: [0.41, 0.27, 0.34, 0.18, -0.65] }, comb: { w: tune.combWidth, ax: tune.combAx ?? 0.5, ay: tune.combGround ?? 0.9 } }[id], sim = SPR && IMG['struct-' + id]; // a structure with its art: ground point at (ax, ay) of the sprite; water: its water is drawn in code
+  const SPR = structArt(id), sim = SPR && IMG['struct-' + id];
   if (sim && ok(sim)) {
     ctx.rotate((tune[id + 'Tilt'] || 0) * Math.PI / 180); // <id>Tilt: a small turn about its ground point, to stand the art up straight (tweak panel)
     const w = SPR.w, h = w * sim.naturalHeight / sim.naturalWidth, x0 = -w * SPR.ax, y0 = -h * SPR.ay;
     const wl = SPR.water ? waterLevel(t, lit) : 0; // the fountain's water: 0 dry, 1 full
     const cx = SPR.crown ? x0 + w * SPR.crown[0] : 0, cy = SPR.crown ? y0 + h * SPR.crown[1] : 0;
-    if (lit && SPR.crown) { // a warm glow that breathes behind the crown
+    if (SPR.crown && (lit || onMap)) { // a warm glow that breathes behind the crown: faint while it has no pollen
       const r = 26 + Math.sin(T * 2.2) * 4, gl = ctx.createRadialGradient(cx, cy, 2, cx, cy, r);
-      gl.addColorStop(0, `rgba(255,246,200,${0.7 + Math.sin(T * 2.2) * 0.15})`); gl.addColorStop(0.5, 'rgba(255,222,120,0.3)'); gl.addColorStop(1, 'rgba(255,214,80,0)');
+      gl.addColorStop(0, `rgba(255,246,200,${(0.7 + Math.sin(T * 2.2) * 0.15) * (lit ? 1 : 0.45)})`); gl.addColorStop(0.5, 'rgba(255,222,120,0.3)'); gl.addColorStop(1, 'rgba(255,214,80,0)');
       ctx.save(); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     }
     ctx.save(); if (!lit && wl <= 0) ctx.filter = 'grayscale(0.85) brightness(0.92)'; ctx.drawImage(sim, x0, y0, w, h); ctx.restore();
     if (SPR.water) drawFountainWater(x0, y0, w, h, wl, T);
+    if (onMap && lit) { if (id === 'apiary') drip(x0 + w * 0.69, y0 + h * 0.75, 3.4, ph); // honey from the entrance slot
+    if (id === 'nest') drip(x0 + w * 0.83, y0 + h * 0.70, 3.4, ph); // ...from the round door
+    if (id === 'comb') { smokeAt(x0 + w * 0.34, y0 + h * 0.06, 0.8, fl ? -1 : 1); drip(x0 + w * 0.63, y0 + h * 0.84, 3.4, ph); } } // the chimney smokes; the honeycomb wall drips
     if (SPR.dial) drawSundialShadow(x0 + w * SPR.dial[0], y0 + h * SPR.dial[1], w * SPR.dial[2], w * SPR.dial[3], SPR.dial[4]); // dial: the gnomon's foot (share of the art's width, height), the shadow's reach (shares of its width), the gnomon's direction
-    if (lit && SPR.bees) for (let n = 0; n < 3; n++) { // bees circling the hive boxes while it burns pollen
+    if (SPR.bees) for (let n = 0; n < (lit ? 3 : onMap ? 1 : 0); n++) { // bees circling the boxes: three while it burns pollen, one when idle
       const a = T * 2 + n * 2.1; drawBee(Math.cos(a) * w * 0.48, y0 + h * 0.45 + Math.sin(a * 1.3) * h * 0.18, 18, Math.floor(T * 30) + n * 5, Math.sin(a) > 0);
     }
-    if (lit && SPR.crown) for (let n = 0; n < 6; n++) { // golden sparkles drifting up from the throne
+    if (SPR.crown) for (let n = 0; n < (lit ? 6 : onMap ? 2 : 0); n++) { // golden sparkles drifting up from the throne: a few while idle
       const a = (T * 0.45 + n / 6) % 1, sx = Math.sin(n * 2.4 + T * 0.7) * w * 0.38, sy = y0 + h * (0.75 - a * 0.85), sz = 3.5 * Math.sin(a * Math.PI) + 0.5;
       ctx.save(); ctx.globalAlpha = Math.sin(a * Math.PI); ctx.translate(sx, sy); ctx.rotate(T + n); ctx.fillStyle = '#fff3a8';
       ctx.beginPath(); for (let q = 0; q < 8; q++) { const rr2 = q % 2 ? sz * 0.35 : sz * 1.6, an = q * Math.PI / 4; ctx[q ? 'lineTo' : 'moveTo'](Math.cos(an) * rr2, Math.sin(an) * rr2); } ctx.closePath(); ctx.fill(); ctx.restore();
@@ -1761,58 +1810,21 @@ function drawStruct(id, x, y, k = 1, lit = true, t = null, fl = t ? t.f : 0, bar
     ctx.save(); ctx.globalAlpha = 0.6; icon('icon-pollen', x, y - 119 * k, 18); ctx.restore();
   }
 }
-// ---- Shadows: one for each kind of thing (the hive, the greenhouse, each fixed tree and bush, each decoration
-// category, each structure). Each is sh<Kind>X, Y (where its middle sits from the object's ground point), W and H
-// (its half-width and half-height), all as shares of the object's drawn width, so it grows with it; turned, X flips.
-// Set them in config.js, or by hand in the tweak panel's Editar sombras.
-const capK = s => s[0].toUpperCase() + s.slice(1);
-function shadowSpecs() { // every shadow on the map: its kind, name, ground point, drawn width, turned
-  const L = [], mv = state.place && state.place.bld; // the building being moved casts its shadow once it is put down
-  if (mv !== 'hive') { const b = iso(HIVE.i, HIVE.j); L.push({ k: 'Hive', name: 'Colmeia', x: b.x, y: b.y, w: HIVE.w, f: HIVE.f, diamond: true }); }
-  if (mv !== 'lab') { const lb = labBox(); L.push({ k: 'Lab', name: 'Estufa', x: lb.bx, y: lb.by, w: lb.w, f: LAB.f }); }
-  if (mv !== 'nest') { const nb = nestBox(); L.push({ k: 'Nest', name: 'Ninho de Operárias', x: nb.bx, y: nb.by, w: 104 * nestK(), f: NEST.f }); }
-  for (const [n, key, name] of DECOR) { const b = decorBox(n, key), p = iso(tune[key + 'I'], tune[key + 'J']); L.push({ k: capK(key), name, x: p.x, y: p.y, w: b.w, f: 0 }); }
-  state.decos.forEach((d, n) => {
-    if (movingDeco(n)) return;
-    const D = DECO_BY[d.id], p = iso(d.i, d.j);
-    L.push({ k: 'Deco' + capK(D.cat), name: 'Decorações: ' + DECO_CATS.find(c => c[0] === D.cat)[1], x: p.x, y: p.y, w: D.w, f: d.f });
-  });
-  state.structs.forEach((t, k) => {
-    if (state.place && state.place.struct && state.place.from === k) return;
-    const g = stC(t); L.push({ k: capK(t.id), name: STRUCT_BY[t.id].name, x: g.x, y: g.y, w: t.id === 'comb' ? tune.combWidth : t.id === 'fountain' ? tune.fountainWidth * 104 / 156 : 104, f: t.f, diamond: t.id === 'comb' }); // the Casa do Favo stands on a square deck: a diamond, like the hive's
-  });
-  return L;
-}
-function shadowEll(s) { // a shadow's ellipse in world points
-  const v = a => tune['sh' + s.k + a];
-  return { x: s.x + v('X') * s.w * (s.f ? -1 : 1), y: s.y + v('Y') * s.w, rx: v('W') * s.w, ry: v('H') * s.w };
-}
-function ellShadow({ x, y, rx, ry }) { // soft on the grass: dark in the middle, fading out at the edge
-  const a = tune.shadowAlpha; if (rx < 1 || ry < 1 || a <= 0) return;
-  ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx);
-  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
-  g.addColorStop(0, `rgba(22,44,6,${a})`); g.addColorStop(0.6, `rgba(22,44,6,${a * 0.85})`); g.addColorStop(1, 'rgba(28,58,8,0)');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rx, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-}
-function diamondShadow({ x, y, rx, ry }) { // the hive's raised deck: a diamond, layered from big and faint to small and dark, a blur that works everywhere
-  const a = tune.shadowAlpha; if (rx < 1 || ry < 1 || a <= 0) return;
-  ctx.save(); ctx.fillStyle = `rgba(22,44,6,${a * 0.16})`;
-  for (let n = 0; n < 9; n++) { const q = 1 - n * 0.05; ctx.beginPath(); ctx.moveTo(x, y - ry * q); ctx.lineTo(x + rx * q, y); ctx.lineTo(x, y + ry * q); ctx.lineTo(x - rx * q, y); ctx.closePath(); ctx.fill(); }
-  ctx.restore();
-}
-function drawShadows() { // every shadow, on the ground, before anything that stands on it
-  for (const s of shadowSpecs()) { const e = shadowEll(s); if (s.diamond) diamondShadow(e); else ellShadow(e); }
-}
 const movingDeco = k => !!state.place && !state.place.bed && !state.place.struct && !state.place.bld && state.place.from === k;
 function drawDeco(d, sel) {
   const b = decoBox(d), p = iso(d.i, d.j);
   if (sel) { ctx.save(); ctx.lineWidth = 4; ctx.strokeStyle = `rgba(255,210,40,${0.6 + 0.4 * Math.sin(state.t * 6)})`; ctx.beginPath(); ctx.ellipse(p.x, p.y, b.w * 0.5, b.w * 0.25, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
-  const amp = tune[SWAY_KEY[DECO_BY[d.id]?.cat]] || 0;
-  if (!amp) { img(d.id, b.x, b.y, b.w, b.h, !!d.f); return; }
-  // wind: the sprite leans from its foot, so the trunk stays put and the top sways; each one at its own point in the cycle
-  const ph = d.i * 1.7 + d.j * 2.3, t = state.t * tune.swaySpeed;
-  const s = amp * (Math.sin(t + ph) + 0.35 * Math.sin(t * 2.3 + ph * 1.9)), foot = b.y + b.h;
+  const s = decoSway(d);
+  if (!s) { img(d.id, b.x, b.y, b.w, b.h, !!d.f); return; }
+  // wind: the sprite leans from its foot, so the trunk stays put and the top sways
+  const foot = b.y + b.h;
   ctx.save(); ctx.transform(1, 0, s, 1, -s * foot, 0); img(d.id, b.x, b.y, b.w, b.h, !!d.f); ctx.restore();
+}
+/** How far a decoration leans in the wind now (sideways shift per pixel of height); 0 for rocks. Each one at its own point in the cycle. */
+function decoSway(d) {
+  const amp = tune[SWAY_KEY[DECO_BY[d.id]?.cat]] || 0; if (!amp) return 0;
+  const ph = d.i * 1.7 + d.j * 2.3, t = state.t * tune.swaySpeed;
+  return amp * (Math.sin(t + ph) + 0.35 * Math.sin(t * 2.3 + ph * 1.9));
 }
 const SWAY_KEY = { trees: 'swayTree', bushes: 'swayBush', flowers: 'swayFlower' }; // rocks stay still
 function placeBox(P) { // the sprite box of what is being placed
@@ -1925,10 +1937,18 @@ function fitIcon(cx, cy) { // Centralizar: the island inside four corner marks
   }
   ctx.restore();
 }
-function drawPlot(p, k) {
+function drawPlotBed(p) { // the wooden bed alone
   const c = plotCenter(p), pop = 1 + Math.sin(p.pop * Math.PI) * 0.08, w = PLOT_W * pop;
   const im = p.open ? 'plot' : 'plot-locked', h = w * 159 / 220;
   img(im, c.x - w / 2, c.y - h * 0.49, w, h);
+}
+/** A planted flower's sprite box from its foot (c.x, c.y + 12), and its sway and growth. */
+function plotFlower(p, k) {
+  const f = 'flower-' + p.flower, fh = 84, rech = p.recharge > 0, im2 = IMG[f], fw = ok(im2) ? fh * im2.naturalWidth / im2.naturalHeight : fh;
+  return { f, fw, fh, rech, sway: rech ? 0 : Math.sin(state.t * 2 + k) * 0.025, grow: 1 + Math.sin(p.pop * Math.PI) * 0.18 - (rech ? 0.1 : 0) };
+}
+function drawPlot(p, k) { // the bed, its selection, price and flower
+  const c = plotCenter(p); drawPlotBed(p);
   if (k === state.sel) {
     ctx.save(); ctx.lineWidth = 4; ctx.strokeStyle = `rgba(255,210,40,${0.6 + 0.4 * Math.sin(state.t * 6)})`;
     ctx.beginPath(); ctx.moveTo(c.x, c.y - TH / 2 + 4); ctx.lineTo(c.x + TW / 2 - 8, c.y); ctx.lineTo(c.x, c.y + TH / 2 - 4); ctx.lineTo(c.x - TW / 2 + 8, c.y); ctx.closePath(); ctx.stroke(); ctx.restore();
@@ -1940,9 +1960,7 @@ function drawPlot(p, k) {
     icon('icon-honey', c.x - tw / 2 + 16, c.y + 11, 20); text(s, c.x + 10, c.y + 12, 18, afford ? '#2f6a10' : '#7a5a35');
   }
   if (p.flower) {
-    const f = 'flower-' + p.flower, fh = 84, rech = p.recharge > 0;
-    const sway = rech ? 0 : Math.sin(state.t * 2 + k) * 0.025, grow = 1 + Math.sin(p.pop * Math.PI) * 0.18 - (rech ? 0.1 : 0);
-    const im2 = IMG[f], fw = ok(im2) ? fh * im2.naturalWidth / im2.naturalHeight : fh;
+    const { f, fw, fh, rech, sway, grow } = plotFlower(p, k);
     ctx.save(); ctx.translate(c.x, c.y + 12); ctx.rotate(sway); ctx.scale(grow, grow);
     if (rech) ctx.globalAlpha = 0.6;
     img(f, -fw / 2, -fh, fw, fh); ctx.restore();
@@ -1965,12 +1983,15 @@ function drawHint(x, y, msg) { // a bouncing arrow and a speech tag
 }
 /** Little clouds out of the hive's chimney: each rises, grows, drifts with the wind and fades, one after another. */
 function hiveSmoke(h, f) {
+  smokeAt(h.x + h.w * (f ? 1 - tune.hiveChimneyX : tune.hiveChimneyX), h.y + h.h * tune.hiveChimneyY);
+}
+/** Puffs of smoke rising from a chimney at (cx, cy): k their size, dir which way the wind carries them (-1 inside a turned drawing). */
+function smokeAt(cx, cy, k = 1, dir = 1) {
   const N = Math.round(tune.smokePuffs); if (N < 1 || tune.smokeAlpha <= 0) return;
-  const cx = h.x + h.w * (f ? 1 - tune.hiveChimneyX : tune.hiveChimneyX), cy = h.y + h.h * tune.hiveChimneyY;
   ctx.save();
   for (let n = 0; n < N; n++) {
     const a = (state.t / tune.smokeSeconds + n / N) % 1; // 0 leaving the chimney, 1 gone
-    const r = tune.smokeSize * (0.45 + a), x = cx + a * tune.smokeDrift + Math.sin(a * 5 + n * 1.7) * 3, y = cy - a * tune.smokeRise;
+    const r = tune.smokeSize * k * (0.45 + a), x = cx + a * tune.smokeDrift * k * dir + Math.sin(a * 5 + n * 1.7) * 3 * k, y = cy - a * tune.smokeRise * k;
     ctx.globalAlpha = tune.smokeAlpha * (a < 0.15 ? a / 0.15 : 1 - (a - 0.15) / 0.85);
     ctx.beginPath(); // three round bumps in one shape, so they never darken where they overlap
     ctx.arc(x, y, r, 0, Math.PI * 2); ctx.arc(x - r * 0.65, y + r * 0.3, r * 0.68, 0, Math.PI * 2); ctx.arc(x + r * 0.62, y + r * 0.32, r * 0.62, 0, Math.PI * 2);
@@ -1981,9 +2002,11 @@ function hiveSmoke(h, f) {
 }
 function drawHive(at = HIVE) { // at: where it stands and which way it faces
   const h = hiveBox(at), pop = 1 + Math.sin(state.hivePop * Math.PI) * 0.05;
-  ctx.save(); ctx.translate(h.x + h.w / 2, h.y + h.h); ctx.scale(at.f ? -pop : pop, 2 - pop);
+  const br = at === HIVE ? breath(0.3) : 0;
+  ctx.save(); ctx.translate(h.x + h.w / 2, h.y + h.h); ctx.scale((at.f ? -pop : pop) * (1 - br * 0.5), (2 - pop) * (1 + br));
   img('hive', -h.w / 2, -h.h, h.w, h.h); ctx.restore();
   hiveSmoke(h, at.f);
+  if (at === HIVE) { drip(h.x + h.w * (at.f ? 0.3 : 0.7), h.y + h.h * 0.74, 4, 1.7); doorBees(h.door, at.f ? -1 : 1); } // honey at the door; bees in and out
   if (state.bldRun.hive && at === HIVE) drawBuildCard('hive', { x: h.x + h.w / 2, y: h.y + h.h * 0.45 + 74 }); // over the hive's body: its roof is under the HUD
   if (state.nectar >= cap() - 0.5) { // a full hive says so
     const x = h.x + h.w * 0.5, y = h.y + 10 + Math.sin(state.t * 4) * 3, tw = textW('Cheia!', 17) + 22;
@@ -2007,7 +2030,9 @@ function flask(cx, cy, s, liquid = '#7fd14a') { // the lab's sign: the research 
 }
 function drawLabShape(bx, by, gray = false, f = 0) { // the greenhouse sprite (art: you); (bx, by) is its ground centre; f: turned. Returns the roof top
   ctx.save(); if (gray) { ctx.filter = 'grayscale(0.85) brightness(0.92)'; ctx.globalAlpha *= 0.9; }
-  const k = ghK(); ctx.translate(bx, 0); if (f) ctx.scale(-1, 1); img('greenhouse', -GH.ax * k, by - GH.ay * k, GH.w); ctx.restore();
+  const k = ghK(); ctx.translate(bx, 0); if (f) ctx.scale(-1, 1); img('greenhouse', -GH.ax * k, by - GH.ay * k, GH.w);
+  if (!gray && ok(IMG.greenhouse)) glint('greenhouse', -GH.ax * k, by - GH.ay * k, GH.w, GH.w * IMG.greenhouse.naturalHeight / IMG.greenhouse.naturalWidth, 0, 0.78); // light across the glass now and then
+  ctx.restore();
   const A = { x: bx + (GH.roof - GH.ax) * k * (f ? -1 : 1), y: by - GH.ay * k + 4 };
   if (!gray) { // the sign on the roof: a flask on a round badge
     ctx.beginPath(); ctx.arc(A.x, A.y - 6, 17, 0, Math.PI * 2); ctx.fillStyle = '#fff7e6'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#5cbf2a'; ctx.stroke();
@@ -2018,7 +2043,8 @@ function drawLabShape(bx, by, gray = false, f = 0) { // the greenhouse sprite (a
 function drawLab(at = LAB) { // at: where it stands and which way it faces
   if (!labOpen()) { drawLabCovered(at); return; }
   const lb = labBox(at), pop = 1 + Math.sin(state.labPop * Math.PI) * 0.05;
-  ctx.save(); ctx.translate(lb.bx, lb.by); ctx.scale(pop, 2 - pop);
+  const br = at === LAB ? breath(1.1) : 0;
+  ctx.save(); ctx.translate(lb.bx, lb.by); ctx.scale(pop * (1 - br * 0.5), (2 - pop) * (1 + br));
   const A = drawLabShape(0, 0, false, at.f); ctx.restore();
   const top = { x: lb.bx + A.x * pop, y: lb.by + A.y * (2 - pop) };
   if (state.lab) {
@@ -2048,7 +2074,8 @@ function levelSign(sx, sy, lv) { // a locked building's sign: a padlock and the 
 }
 function drawNest(at = NEST) { // the Ninho de Operárias: grey with a level sign until it opens; a card over it while it researches
   const nb = nestBox(at), open = houseOpen('nest'), pop = 1 + Math.sin(state.nestPop * Math.PI) * 0.05;
-  ctx.save(); ctx.translate(nb.bx, nb.by); ctx.scale(pop, 2 - pop);
+  const br = open && at === NEST ? breath(2.2) : 0;
+  ctx.save(); ctx.translate(nb.bx, nb.by); ctx.scale(pop * (1 - br * 0.5), (2 - pop) * (1 + br));
   if (!open) ctx.filter = 'grayscale(0.85) brightness(0.92)';
   drawStruct('nest', 0, 0, nestK(), open, null, at.f, true); ctx.restore();
   if (!open) { levelSign(nb.bx - 6, nb.by + nb.ay + 14, tune.nestLevel); return; }
@@ -2103,20 +2130,101 @@ function drawBees() {
   for (const b of list) {
     const bob = Math.sin(state.t * 7 + b.phase) * 2.5;
     const w = b.st === 'collect' ? 40 : 46;
-    ctx.save(); ctx.globalAlpha = 0.18; ctx.fillStyle = '#1d3a10';
-    ctx.beginPath(); ctx.ellipse(b.x, b.y + 30, 12, 4, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     drawBee(b.x, b.y + bob, w, Math.floor(state.t * 30) + b.phase, b.flip);
     if (b.cargoP > 0 || b.cargoN > 0) { ctx.beginPath(); ctx.arc(b.x + (b.flip ? 10 : -10), b.y + bob + 13, 5, 0, Math.PI * 2); ctx.fillStyle = '#ffcf33'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#c98a00'; ctx.stroke(); }
   }
+}
+// ---- Developer grid (tweak panel: Mostrar grade): the land's cells and the room each thing takes, by the same rules
+// placing follows (placeOk, bldOk, structFits, bedOk), so what it shows is what blocks a placement ----
+let devGrid = false;
+const GRID_COL = { bed: '210,120,40', struct: '40,120,230', bld: '230,60,60', deco: '60,170,40' };
+function cellPath(i, j, n = 1) { const q = [iso(i, j), iso(i + n, j), iso(i + n, j + n), iso(i, j + n)]; ctx.moveTo(q[0].x, q[0].y); q.slice(1).forEach(p => ctx.lineTo(p.x, p.y)); ctx.closePath(); }
+function tileCircle(ci, cj, r) { for (let n = 0; n <= 36; n++) { const a = n / 36 * Math.PI * 2, p = iso(ci + Math.cos(a) * r, cj + Math.sin(a) * r); n ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); } }
+function devCells() { // the cells taken whole: [i, j, size, kind]
+  const L = [];
+  state.plots.forEach(p => { if (owned(p)) L.push([p.i, p.j, 1, 'bed']); });
+  state.structs.forEach(t => L.push([t.i, t.j, SZ(t.id), 'struct']));
+  return L;
+}
+function drawDevGridUnder() { // on the ground, under everything: the cell lines and the taken cells filled
+  ctx.save(); ctx.lineWidth = 1 / cam.z; ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.beginPath();
+  for (const r of landRects()) {
+    for (let i = Math.ceil(r.i0); i <= Math.floor(r.i1); i++) { const a = iso(i, r.j0), b = iso(i, r.j1); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
+    for (let j = Math.ceil(r.j0); j <= Math.floor(r.j1); j++) { const a = iso(r.i0, j), b = iso(r.i1, j); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
+  }
+  ctx.stroke();
+  for (const [i, j, n, k] of devCells()) { ctx.beginPath(); cellPath(i, j, n); ctx.fillStyle = `rgba(${GRID_COL[k]},0.28)`; ctx.fill(); }
+  ctx.restore();
+}
+function drawDevGridOver() { // over everything, so the room taken shows through the art: outlines, bases and keep-away rings
+  ctx.save(); ctx.lineWidth = 2 / cam.z;
+  for (const [i, j, n, k] of devCells()) { ctx.beginPath(); cellPath(i, j, n); ctx.strokeStyle = `rgba(${GRID_COL[k]},0.95)`; ctx.stroke(); }
+  const ring = (ci, cj, r, k) => { ctx.beginPath(); tileCircle(ci, cj, r); ctx.setLineDash([6 / cam.z, 5 / cam.z]); ctx.strokeStyle = `rgba(${GRID_COL[k]},0.9)`; ctx.stroke(); ctx.setLineDash([]); };
+  const mv = state.place && state.place.bld;
+  for (const [key, o] of Object.entries(BLD)) { // a building: its base (it must stand on land) and the room decorations keep from it
+    if (mv === key) continue; const b = o();
+    ctx.beginPath(); cellPath(b.i - 0.6, b.j - 0.6, 1.2); ctx.fillStyle = `rgba(${GRID_COL.bld},0.18)`; ctx.fill(); ctx.strokeStyle = `rgba(${GRID_COL.bld},0.95)`; ctx.stroke();
+    ring(b.i, b.j, 1 + tune.decoSceneryGap / 2, 'bld');
+  }
+  state.decos.forEach((d, k) => { // a decoration: its foot, and half the gap two of them keep (two rings may touch, never cross)
+    if (movingDeco(k)) return; const p = iso(d.i, d.j);
+    ctx.beginPath(); ctx.arc(p.x, p.y, 3.5 / cam.z, 0, Math.PI * 2); ctx.fillStyle = `rgb(${GRID_COL.deco})`; ctx.fill();
+    ring(d.i, d.j, tune.decoGap / 2, 'deco');
+  });
+  ctx.restore();
+}
+
+// ---- Life in the garden: butterflies among the flowers, petals on the wind ----
+// All of it is looks only: it follows the clock through a fixed hash, so it takes nothing from the game's rng().
+const hsh = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; };
+const hf = (a, b) => (hsh(a, b) % 10000) / 10000; // the same 0..1 for the same a, b
+const BUTTERFLY_COLS = [['#ffd23f', '#c98a00'], ['#ffffff', '#9aa6b8'], ['#7ab8ff', '#2f6fb8'], ['#ff9a4a', '#b8561a'], ['#f59ad8', '#b0408a']];
+function drawButterfly(x, y, s, flap, col) {
+  const open = 0.2 + 0.8 * Math.abs(Math.sin(flap)); // the wings fold up and open again
+  ctx.save(); ctx.translate(x, y); ctx.lineWidth = 1.2; ctx.strokeStyle = col[1];
+  for (const side of [-1, 1]) {
+    ctx.save(); ctx.scale(side * open, 1); ctx.fillStyle = col[0];
+    ctx.beginPath(); ctx.ellipse(s * 0.55, -s * 0.3, s * 0.6, s * 0.42, -0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(s * 0.38, s * 0.3, s * 0.38, s * 0.3, 0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.fillStyle = '#3a2a1a'; ctx.beginPath(); ctx.ellipse(0, 0, s * 0.12, s * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+function drawButterflies() { // they rest on a flower, then flutter to another; none until something blooms
+  const F = state.plots.filter(p => owned(p) && p.flower); if (!F.length) return;
+  const N = Math.round(tune.butterflies), P = tune.butterflySeconds;
+  for (let n = 0; n < N; n++) {
+    const T = state.t / P + n * 0.37, seg = Math.floor(T), u = T - seg;
+    const a = flowerPoint(F[hsh(seg, n) % F.length]), b = flowerPoint(F[hsh(seg + 1, n) % F.length]);
+    const v = u < 0.45 ? 0 : (q => q * q * (3 - 2 * q))((u - 0.45) / 0.55), flying = u >= 0.45;
+    const x = a.x + (b.x - a.x) * v + Math.sin(state.t * 1.7 + n) * 3, y = a.y + (b.y - a.y) * v - 18 - Math.sin(v * Math.PI) * 60 + Math.sin(state.t * 6 + n) * (flying ? 4 : 1);
+    drawButterfly(x, y, 8, state.t * (flying ? 18 : 3) + n, BUTTERFLY_COLS[n % BUTTERFLY_COLS.length]);
+  }
+}
+function drawPetals() { // petals carried across the land by the wind, turning as they go
+  const N = Math.round(tune.petals), L = tune.petalSeconds; if (N < 1 || L <= 0) return;
+  const B = rectsBox(landRects());
+  ctx.save();
+  for (let n = 0; n < N; n++) {
+    const T = state.t / L + n / N, c = Math.floor(T), u = T - c;
+    const x = B.x + hf(c, n) * B.w - tune.petalDrift * 0.5 + u * tune.petalDrift + Math.sin(u * 9 + n) * 8;
+    const y = B.y + hf(c, n + 97) * B.h * 0.7 - 30 + u * tune.petalFall;
+    ctx.globalAlpha = Math.sin(u * Math.PI) * 0.9; ctx.fillStyle = n % 3 ? '#ffc4dc' : '#fffaf0';
+    ctx.save(); ctx.translate(x, y); ctx.rotate(u * 7 + n); ctx.scale(Math.cos(state.t * 4 + n * 2), 1);
+    ctx.beginPath(); ctx.ellipse(0, 0, 4, 2.4, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  }
+  ctx.restore();
 }
 function drawWorld() {
   drawBackground();
   ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(cam.z, cam.z); ctx.translate(-cam.x, -cam.y); // the camera
   drawLotForSale(); drawIsland(); // the lot for sale lies under the island's dirt sides
-  drawShadows();
+  const bedShown = (p, k) => owned(p) && !(state.place && state.place.bed && state.place.from === k);
+  if (devGrid) drawDevGridUnder();
   const items = [];
   for (const [n, key] of DECOR) { const b = decorBox(n, key); items.push({ d: b.d, f: () => img(n, b.x, b.y, b.w, b.h) }); }
-  state.plots.forEach((p, k) => { if (owned(p) && !(state.place && state.place.bed && state.place.from === k)) items.push({ d: p.i + p.j + 1, f: () => drawPlot(p, k) }); });
+  state.plots.forEach((p, k) => { if (bedShown(p, k)) items.push({ d: p.i + p.j + 1, f: () => drawPlot(p, k) }); });
   const L = LOTS[state.lots]; if (L) items.push({ d: (L.i0 + L.i1 + L.j0 + L.j1) / 2, f: drawLotSign });
   state.decos.forEach((d, k) => { if (!movingDeco(k)) items.push({ d: d.i + d.j, f: () => drawDeco(d, k === state.decoSel) }); });
   fenceItems(items);
@@ -2126,10 +2234,11 @@ function drawWorld() {
   if (mv !== 'lab') items.push({ d: LAB.i + LAB.j, f: () => drawLab() });
   if (mv !== 'nest') items.push({ d: NEST.i + NEST.j, f: () => drawNest() });
   items.sort((a, b) => a.d - b.d).forEach(it => it.f());
+  if (devGrid) drawDevGridOver();
   if (state.fenceMode && scene === 'play') drawFenceDraft();
   if (state.shovel && scene === 'play') drawShovelHover();
   if (state.place) drawPlacing(); // the decoration being placed is drawn over everything, so it never hides
-  drawTrails(); drawBees();
+  drawTrails(); drawBees(); drawButterflies(); drawPetals();
   for (const f of state.floats) {
     const a = Math.min(1, 2.2 - f.t * 1.7), y = f.y - f.t * 38;
     ctx.save(); ctx.globalAlpha = Math.max(0, a);
@@ -2818,7 +2927,43 @@ function handleTaps() {
     if (!state.modal) { const w = toWorld(t.x, t.y); worldTap(w.x, w.y); }
   }
 }
+// ---- Loading: every picture loaded and decoded, and the font, before the title, so nothing pops in or stalls the first time it shows ----
+const LOAD = { done: 0, total: 1, shown: 0, t: 0, out: 0 }; // shown: the bar, easing after done / total; out: the fade to the title
+const LOAD_FADE = 0.35, LOAD_GIVE_UP = 20; // seconds: the fade; how long before the title comes anyway (a file that never answers)
+function preload() {
+  const list = Object.values(IMG), one = () => { LOAD.done++; };
+  LOAD.total = list.length + 1; LOAD.done = 0;
+  list.forEach(im => (im.decode ? im.decode() : new Promise(r => { im.onload = im.onerror = r; })).catch(() => {}).then(one)); // a file that fails counts as done: the game draws without it, as before
+  (document.fonts && document.fonts.load ? Promise.all([font(20), font(20, 600)].map(f => document.fonts.load(f))) : Promise.resolve()).catch(() => {}).then(one);
+}
+function drawLoading() {
+  drawBackground();
+  const k = LOAD.shown, bw = 420, bx = W / 2 - bw / 2, by = 392, T = LOAD.t;
+  text(TITLE, W / 2, 268, 58, '#4a2f14');
+  text('Preparando o jardim...', W / 2, 330, 21, '#8a5a00', 'center', 600);
+  rr(bx, by, bw, 30, 15); ctx.fillStyle = '#fff7e6'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#e8c98a'; ctx.stroke();
+  if (k > 0.02) { // the honey filling up, with a little shine
+    rr(bx + 4, by + 4, (bw - 8) * k, 22, 11); const g = ctx.createLinearGradient(0, by, 0, by + 30); g.addColorStop(0, '#ffd65a'); g.addColorStop(1, '#f0a312'); ctx.fillStyle = g; ctx.fill();
+    rr(bx + 10, by + 7, Math.max(0, (bw - 8) * k - 12), 6, 3); ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fill();
+  }
+  drawBee(bx + 4 + (bw - 8) * k, by - 16 + Math.sin(T * 6) * 4, 62, Math.floor(T * 30), false); // the bee flies at the tip of the honey
+  text(Math.round(k * 100) + '%', W / 2, by + 62, 18, '#7a5a35', 'center', 600);
+}
 const scenes = {
+  loading: {
+    update(dt) {
+      taps.length = 0; LOAD.t += dt;
+      LOAD.shown = Math.min(LOAD.done / LOAD.total, LOAD.shown + dt * 1.6); // never faster than the files, never a jump
+      const ready = LOAD.shown >= 1 && LOAD.t >= tune.loadMinSeconds;
+      if (ready || LOAD.t >= LOAD_GIVE_UP) LOAD.out += dt;
+      if (LOAD.out >= LOAD_FADE) scene = 'title';
+      if (LOAD.out > 0) scenes.title.update(dt); // the garden behind the title starts moving as it shows
+    },
+    draw() {
+      if (LOAD.out > 0) scenes.title.draw(); // the title shows through as the loading screen fades
+      ctx.save(); ctx.globalAlpha = 1 - Math.min(1, LOAD.out / LOAD_FADE); drawLoading(); ctx.restore();
+    },
+  },
   figures: {
     update(dt) { state.t += dt; },
     draw() {
@@ -2901,7 +3046,12 @@ function tick() {
   ALPHA = acc / STEP;
   drawFrame();
 }
-function drawFrame() { scenes[scene].draw(); if (portrait()) drawTurnPhone(); if (window.DEV_OVERLAY) window.DEV_OVERLAY(ctx); } // the overlay: the tweak panel's Mover objetos, on this computer only
+function drawFrame() {
+  // a fresh start every frame: if a drawing ever stops half way (an error), its camera, fades and saved states are not
+  // left behind, so the next frame is not drawn smaller inside the last one and the saved states never pile up (slower every frame)
+  if (ctx.reset) ctx.reset(); else { ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none'; }
+  if (baseT) ctx.setTransform(baseT); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  scenes[scene].draw(); if (portrait()) drawTurnPhone(); if (window.DEV_OVERLAY) window.DEV_OVERLAY(ctx); } // the overlay: the tweak panel's Mover objetos, on this computer only
 function frame() { tick(); requestAnimationFrame(frame); }
 function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
 
@@ -2918,8 +3068,9 @@ window.game = {
   hold(code, on) { on ? down.add(code) : down.delete(code); },
   tap(x, y) { taps.push({ x, y }); },
   get events() { return events; },
-  shadows: { // for the tweak panel's Editar sombras: every shadow on the map, in screen pixels; unit: screen pixels per share of its width
-    items: () => shadowSpecs().map(sp => { const e = shadowEll(sp), c = toScreen(e.x, e.y); return { key: sp.k, name: sp.name, x: c.x, y: c.y, rx: e.rx * cam.z, ry: e.ry * cam.z, unit: sp.w * cam.z, f: sp.f, diamond: !!sp.diamond }; }),
+  grid: { // for the tweak panel's Mostrar grade: the land's cells and the room each thing takes
+    get on() { return devGrid; },
+    set on(v) { devGrid = !!v; },
   },
   layout: { // for the tweak panel's Mover objetos: the movable scenery, front-most last, and screen ↔ tile maths
     items() {
@@ -2944,7 +3095,8 @@ window.game = {
 reset();
 // the title screen shows a garden already growing, so it reads as the game
 state.plots[0].flower = 'daisy'; state.plots[1].flower = 'lavender'; state.bees.push(newBee(), newBee());
-scene = params.get('scene') || 'title';
+preload();
+scene = params.get('scene') || 'loading';
 last = clock.now();
 if (document.fonts && document.fonts.load) document.fonts.load(font(20)).then(() => { if (params.get('manual') === '1') drawFrame(); });
 if (params.get('manual') === '1') drawFrame();
