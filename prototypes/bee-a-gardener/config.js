@@ -297,7 +297,7 @@ window.CONFIG = {
   // ---- Research Lab: one research at a time, paid in honey + pollen, takes real time ----
   // Research is kept through a swarm. Each track: first price (honey, pollen), first time (s),
   // then price and time grow per level; flower research has one level.
-  labLevel: { value: 4, min: 1, max: 30, step: 1 },              // player level that opens the greenhouse
+  labLevel: { value: 4, min: 1, max: 30, step: 1 },              // player level from which the greenhouse can be bought (labCostHoney)
   nestLevel: { value: 5, min: 1, max: 30, step: 1 },             // player level that opens the Ninho de Operárias, where the bee research is
   labTapSeconds: { value: 1, min: 0, max: 30, step: 0.5 },        // tapping the lab takes this off the running research
   labMaxLevel: { value: 10, min: 1, max: 50, step: 1 },           // levels in each fertilizer and bee track
@@ -374,6 +374,13 @@ window.CONFIG = {
   missionGrowth: { value: 2.5, min: 1, max: 10, step: 0.1 },       // rewards grow this much with every chapter
   missionHoneyGrowth: { value: 3, min: 1, max: 10, step: 0.1 },    // honey and pollen goals grow this much with every chapter
   missionNectarGrowth: { value: 3, min: 1, max: 10, step: 0.1 },  // the nectar to collect grows this much with every chapter (as honey made does)
+  // ---- Build missions (iteration 132): each chapter also asks for the next buildings, in order (BUILD_PLAN in the game) ----
+  buildMissionsMax: { value: 3, min: 0, max: 4, step: 1 },        // at most this many build missions in a chapter, each in place of a base mission
+  buildMissionReward: { value: 400, min: 0, max: 100000, step: 10 }, // honey for a build mission (x missionGrowth^k)
+  labCostHoney: { value: 150, min: 0, max: 1e6, step: 10 },        // honey to buy the Estufa (from labLevel; its mission is in the 1st chapter)
+  labCostPollen: { value: 40, min: 0, max: 1e6, step: 5 },         // pollen to buy the Estufa
+  nestCostHoney: { value: 1500, min: 0, max: 1e6, step: 10 },      // honey to buy the Ninho de Operárias (from nestLevel; its mission is in the 2nd chapter)
+  nestCostPollen: { value: 300, min: 0, max: 1e6, step: 5 },       // pollen to buy the Ninho
 
   // ---- Chapters: closing one gives Royal Jelly and ten new missions; nothing is lost ----
   chapterJelly: { value: 6, min: 1, max: 100, step: 1 },          // royal jelly for closing the first chapter

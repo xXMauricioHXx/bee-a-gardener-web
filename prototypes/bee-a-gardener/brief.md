@@ -124,6 +124,7 @@ After play: O mel do balde da adega poderia ter um movimento, via código
 After play: Algo foi modificado que afetou o desempenho do jogo, investigue
 After play: Ao carregar o jogo fica dessa maneira (só alguns prédios e as sombras, sem a colmeia, os canteiros e a interface)
 After play: Valores do painel mantidos: imagem da Adega cellarArtX -4, cellarArtY 12 (labI/J ignorados)
+After play: Um dos probçemas que vem ocorrendo é que as vezes chega missões do tipo "tenha 10 abelhas" e o jogador pode ter gasto todas suas geleias, queria que as missões guiassem o jogador para desbloquear as construções em uma ordem boa, tendo missões do tipo "Compre 1 apiario" ou "Compre a casa de favos", queria que a estufa e o ninho das operarias também fossem comprados e tivessem missões para habilitalos
 
 **Pitch:** Um jardim aconchegante visto de cima, onde você planta flores e suas abelhas operárias voam sozinhas para buscar néctar e pólen, enquanto a colmeia transforma tudo em mel e cresce devagar. *(inferred (strong))*
 
@@ -168,7 +169,7 @@ Não há como perder. Por volta do minuto 3, o armazém de néctar enche e a con
 - [x] Remover uma flor do canteiro pelo painel dela, com confirmação; volta metade do preço de plantio em mel e o nível da flor continua
 - [x] Tocar na colmeia abre as melhorias da colmeia
 - [x] Começo com 2 flores (Margarida e Campânula); as outras aparecem como "???" com silhueta e dizem onde abrem (nível ou Laboratório), e só se revelam ao abrir
-- [x] Laboratório de pesquisa numa estufinha do jardim, que fica cinza com a placa "Nv 4" até o nível 4 (labLevel): uma pesquisa por vez, paga com mel + pólen, que leva tempo (e continua com o jogo fechado) e fica mesmo depois da Enxameação
+- [x] Laboratório de pesquisa numa estufinha do jardim, que fica cinza com a placa "Nv 4" até o nível 4 (labLevel) e depois é comprada pela missão do 1º capítulo (iteração 132): uma pesquisa por vez, paga com mel + pólen, que leva tempo (e continua com o jogo fechado) e fica mesmo depois da Enxameação
 - [x] Ícone de pesquisa (frasco com líquido verde, arte gerada por você) no selo da estufa, no cartão de pesquisa, no botão Lab e no painel do Laboratório; desbotado quando nada está sendo pesquisado
 - [x] Pesquisa de flores novas: Camomila, Tulipa, Trevo (pólen de sobra), Lírio, Dedaleira (néctar de sobra) e Orquídea (a mais rica); cada uma rende mais que a melhor flor do jardim na hora em que costuma ficar pronta
 - [x] Aba Flores com páginas (6 por página, setas ◀ ▶) e Laboratório com páginas (3 por página)
@@ -231,6 +232,7 @@ Não há como perder. Por volta do minuto 3, o armazém de néctar enche e a con
 - [x] Save protegido no carregamento (iteração 125): o jogo só grava depois de ler o save; antes, fechar, recarregar ou trocar de aba durante a tela de carregamento gravava o jardim de enfeite (Margarida, Lavanda, 3 abelhas) por cima do save de verdade (defeito vindo da iteração 123)
 - [x] Correção do mel da Adega (iteração 131): com a Adega numa casa à esquerda ou acima do começo, a fase da animação ficava negativa e as ondinhas do balde pediam um raio negativo; o desenho quebrava a cada quadro (o jardim sumia pela metade e o jogo ficava lento). A fase agora passa por frac(), como nas outras animações
 - [x] Direto para o jogo (iteração 123): a tela de carregamento some mostrando o jardim salvo, sem o cartão de título; o som começa no primeiro toque ou tecla, quando o navegador exige. O título só aparece com ?scene=title
+- [x] Missões de construção (iteração 132): as missões guiam a ordem das construções. Cap. 1: Comprar a Estufa · Cap. 2: Construir 1 Apiário, Comprar o Ninho, Construir o Trono · Cap. 3: Construir a Fonte, Ter o Relógio de Sol, Ter 2 Apiários · depois Ter a Casa do Favo e Construir a Adega, no primeiro capítulo que começa com o nível delas. Até 3 por capítulo, cada uma no lugar de uma missão comum (coletar néctar, Armazém, entregar pólen, tipos de flor), sempre 10; recompensa de mel (buildMissionReward × 2,5 por capítulo); o botão da missão leva à compra. Uma estrutura só aparece para construir no Jardim quando a missão dela chega (antes, cadeado "Missão"); a Geleia Real que as missões abertas pedem fica guardada e não pode ser gasta em níveis ou outras estruturas ("Guarde N de Geleia Real..."), então o capítulo nunca trava. A Estufa e o Ninho passam a ser comprados com mel e pólen (150 + 40 e 1.500 + 300), ainda a partir do nível 4 e 5, numa janela de compra; a placa mostra o nível, depois "Comprar" (ou "Missão" antes da missão chegar). Saves antigos mantêm as 10 missões do capítulo, o que o capítulo já podia construir e a Estufa e o Ninho que o nível já tinha aberto (buildMissionsMax, buildMissionReward, labCostHoney, labCostPollen, nestCostHoney, nestCostPollen em config.js)
 
 ## Your systems
 - plantar flores nos canteiros · in the slice

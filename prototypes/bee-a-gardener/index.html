@@ -530,17 +530,77 @@ const MISSIONS = [
   { label: n => `Fazer ${fmt(n)} de mel`, prog: () => state.gardenHoney, grow: 'missionHoneyGrowth', reward: 'pollen' },
   { label: n => `${n} tipos de flor`, prog: () => kindsPlanted(), add: 1, limit: () => Math.min(FLOWERS.filter(f => flowerOpen(f.id)).length, bedsReachable()), reward: 'pollen' },
 ];
+// Build missions (iteration 132): the missions walk the player through the buildings, in this order. ch: the first
+// chapter (0 = the first) that asks for it; n: how many Apiários. A chapter takes up to buildMissionsMax of them, each in
+// the slot of a base mission (MISSION_DROP, first first), so a chapter keeps ten. A structure can be built only once its
+// mission has come (state.plan), and the Royal Jelly the open build missions need is held back from every other spend,
+// so a chapter can never lock itself. The Estufa and the Ninho are bought with honey and pollen, from their player level.
+const BUILD_PLAN = [
+  { id: 'lab', ch: 0 }, { id: 'apiary', n: 1, ch: 1 }, { id: 'nest', ch: 1 }, { id: 'throne', ch: 1 },
+  { id: 'fountain', ch: 2 }, { id: 'sundial', ch: 2 }, { id: 'apiary', n: 2, ch: 2 }, { id: 'comb', ch: 3 }, { id: 'cellar', ch: 4 },
+];
+const MISSION_DROP = [2, 4, 1, 9]; // base missions that give up their slot: collect nectar, Armazém, deliver pollen, kinds of flower
+const BASE_IDS = MISSIONS.map((m, k) => k);
+const isHouse = id => id === 'lab' || id === 'nest';
+const planHave = p => isHouse(p.id) ? !!state.bought[p.id] : p.id === 'apiary' ? apiaries() >= p.n : !!structOf(p.id);
+const planLevel = p => isHouse(p.id) ? 0 : STRUCT_BY[p.id].level ? STRUCT_BY[p.id].level() : 0; // a house's level may come during the chapter; a structure's must be there when it starts
+const PLAN_LABEL = { lab: 'Comprar a Estufa', nest: 'Comprar o Ninho', throne: 'Construir o Trono', fountain: 'Construir a Fonte',
+  sundial: 'Ter o Relógio de Sol', comb: 'Ter a Casa do Favo', cellar: 'Construir a Adega' }; // short: the card's button sits at the right
+const buildDef = n => { const p = BUILD_PLAN[n]; return { build: p, label: () => p.id === 'apiary' ? (p.n > 1 ? `Ter ${p.n} Apiários` : 'Construir 1 Apiário') : PLAN_LABEL[p.id], prog: () => planHave(p) ? 1 : 0, reward: 'honey' }; };
+/** The mission in slot k of this chapter: a base mission (a number) or a build mission ('b' and its BUILD_PLAN index). */
+const mDef = k => { const e = state.mList[k]; return typeof e === 'string' ? buildDef(+e.slice(1)) : MISSIONS[e]; };
+const mCount = () => state.mList.length;
+const planCame = id => BUILD_PLAN.some((p, n) => p.id === id && state.plan[n]); // its mission has come: it can be built or bought
+const structUnlocked = id => planCame(id) || state.structs.some(t => t.id === id);
+/** The missions of a new chapter: its build missions first, then the base ones. Marks the buildings it brings as come. */
+function chapterList() {
+  const take = [];
+  BUILD_PLAN.forEach((p, n) => {
+    if (state.plan[n] || p.ch > state.swarms) return;
+    if (planHave(p)) { state.plan[n] = true; return; } // there already: open, no mission
+    if (take.length < tune.buildMissionsMax && state.level >= planLevel(p)) take.push(n);
+  });
+  take.forEach(n => { state.plan[n] = true; });
+  const drop = MISSION_DROP.slice(0, take.length);
+  return [...take.map(n => 'b' + n), ...BASE_IDS.filter(k => !drop.includes(k))];
+}
+function newMissions() {
+  state.mList = chapterList(); state.missions = state.mList.map(() => false); state.mNote = state.mList.map(() => false); state.mDel = state.mList.map(() => 0);
+}
+/** Royal Jelly the open build missions still need; except: the structure being paid for now. */
+const jellyHeld = except => state.mList.reduce((a, e, k) => {
+  if (typeof e !== 'string' || state.missions[k]) return a;
+  const p = BUILD_PLAN[+e.slice(1)];
+  return isHouse(p.id) || p.id === except || planHave(p) ? a : a + structCost(p.id);
+}, 0);
+/** Whether c Royal Jelly can be spent now, with a toast when not; except: the structure being paid for. */
+function jellyOk(c, except) {
+  if (state.jelly < c) { toast('Falta Geleia Real: ganhe completando as Missões'); sfx.no(); return false; }
+  const h = jellyHeld(except);
+  if (state.jelly - c < h) { toast(`Guarde ${h} de Geleia Real para as construções das Missões`); sfx.no(); return false; }
+  return true;
+}
+const houseCost = h => ({ honey: tune[h + 'CostHoney'], pollen: tune[h + 'CostPollen'] });
+function buyHouse(h) {
+  const c = houseCost(h);
+  if (state.bought[h] || state.level < HOUSES[h].level() || !planCame(h)) return false;
+  if (state.honey < c.honey || state.pollen < c.pollen) { toast(`Falta ${state.honey < c.honey ? 'mel' : 'pólen'}`); sfx.no(); return false; }
+  state.honey -= c.honey; state.pollen -= c.pollen; state.bought[h] = true; state.modal = null; state[h === 'lab' ? 'labPop' : 'nestPop'] = 1;
+  toast(h === 'lab' ? 'Estufa comprada! Toque nela para pesquisar' : 'Ninho de Operárias comprado! Toque nele para pesquisar', '#2f7a12');
+  sfx.level(); events.push({ type: 'house', what: h }); save(); return true;
+}
 const mGrow = () => Math.pow(tune.missionGrowth, state.swarms);
 const missionGoal = k => {
-  const m = MISSIONS[k], b = tune[`mission${k + 1}Goal`], sw = state.swarms;
+  const e = state.mList[k]; if (typeof e === 'string') return 1;
+  const m = MISSIONS[e], b = tune[`mission${e + 1}Goal`], sw = state.swarms;
   const g = m.add ? b + m.add * sw : Math.ceil(b * Math.pow(tune[m.grow] ?? tune.missionGrowth, sw));
   return m.limit ? Math.max(1, Math.min(m.limit(), g)) : g;
 };
-const missionReward = k => Math.ceil(tune[`mission${k + 1}Reward`] * mGrow());
-const missionProg = k => MISSIONS[k].deliver ? state.mDel[k] || 0 : MISSIONS[k].prog();
+const missionReward = k => { const e = state.mList[k]; return Math.ceil((typeof e === 'string' ? tune.buildMissionReward : tune[`mission${e + 1}Reward`]) * mGrow()); };
+const missionProg = k => { const m = mDef(k); return m.deliver ? state.mDel[k] || 0 : m.prog(); };
 const missionReady = k => !state.missions[k] && missionProg(k) >= missionGoal(k);
 const missionsDone = () => state.missions.filter(Boolean).length;
-const goalMet = () => missionsDone() >= MISSIONS.length;
+const goalMet = () => missionsDone() >= mCount();
 const chapterJelly = () => tune.chapterJelly + tune.chapterJellyAdd * state.swarms; // Royal Jelly for closing this chapter
 const UPG = {
   speed: { name: 'Velocidade', icon: 'icon-clock', base: 'speedUpCost', growth: 'speedUpGrowth' },
@@ -639,10 +699,15 @@ const beeSpeedNow = () => tune.beeSpeed * (1 + tune.techWings * rl('wings'));
 const cargoMult = () => 1 + tune.techBasket * rl('basket');
 const collectTimeNow = () => tune.collectTime * Math.pow(1 - tune.techGather, rl('gather'));
 const flowerOpen = id => state.level >= fv(id, 'Level') && (!FL(id).res || rl(id) >= 1);
-const houseOpen = h => state.level >= HOUSES[h].level(); // each house opens at a player level
+const houseOpen = h => state.level >= HOUSES[h].level() && !!state.bought[h]; // each house is bought, from a player level
 const labOpen = () => houseOpen('lab');
 function openHouse(h, cat) { // every way into a research house goes through here
-  if (!houseOpen(h)) { toast(`${h === 'lab' ? 'O Laboratório' : 'O ' + HOUSES[h].name} abre no nível ${HOUSES[h].level()}`); sfx.no(); return false; }
+  if (!houseOpen(h)) {
+    if (state.level < HOUSES[h].level()) toast(`${h === 'lab' ? 'O Laboratório' : 'O ' + HOUSES[h].name} abre no nível ${HOUSES[h].level()}`);
+    else if (!planCame(h)) toast(`${h === 'lab' ? 'A Estufa' : 'O ' + HOUSES[h].name} chega por uma Missão`);
+    else { state.modal = { kind: 'buyHouse', h }; sfx.tap(); return false; }
+    sfx.no(); return false;
+  }
   state.sel = -1; state.tab = h; if (cat) state.labCat = cat; sfx.tap(); return true;
 }
 const openLab = cat => openHouse('lab', cat);
@@ -661,13 +726,14 @@ function reset() {
     xp: 0, level: 1, beesBought: 0, bees: [], convertT: 0,
     lots: 0, decos: [], fences: [], shovel: false, fenceMode: false, fenceTool: 'build', fenceDraft: null, structs: [], bld: null, structSel: null, place: null, moveMode: false, decoSel: -1, decoCat: 'trees', plots: BEDS.map(([i, j, lot], k) => ({ i, j, lot, built: lot < 0, open: k < tune.startOpenPlots, flower: null, recharge: 0, reserved: false, tapCd: 0, pop: 0 })),
     up: { speed: 1, eff: 1, store: 1 }, flowerLv: Object.fromEntries(FLOWERS.map(f => [f.id, 1])), flowerSel: 'daisy', flowerPlot: -1, buyMode: 1, tab: null, avatar: AVATARS[0], lastTab: 'bees', panelK: 0, sel: -1,
-    floats: [], toasts: [], modal: null, goalDone: false, missions: MISSIONS.map(() => false), mDel: MISSIONS.map(() => 0), mNote: MISSIONS.map(() => false), hiveCd: 0, hivePop: 0,
+    floats: [], toasts: [], modal: null, goalDone: false, mList: [], missions: [], mDel: [], mNote: [], plan: BUILD_PLAN.map(() => false), bought: { lab: false, nest: false }, hiveCd: 0, hivePop: 0,
     disp: { honey: tune.startHoney, nectar: 0, pollen: 0, xp: 0 },
     win: { honey: 0, pollen: 0, t: 0 }, rateHoney: 0, ratePollen: 0, rateNectar: 0, saveT: 0,
     res: Object.fromEntries(RES.map(r => [r.id, 0])), lab: null, nestRun: null, bldLv: { hive: 1, lab: 1, nest: 1 }, bldRun: { hive: null, lab: null, nest: null }, pinTip: null, labCat: 'flowers', labCd: 0, labPop: 0, nestCd: 0, nestPop: 0,
     goods: { comb: 0, mead: 0 }, seals: 0, sealBees: 0, orders: [], orderDay: -1, swapDay: -1, party: 0,
   };
   for (let k = 0; k < tune.startBees; k++) state.bees.push(newBee());
+  newMissions();
   camHome();
 }
 const owned = p => p.built && p.lot < state.lots; // a bed on land you have (a lot's beds once built)
@@ -868,15 +934,16 @@ function startBuildStruct(id) {
   if (!D.multi && have) { state.structSel = state.structs.indexOf(have); state.tab = 'struct'; return false; }
   if (D.multi && apiaries() >= tune.apiaryMax) { toast(`No máximo ${tune.apiaryMax} apiários`); sfx.no(); return false; }
   if (D.level && state.level < D.level()) { toast(`${D.name} abre no nível ${D.level()}`); sfx.no(); return false; }
+  if (!structUnlocked(id)) { toast(`${D.name}: chega por uma Missão`); sfx.no(); return false; }
   const c = structCost(id);
-  if (state.jelly < c) { toast('Falta Geleia Real: ganhe completando as Missões'); sfx.no(); return false; }
+  if (!jellyOk(c, id)) return false;
   const at = freeCellNear(id); if (!at) { toast(SZ(id) > 1 ? `Precisa de um espaço ${SZ(id)}×${SZ(id)} livre: compre terreno ou mova algo` : 'Sem lugar livre: mova ou venda algo'); sfx.no(); return false; }
   state.place = { struct: id, i: at.i, j: at.j, from: -1 }; state.tab = null; state.sel = -1; state.decoSel = -1; sfx.tap(); return true;
 }
 function levelStruct(t) {
   if (!t || STRUCT_BY[t.id].multi || t.lv >= structMax(t.id)) return false;
   const id = t.id, c = structCost(id, t.lv);
-  if (state.jelly < c) { toast('Falta Geleia Real: ganhe completando as Missões'); sfx.no(); return false; }
+  if (!jellyOk(c)) return false;
   state.jelly -= c; t.lv++; t.pop = 1; if (t.auto) refuel(t);
   const g = stC(t); float(g.x, g.y - 90, `Nível ${t.lv}!`, '#2f7a12');
   sfx.level(); events.push({ type: 'struct', id, lv: t.lv }); save(); return true;
@@ -974,7 +1041,7 @@ function confirmStruct() { // put down a structure: a new one is paid now, with 
   const g = iso(i + SZ(P.struct) / 2, j + SZ(P.struct) / 2);
   if (P.from >= 0) { Object.assign(state.structs[P.from], { i, j, f: P.f ? 1 : 0, pop: 1 }); float(g.x, g.y - 90, 'No lugar novo!', '#2f7a12'); }
   else {
-    const c = structCost(P.struct); if (state.jelly < c) { toast('Falta Geleia Real'); sfx.no(); return false; }
+    const c = structCost(P.struct); if (!jellyOk(c, P.struct)) return false;
     state.jelly -= c; const t = { id: P.struct, lv: 1, i, j, fuel: 0, mode: 0, auto: true, f: P.f ? 1 : 0, pop: 1, fa: 0, jobs: [] }; state.structs.push(t); if (tank(t)) refuel(t); refreshOrders(); // starts at Baixa: it burns little
     float(g.x, g.y - 90, D.multi ? `+${tune.apiaryBees} vagas de abelha` : D.name, '#2f7a12'); state.structSel = state.structs.length - 1; state.tab = 'struct';
   }
@@ -1176,7 +1243,8 @@ function addHoney(h) {
     state.xp -= xpNeed(); state.level++;
     const nf = FLOWERS.find(f => !f.res && fv(f.id, 'Level') === state.level);
     toast(nf ? `Nível ${state.level}! Nova flor: ${nf.name}` : `Nível ${state.level}!`, '#2f7a12');
-    if (state.level === tune.labLevel) toast('O Laboratório abriu! Toque na estufa', '#2a6f8a');
+    if (state.level === tune.labLevel && !state.bought.lab) toast('Já dá para comprar a Estufa! Toque nela', '#2a6f8a');
+    if (state.level === tune.nestLevel && !state.bought.nest && planCame('nest')) toast('Já dá para comprar o Ninho de Operárias! Toque nele', '#2a6f8a');
     sfx.level(); events.push({ type: 'level', level: state.level });
   }
 }
@@ -1292,7 +1360,7 @@ function upgradeBld(b) {
   if (bLv(b) >= B.max()) { toast('Nível máximo'); return false; }
   if (b !== 'hive' && !houseOpen(b)) return false;
   const c = bNext(b);
-  if (state.jelly < c.jelly) { toast('Falta Geleia Real: ganhe completando as Missões'); sfx.no(); return false; }
+  if (!jellyOk(c.jelly)) return false;
   state.jelly -= c.jelly; state.bldRun[b] = { left: c.time, total: Math.max(1, c.time) };
   if (c.time <= 0) return finishBld(b);
   sfx.buy(); events.push({ type: 'build', what: b, level: bLv(b) + 1 }); return true;
@@ -1319,7 +1387,7 @@ function tapHouse(h = 'lab') { // a tap helps the running research along
 function claimMission(k) {
   if (!missionReady(k)) return false;
   state.missions[k] = true;
-  const r = missionReward(k), honey = MISSIONS[k].reward === 'honey';
+  const r = missionReward(k), honey = mDef(k).reward === 'honey';
   if (honey) state.honey += r; else state.pollen += r; // a gift, not honey made: no xp
   float(1126, 300, `+${fmt(r)}`, honey ? '#b86a00' : '#8a6000', honey ? 'icon-honey' : 'icon-pollen');
   toast(`Missão completa: +${fmt(r)} ${honey ? 'mel' : 'pólen'}`, '#2f7a12');
@@ -1327,7 +1395,7 @@ function claimMission(k) {
 }
 /** Hands in as much of a delivery mission's resource as you have, up to what is still missing. */
 function deliver(k) {
-  const m = MISSIONS[k]; if (!m.deliver || state.missions[k]) return false;
+  const m = mDef(k); if (!m.deliver || state.missions[k]) return false;
   const [name, ic] = DELIVER[m.deliver], a = Math.min(missionGoal(k) - (state.mDel[k] || 0), Math.floor(state[m.deliver]));
   if (a <= 0) { toast(`Sem ${name} para entregar`); sfx.no(); return false; }
   state[m.deliver] -= a; state.mDel[k] = (state.mDel[k] || 0) + a;
@@ -1344,7 +1412,7 @@ function checkGoal() {
 function nextChapter() {
   if (!state.goalDone) return false;
   const g = chapterJelly(); state.jelly += g; state.swarms++;
-  state.missions = MISSIONS.map(() => false); state.mNote = MISSIONS.map(() => false); state.mDel = MISSIONS.map(() => 0);
+  newMissions();
   state.gardenHoney = 0; state.gardenNectar = 0; state.goalDone = false; state.tab = 'missions';
   toast(`Capítulo ${state.swarms + 1}! +${g} Geleia Real`, '#2f7a12');
   sfx.level(); events.push({ type: 'chapter', chapter: state.swarms + 1, jelly: state.jelly }); save(); return true;
@@ -1421,7 +1489,7 @@ function save() {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       at: Date.now(), honey: s.honey, nectar: s.nectar, pollen: s.pollen, jelly: s.jelly, gardenHoney: s.gardenHoney, gardenNectar: s.gardenNectar,
       swarms: s.swarms, xp: s.xp, level: s.level, beesBought: s.beesBought, bees: s.bees.length, up: s.up, flowerLv: s.flowerLv,
-      plots: s.plots.map(p => [p.open ? 1 : 0, p.flower, p.built ? 1 : 0, p.i, p.j]), goalDone: s.goalDone, missions: s.missions, mDel: s.mDel, mv: 2, bldLv: s.bldLv, bldRun: s.bldRun,
+      plots: s.plots.map(p => [p.open ? 1 : 0, p.flower, p.built ? 1 : 0, p.i, p.j]), goalDone: s.goalDone, missions: s.missions, mDel: s.mDel, mList: s.mList, plan: s.plan, bought: s.bought, mv: 3, bldLv: s.bldLv, bldRun: s.bldRun,
       rateHoney: s.rateHoney, ratePollen: s.ratePollen, muted, res: s.res, lab: s.lab, nestRun: s.nestRun, lots: s.lots, avatar: s.avatar, structs: s.structs.map(t => [t.id, t.lv, t.i, t.j, Math.round(t.fuel), t.mode, t.auto ? 1 : 0, t.f ? 1 : 0, (t.jobs || []).map(j => [+j.left.toFixed(1), j.total, j.bees])]),
       goods: s.goods, seals: s.seals, sealBees: s.sealBees, orders: s.orders, orderDay: s.orderDay, swapDay: s.swapDay, party: Math.round(s.party), decos: s.decos.map(d => [d.id, +d.i.toFixed(3), +d.j.toFixed(3), d.paid || 0, d.f ? 1 : 0]), fences: s.fences,
       bld: s.bld && Object.fromEntries(Object.entries(s.bld).map(([k, b]) => [k, [+b.i.toFixed(3), +b.j.toFixed(3), b.f ? 1 : 0]])),
@@ -1460,7 +1528,16 @@ function load() {
     if (Number.isInteger(v[3]) && Number.isInteger(v[4])) { p.i = v[3]; p.j = v[4]; } // beds stand where they were moved
     p.open = p.built && !!v[0]; p.flower = p.open && FL(v[1]) ? v[1] : null;
   });
-  if (d.mv === 2 && Array.isArray(d.missions)) MISSIONS.forEach((m, k) => { // a save from before chapters (no mv) starts the new missions of its chapter
+  const okList = Array.isArray(d.mList) && d.mList.length && d.mList.every(e => (Number.isInteger(e) && MISSIONS[e]) || (typeof e === 'string' && BUILD_PLAN[+e.slice(1)]));
+  if (d.mv === 3 && okList) { // build missions (iteration 132)
+    s.mList = d.mList.slice(); s.plan = BUILD_PLAN.map((p, n) => !!(Array.isArray(d.plan) && d.plan[n]));
+    s.bought = { lab: !!(d.bought && d.bought.lab), nest: !!(d.bought && d.bought.nest) };
+  } else { // a save from before build missions keeps its ten missions, what its chapter could already build, and the Estufa and the Ninho its level had opened
+    s.mList = BASE_IDS.slice(); s.plan = BUILD_PLAN.map(p => p.ch <= s.swarms);
+    s.bought = { lab: s.level >= tune.labLevel, nest: s.level >= tune.nestLevel };
+  }
+  s.missions = s.mList.map(() => false); s.mNote = s.mList.map(() => false); s.mDel = s.mList.map(() => 0);
+  if ((d.mv === 2 || d.mv === 3) && Array.isArray(d.missions)) s.mList.forEach((e, k) => { // a save from before chapters (no mv) starts the new missions of its chapter
     s.missions[k] = !!d.missions[k]; s.mNote[k] = s.missions[k];
     const v = Array.isArray(d.mDel) ? +d.mDel[k] : 0; s.mDel[k] = Number.isFinite(v) && v > 0 ? v : 0;
   });
@@ -1534,7 +1611,7 @@ function update(dt) {
   { const t = structOf('cellar'); if (t) for (const j of t.jobs.slice()) { j.left -= dt; if (j.left <= 0) finishMead(t, j); } }
   if (s.party > 0) { s.party = Math.max(0, s.party - dt); if (s.party <= 0 && scene === 'play') toast('A festa acabou', '#7a5a35'); }
   refreshOrders();
-  if (scene === 'play') MISSIONS.forEach((m, k) => { if (!s.mNote[k] && missionReady(k)) { s.mNote[k] = true; toast('Missão pronta! Resgate em Missões', '#2f7a12'); } });
+  if (scene === 'play') s.mList.forEach((e, k) => { if (!s.mNote[k] && missionReady(k)) { s.mNote[k] = true; toast('Missão pronta! Resgate em Missões', '#2f7a12'); } });
   // The hive turns nectar into honey, a batch at a time.
   s.convertT += dt;
   const iv = interval();
@@ -2208,10 +2285,17 @@ function drawRunCard(h, top) { // what a house is researching: a card with its p
   rr(x + 36, y + 22, w - 46, 10, 5); ctx.fillStyle = '#e8dcc4'; ctx.fill();
   if (k > 0.02) { rr(x + 36, y + 22, (w - 46) * k, 10, 5); ctx.fillStyle = '#7fc14a'; ctx.fill(); }
 }
-function levelSign(sx, sy, lv) { // a locked building's sign: a padlock and the level that opens it
+function levelSign(sx, sy, lv, label, ic = 'icon-lock') { // a locked building's sign: a padlock and the level that opens it (or label)
+  const w = label ? 104 : 76;
   ctx.fillStyle = '#7c441d'; ctx.fillRect(sx - 3, sy - 30, 6, 32);
-  rr(sx - 38, sy - 58, 76, 32, 10); ctx.fillStyle = '#fff7e6'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#a0602e'; ctx.stroke();
-  icon('icon-lock', sx - 20, sy - 42, 20); text(`Nv ${lv}`, sx + 10, sy - 41, 16, '#5a3a1a');
+  rr(sx - w / 2, sy - 58, w, 32, 10); ctx.fillStyle = '#fff7e6'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#a0602e'; ctx.stroke();
+  icon(ic, sx - w / 2 + 18, sy - 42, 20); text(label || `Nv ${lv}`, sx + 10, sy - 41, 16, '#5a3a1a');
+}
+/** A house not open yet: its level, then Comprar once its mission has come (Missão before that). */
+function houseSign(h, sx, sy) {
+  if (state.level < HOUSES[h].level()) levelSign(sx, sy, HOUSES[h].level());
+  else if (planCame(h)) levelSign(sx, sy, 0, 'Comprar', 'icon-honey');
+  else levelSign(sx, sy, 0, 'Missão');
 }
 function drawNest(at = NEST) { // the Ninho de Operárias: grey with a level sign until it opens; a card over it while it researches
   const nb = nestBox(at), open = houseOpen('nest'), pop = 1 + Math.sin(state.nestPop * Math.PI) * 0.05;
@@ -2219,7 +2303,7 @@ function drawNest(at = NEST) { // the Ninho de Operárias: grey with a level sig
   ctx.save(); ctx.translate(nb.bx, nb.by); ctx.scale(pop * (1 - br * 0.5), (2 - pop) * (1 + br));
   if (!open) ctx.filter = 'grayscale(0.85) brightness(0.92)';
   drawStruct('nest', 0, 0, nestK(), open, null, at.f, true); ctx.restore();
-  if (!open) { levelSign(nb.bx - 6, nb.by + nb.ay + 14, tune.nestLevel); return; }
+  if (!open) { houseSign('nest', nb.bx - 6, nb.by + nb.ay + 14); return; }
   if (state.nestRun) drawRunCard('nest', { x: nb.bx, y: nb.top + 10 });
   if (state.bldRun.nest) drawBuildCard('nest', { x: nb.bx, y: nb.top + 10 }, state.nestRun ? -46 : 0);
 }
@@ -2264,7 +2348,7 @@ function drawBuildCard(b, top, dy = 0) { // a building rising a level: a card wi
 function drawLabCovered(at = LAB) { // before its level: the greenhouse in grey, with a level sign in front
   const lb = labBox(at), pop = 1 + Math.sin(state.labPop * Math.PI) * 0.05;
   ctx.save(); ctx.translate(lb.bx, lb.by); ctx.scale(pop, 2 - pop); drawLabShape(0, 0, true, at.f); ctx.restore();
-  levelSign(lb.bx - 6, lb.by + lb.ay - 2, tune.labLevel);
+  houseSign('lab', lb.bx - 6, lb.by + lb.ay - 2);
 }
 function drawTrails() { // the signature: a dashed path behind every bee in flight
   ctx.save(); ctx.setLineDash([7, 9]); ctx.lineCap = 'round'; ctx.lineWidth = 3;
@@ -2565,7 +2649,7 @@ function nextUnlock() {
 function drawHUDLeft(s) { // avatar, level and xp; under the xp bar, one strip with missions and Royal Jelly
   // the strip hangs from the xp bar: drawn first, so its top tucks behind it. Text is 14 to 19 so it still reads when a phone scales the layout down
   const XB = { x: 70, y: 32, w: 320, h: 36 }; // the xp bar
-  const sx = 104, sy = 52, sw = XB.x + XB.w - 104, sh = 80, half = 132, done = missionsDone(), N = MISSIONS.length, ready = MISSIONS.filter((m, k) => missionReady(k)).length;
+  const sx = 104, sy = 52, sw = XB.x + XB.w - 104, sh = 80, half = 132, done = missionsDone(), N = mCount(), ready = s.mList.filter((e, k) => missionReady(k)).length;
   card(sx, sy, sw, sh, 14, '#fff7e6', '#efd9ad');
   const ly = sy + 32, vy = sy + 54, my = sy + 44; // the label line and the value line, below the bar; my: the icons' middle
   const openMissions = () => { s.tab = s.tab === 'missions' ? null : 'missions'; s.decoSel = -1; sfx.tap(); };
@@ -2636,7 +2720,7 @@ function drawTabsAt() {
     const lift = id === 'bees' && hintBee ? Math.abs(Math.sin(s.t * 5)) * 6 : 0;
     card(x, y - lift, w, h, 18, on ? '#ffcb3d' : '#fff7e6', on ? '#e8a512' : '#efd9ad');
     icon(ic, x + w / 2, y - lift + 30, 44 * sc); text(label, x + w / 2, y - lift + 64, 16, on ? '#5a3300' : '#5a3a1a');
-    const badge = id === 'missions' ? MISSIONS.filter((m, i) => missionReady(i)).length : 0;
+    const badge = id === 'missions' ? state.mList.filter((e, i) => missionReady(i)).length : 0;
     if (badge) { ctx.beginPath(); ctx.arc(x + w - 12, y - lift + 12, 13, 0, Math.PI * 2); ctx.fillStyle = '#e8452e'; ctx.fill(); text(String(badge), x + w - 12, y - lift + 13, 15, '#fff'); }
     ui.push({ x, y, w, h, fn: () => { s.tab = s.tab === id ? null : id; s.decoSel = -1; sfx.tap(); }, label });
   });
@@ -2810,10 +2894,11 @@ function drawPanelBody(tab) {
     const gShow = gList.slice(gPg * gPer, gPg * gPer + gPer), gY = it => 178 + gShow.indexOf(it) * 60;
     gShow.filter(it => it.b).map(it => it.b).forEach((b, k) => cardAt(gY(gShow.find(it => it.b === b)), (x, y) => icon(b.icon, x, y, 46), b.name, b.info(), y => btn(1158, y + 10, 84, 36, { label: b.room() > 0 || !s.lots ? 'Construir' : 'Máx', on: b.room() > 0, fn: b.fn, size: 13 })));
     gShow.filter(it => it.d).map(it => it.d).forEach(d => {
-      const t = d.multi ? null : structOf(d.id), c = structCost(d.id), full = d.multi && apiaries() >= tune.apiaryMax, locked = !t && d.level && s.level < d.level();
+      const t = d.multi ? null : structOf(d.id), c = structCost(d.id), full = d.multi && apiaries() >= tune.apiaryMax, locked = !t && d.level && s.level < d.level(), noMission = !structUnlocked(d.id);
       const info = d.multi ? `Abelhas ${s.bees.length}/${beeCap()}` : t && d.prod ? `Nv ${t.lv}\n${t.jobs.length}/${prodSlots(t)} ${t.id === 'cellar' ? 'barris' : 'fazendo'}` : t && d.noTank ? `Nv ${t.lv}\n${pct(awayTerms(t.lv).rate)}% fora` : t ? `Nv ${t.lv}\n${t.fuel > 0 ? d.eff(structFull(t)) : 'sem pólen'}` : d.what;
       cardAt(gY(gShow.find(it => it.d === d)), (x, y) => drawStruct(d.id, x, y + 18, uiK(d.id, d.id === 'throne' || d.id === 'sundial' ? 0.3 : 0.36), true), d.name, info,
         y => full ? btn(1158, y + 10, 84, 36, { label: 'Máx', on: false, fn: () => {}, size: 15 })
+          : noMission && !t ? btn(1158, y + 10, 84, 36, { parts: [['icon-lock', 'Missão']], on: false, fn: () => startBuildStruct(d.id), size: 13 })
           : locked ? btn(1158, y + 10, 84, 36, { parts: [['icon-lock', `Nv ${d.level()}`]], on: false, fn: () => startBuildStruct(d.id), size: 14 })
           : t ? btn(1158, y + 10, 84, 36, { label: 'Ver', fn: () => { s.structSel = s.structs.indexOf(t); s.tab = 'struct'; sfx.tap(); }, size: 15 })
                : btn(1158, y + 10, 84, 36, { parts: [['icon-jelly', fmt(c)]], on: s.jelly >= c, fn: () => startBuildStruct(d.id), size: 15 }));
@@ -2976,9 +3061,9 @@ function drawPanelBody(tab) {
   } else if (tab === 'missions') {
     panelTitle('MISSÕES');
     text(`Capítulo ${s.swarms + 1} · complete todas para avançar`, 1126, 160, 15, '#7a5a35', 'center', 600);
-    const per = 4, pg = pager('missions', MISSIONS.length, per, 512);
-    MISSIONS.slice(pg * per, pg * per + per).forEach((m, n) => {
-      const k = pg * per + n, y = 176 + n * 82, goal = missionGoal(k), got = Math.min(goal, missionProg(k)), done = s.missions[k], ready = missionReady(k);
+    const per = 4, pg = pager('missions', mCount(), per, 512);
+    s.mList.slice(pg * per, pg * per + per).forEach((e, n) => {
+      const k = pg * per + n, m = mDef(k), y = 176 + n * 82, goal = missionGoal(k), got = Math.min(goal, missionProg(k)), done = s.missions[k], ready = missionReady(k);
       const r = missionReward(k), ric = m.reward === 'honey' ? 'icon-honey' : 'icon-pollen';
       rr(1004, y, 244, 76, 14); ctx.fillStyle = done ? '#f3f8ec' : ready ? '#fff4c9' : '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = ready ? '#f0c040' : '#efd9ad'; ctx.stroke();
       text(m.label(goal), 1016, y + 20, 15, done ? '#6a8a55' : '#4a2f14', 'left');
@@ -2989,10 +3074,13 @@ function drawPanelBody(tab) {
       if (done) { ctx.beginPath(); ctx.arc(1204, y + 38, 15, 0, Math.PI * 2); ctx.fillStyle = '#5cbf2a'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(1197, y + 38); ctx.lineTo(1202, y + 44); ctx.lineTo(1211, y + 32); ctx.stroke(); }
       else if (ready) btn(1164, y + 18, 78, 40, { parts: [[ric, fmt(r)]], fn: () => claimMission(k), size: 15 });
       else if (m.deliver) btn(1164, y + 18, 78, 40, { label: 'Entregar', on: s[m.deliver] >= 1, fn: () => deliver(k), size: 14 });
+      else if (m.build) { const id = m.build.id, hc = isHouse(id) && houseCost(id), sc = !hc && structCost(id); // a building to get: the button goes to it, with its price
+        btn(1164, y + 18, 78, 40, { parts: [[hc ? 'icon-honey' : 'icon-jelly', fmt(hc ? hc.honey : sc)]], on: hc ? s.honey >= hc.honey && s.pollen >= hc.pollen && s.level >= HOUSES[id].level() : s.jelly >= sc,
+          fn: () => { if (hc) openHouse(id); else startBuildStruct(id); }, size: 14 }); }
       else { rr(1164, y + 18, 78, 40, 15); ctx.fillStyle = '#efe5d2'; ctx.fill(); icon(ric, 1182, y + 38, 20); text(fmt(r), 1220, y + 39, 14, '#7a5a35'); }
     });
     const jg = chapterJelly(), can = s.goalDone;
-    btn(1012, 554, 228, 52, { parts: [['icon-jelly', can ? `Avançar +${jg}` : `Missões ${missionsDone()}/${MISSIONS.length}`]], on: can, fn: () => { if (can) s.modal = { kind: 'swarm' }; else { toast('Complete todas as missões primeiro'); sfx.no(); } }, size: 20, color: '#ffc43a', mid: '#f5a512', dark: '#c97a00' });
+    btn(1012, 554, 228, 52, { parts: [['icon-jelly', can ? `Avançar +${jg}` : `Missões ${missionsDone()}/${mCount()}`]], on: can, fn: () => { if (can) s.modal = { kind: 'swarm' }; else { toast('Complete todas as missões primeiro'); sfx.no(); } }, size: 20, color: '#ffc43a', mid: '#f5a512', dark: '#c97a00' });
   } else if (tab === 'flower') {
     const id = s.flowerSel, f = FL(id), lv = s.flowerLv[id], q = flowerQuote(id), maxed = lv >= tune.flowerMaxLevel, capped = !maxed && lv >= flowerCap();
     panelTitle(f.name.toUpperCase());
@@ -3131,6 +3219,15 @@ function drawModal() {
     text('Seu jardim continua como está.', cx, 386, 16, '#5a3a1a', 'center', 600);
     btn(x + 40, 426, 210, 56, { label: 'Agora não', fn: () => { state.modal = null; }, size: 21, color: '#efe5d2', mid: '#e2d6bf', dark: '#c4b59a', fg: '#5a3a1a' });
     btn(x + w - 250, 426, 210, 56, { parts: [['icon-sparkle', 'Avançar']], fn: () => { state.modal = null; nextChapter(); }, size: 21, color: '#ffc43a', mid: '#f5a512', dark: '#c97a00' });
+  } else if (m.kind === 'buyHouse') { // the Estufa or the Ninho, bought with honey and pollen
+    const h = m.h, c = houseCost(h), H = HOUSES[h], can = state.honey >= c.honey && state.pollen >= c.pollen;
+    card(x, 180, w, 340, 26);
+    icon(h === 'lab' ? 'icon-research' : 'icon-bee', cx, 236, 60);
+    text(h === 'lab' ? 'Comprar a Estufa?' : 'Comprar o Ninho de Operárias?', cx, 290, 28, '#4a2f14');
+    text(h === 'lab' ? 'Pesquisa flores novas e adubos.' : 'Pesquisa asas, cestinha e coleta das abelhas.', cx, 330, 17, '#5a3a1a', 'center', 600);
+    text('O tempo da pesquisa corre com o jogo fechado.', cx, 356, 15, '#7a5a35', 'center', 600);
+    btn(x + 40, 426, 210, 56, { label: 'Agora não', fn: () => { state.modal = null; }, size: 21, color: '#efe5d2', mid: '#e2d6bf', dark: '#c4b59a', fg: '#5a3a1a' });
+    btn(x + w - 250, 426, 210, 56, { parts: [['icon-honey', fmt(c.honey)], ['icon-pollen', fmt(c.pollen)]], on: can, fn: () => buyHouse(h), size: 19 });
   } else if (m.kind === 'settings') {
     card(x, 190, w, 320, 26);
     text('Ajustes', cx, 236, 28, '#4a2f14');
@@ -3274,7 +3371,7 @@ const scenes = {
         if (pressed('KeyH')) centerCam();
       } else if (pressed('Enter') && state.modal.kind === 'away' && !state.modal.adEnd) payAway(state.modal, 1);
       else if (pressed('Enter') && state.modal.kind === 'goal') state.modal = null;
-        if (!state.modal && pressed('KeyC')) { const k = MISSIONS.findIndex((m, i) => missionReady(i)); if (k >= 0) claimMission(k); }
+        if (!state.modal && pressed('KeyC')) { const k = state.mList.findIndex((e, i) => missionReady(i)); if (k >= 0) claimMission(k); }
       glide(dt); update(dt);
     },
     draw() { drawPlay(); },
