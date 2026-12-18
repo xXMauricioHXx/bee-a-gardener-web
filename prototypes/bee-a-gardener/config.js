@@ -59,6 +59,12 @@ window.CONFIG = {
   lot11Cost: { value: 80000000, min: 1, max: 1e12, step: 100 },
   lot12Level: { value: 40, min: 1, max: 80, step: 1 },
   lot12Cost: { value: 160000000, min: 1, max: 1e12, step: 100 },
+  lot13Level: { value: 42, min: 1, max: 80, step: 1 },            // lots 13 to 15 close the second ring's corners (right, left, front)
+  lot13Cost: { value: 320000000, min: 1, max: 1e12, step: 100 },
+  lot14Level: { value: 44, min: 1, max: 80, step: 1 },
+  lot14Cost: { value: 640000000, min: 1, max: 1e12, step: 100 },
+  lot15Level: { value: 46, min: 1, max: 80, step: 1 },
+  lot15Cost: { value: 1280000000, min: 1, max: 1e12, step: 100 },
 
   // ---- Wind: trees, plants and flowers lean from their foot (top moves, base stays); rocks stay still ----
   swayTree: { value: 0.035, min: 0, max: 0.2, step: 0.005 },      // how far a tree leans (sideways shift per pixel of height)

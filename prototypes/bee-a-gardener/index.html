@@ -200,6 +200,10 @@ const LOTS = [
   { i0: -0.25, i1: 6.25, j0: 7.45, j1: 10.45, beds: [[2, 8], [3, 8], [2, 9], [3, 9]] },
   { i0: 9.25, i1: 12.25, j0: 4.45, j1: 7.45, beds: [[10, 5], [10, 6], [11, 5], [11, 6]] },
   { i0: 6.25, i1: 9.25, j0: 7.45, j1: 10.45, beds: [[7, 8], [7, 9], [8, 8], [8, 9]] },
+  // the second ring's three corners (iteration 133): right, left and front; the land becomes a full rectangle
+  { i0: 9.25, i1: 12.25, j0: -3.25, j1: -0.25, beds: [[10, -2], [11, -2], [10, -3], [11, -3]] },
+  { i0: -3.25, i1: -0.25, j0: 7.45, j1: 10.45, beds: [[-2, 8], [-3, 8], [-2, 9], [-3, 9]] },
+  { i0: 9.25, i1: 12.25, j0: 7.45, j1: 10.45, beds: [[10, 8], [11, 8], [10, 9], [11, 9]] },
 ];
 const BEDS = [...PLOT_CELLS.map(([i, j]) => [i, j, -1]), ...LOTS.flatMap((L, n) => L.beds.map(([i, j]) => [i, j, n]))]; // [i, j, lot]: the island's beds are lot -1
 const lotLevel = n => tune[`lot${n + 1}Level`], lotCost = n => tune[`lot${n + 1}Cost`];
