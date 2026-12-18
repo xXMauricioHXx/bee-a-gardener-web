@@ -549,3 +549,9 @@
   source: {vendor: "the person", product: "selo.jpeg", url: "references/selo.jpeg"}
   date: 2026-12-17
   ships: true
+- path: assets\struct-cellar.png
+  origin: you
+  tool: "supplied by the person as adega.jpeg, second version (made from Claude's prompt: a mead cellar built from one giant light oak barrel lying on its side, the arched door with a step, a round window and a lantern on its long body, a brass tap dripping into a wooden mug on its round end, wooden cradle, hanging honeycomb sign with a honey drip, crate of bottles), saved as references/adega-2.jpeg (the first version, door on the round end, is references/adega.jpeg); magenta background keyed out by min(R-G, B-G) with despill, trimmed and resized to 360x383 by a PIL step (Claude Code); also embedded in assets/sprites.js. Replaces the Adega drawn in code"
+  source: {vendor: "the person", product: "adega.jpeg", url: "references/adega-2.jpeg"}
+  date: 2026-12-18
+  ships: true

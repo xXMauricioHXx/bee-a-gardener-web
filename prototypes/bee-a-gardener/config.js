@@ -78,6 +78,7 @@ window.CONFIG = {
   shLabX: { value: 45, min: -150, max: 150, step: 1 }, shLabY: { value: 20, min: -150, max: 150, step: 1 }, shLabW: { value: 1.43, min: 0.1, max: 3, step: 0.01 }, shLabH: { value: 1.72, min: 0.1, max: 3, step: 0.01 },
   shNestX: { value: 0, min: -150, max: 150, step: 1 }, shNestY: { value: 0, min: -150, max: 150, step: 1 }, shNestW: { value: 1, min: 0.1, max: 3, step: 0.01 }, shNestH: { value: 1, min: 0.1, max: 3, step: 0.01 },
   shCombX: { value: -14, min: -150, max: 150, step: 1 }, shCombY: { value: -15, min: -150, max: 150, step: 1 }, shCombW: { value: 1, min: 0.1, max: 3, step: 0.01 }, shCombH: { value: 1.24, min: 0.1, max: 3, step: 0.01 },
+  shCellarX: { value: -3, min: -150, max: 150, step: 1 }, shCellarY: { value: -20, min: -150, max: 150, step: 1 }, shCellarW: { value: 1.02, min: 0.1, max: 3, step: 0.01 }, shCellarH: { value: 1.58, min: 0.1, max: 3, step: 0.01 },
   shFountainX: { value: 8, min: -150, max: 150, step: 1 }, shFountainY: { value: -18, min: -150, max: 150, step: 1 }, shFountainW: { value: 1.08, min: 0.1, max: 3, step: 0.01 }, shFountainH: { value: 1.76, min: 0.1, max: 3, step: 0.01 },
   shApiaryX: { value: -12, min: -150, max: 150, step: 1 }, shApiaryY: { value: -11, min: -150, max: 150, step: 1 }, shApiaryW: { value: 1.24, min: 0.1, max: 3, step: 0.01 }, shApiaryH: { value: 1, min: 0.1, max: 3, step: 0.01 },
   shThroneX: { value: -4, min: -150, max: 150, step: 1 }, shThroneY: { value: -5, min: -150, max: 150, step: 1 }, shThroneW: { value: 1.01, min: 0.1, max: 3, step: 0.01 }, shThroneH: { value: 0.91, min: 0.1, max: 3, step: 0.01 },
@@ -456,11 +457,19 @@ window.CONFIG = {
   cellarHoneyGrowth: { value: 3, min: 1, max: 10, step: 0.1 }, // ...x this for every chapter closed (as the Favo's price grows)
   cellarTime: { value: 1800, min: 5, max: 86400, step: 5 },    // seconds one Hidromel ferments at Nv 1 (also while away)
   cellarTimeLevel: { value: 0.88, min: 0.3, max: 1, step: 0.01 }, // ...x this for every level past 1
-  cellarWidth: { value: 190, min: 40, max: 400, step: 1 },     // its art's drawn width (assets/struct-cellar.png; drawn in code until it comes)
+  cellarWidth: { value: 200, min: 40, max: 400, step: 1 },     // its art's drawn width (assets/struct-cellar.png)
   cellarCells: { value: 2, min: 1, max: 3, step: 1 },          // ...the square of cells it takes on the ground (2: 2x2)
-  cellarGround: { value: 0.88, min: 0.5, max: 1, step: 0.01 }, // ...the height in its frame where it touches the ground (0 top, 1 bottom)
+  cellarGround: { value: 0.84, min: 0.5, max: 1, step: 0.01 }, // ...the height in its frame where it touches the ground (0 top, 1 bottom)
   cellarAx: { value: 0.5, min: 0.2, max: 0.8, step: 0.01 },    // ...the point across its frame that stands on the cell's middle
   cellarTilt: { value: 0, min: -15, max: 15, step: 0.5 },
+  cellarLanternX: { value: 0.114, min: 0, max: 1, step: 0.01 },  // ...the lantern's flame, as shares of the art's width and height (its glow flickers)
+  cellarLanternY: { value: 0.44, min: 0, max: 1, step: 0.01 },
+  cellarDoorX: { value: 0.25, min: 0, max: 1, step: 0.01 },    // ...the open door, where the light pulses during a Festa
+  cellarDoorY: { value: 0.46, min: 0, max: 1, step: 0.01 },
+  cellarBubbleX: { value: 0.737, min: 0, max: 1, step: 0.01 },  // ...where fermenting bubbles leave the barrel (top of its round end)
+  cellarBubbleY: { value: 0.25, min: 0, max: 1, step: 0.01 },
+  cellarTapX: { value: 0.854, min: 0, max: 1, step: 0.01 },    // ...the brass tap's mouth: a drop of mead falls from it into the mug
+  cellarTapY: { value: 0.715, min: 0, max: 1, step: 0.01 },
   // Encomendas de Hidromel: once the Adega stands, some orders ask for Hidromel instead of Favos, and pay more
   orderMeadChance: { value: 0.35, min: 0, max: 1, step: 0.05 }, // share of new orders that ask for Hidromel
   orderMeadMax: { value: 2, min: 1, max: 10, step: 1 },         // ...1 to this many bottles
@@ -514,8 +523,8 @@ window.CONFIG = {
   // the same for the structures: every one of a kind shares its values. Mover objetos: the arrows set them
   combArtX: { value: -9, min: -120, max: 120, step: 1 },
   combArtY: { value: 25, min: -120, max: 120, step: 1 },
-  cellarArtX: { value: 0, min: -120, max: 120, step: 1 },
-  cellarArtY: { value: 20, min: -120, max: 120, step: 1 },
+  cellarArtX: { value: 3, min: -120, max: 120, step: 1 },
+  cellarArtY: { value: 18, min: -120, max: 120, step: 1 },
   fountainArtX: { value: -1, min: -120, max: 120, step: 1 },
   fountainArtY: { value: 14, min: -120, max: 120, step: 1 },
   apiaryArtX: { value: 0, min: -120, max: 120, step: 1 },
