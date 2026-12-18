@@ -19,6 +19,7 @@
 <body>
 <canvas id="game"></canvas>
 <script src="config.js"></script>
+<script src="tune.js"></script>
 <script src="assets/sprites.js"></script>
 <script src="assets/sounds.js"></script>
 <script>
@@ -34,7 +35,8 @@ const tune = new Proxy({}, { get: (_, k) => CONFIG[k] && CONFIG[k].value }); // 
 // What a value newer than an old cached config.js falls back to, so an undefined one never reaches the canvas
 // (an undefined alpha makes a colour the canvas refuses, and the frame stops half drawn). Same values as config.js.
 const CONFIG_FALLBACK = { shadowAlpha: 0.25, shadowBlur: 5, shadowShear: 0.7, shadowSquash: 0.45, loadMinSeconds: 0.8, breathAmp: 0.012, breathSpeed: 1.6, dripSeconds: 3.5, dripFall: 5, glintSeconds: 7, glintAlpha: 0.55, doorBeeSeconds: 2.6,
-  butterflies: 4, butterflySeconds: 6, petals: 7, petalSeconds: 7, petalDrift: 260, petalFall: 90 };
+  butterflies: 4, butterflySeconds: 6, petals: 7, petalSeconds: 7, petalDrift: 260, petalFall: 90,
+  treeFx: 1, treeFxSeconds: 4.5, treeFxDrift: 40, treeFxMax: 40, treeFxSize: 1.7, poolAlpha: 0.9, poolRippleSeconds: 2.4, decoTotalGrowth: 1.1, ants: 7, antSpeed: 14, antSize: 1, antReach: 4, antMax: 60, legendGlow: 0.75 };
 for (const [k, v] of Object.entries(CONFIG_FALLBACK)) if (!CONFIG[k]) CONFIG[k] = { value: v, min: 0, max: Math.max(1, v * 4), step: v >= 10 ? 1 : 0.01 };
 const STEP = 1 / 60;            // simulation step in seconds; motion is per second, never per frame
 const W = 1280, H = 720;        // logical size
@@ -123,12 +125,16 @@ const IMG = {};
   'bush-c', 'bush-d', 'tree-a', 'tree-b', 'wild-white', 'wild-pink', 'greenhouse',
   'rock-pebbles', 'rock-pile', 'rock-stone', 'rock-pebbled', 'rock-slab', 'rock-cairn', 'rock-crag', 'rock-arch',
   'deco-grass-tuft', 'deco-grass-clump', 'deco-grass-bunch', 'deco-grass-low', 'deco-grass-tall', 'deco-grass-reed',
-  'deco-daisy', 'deco-daisies', 'deco-daisy-bouquet', 'deco-daisy-bush', 'deco-pink', 'deco-pinks', 'deco-pink-bouquet', 'deco-pink-bush', 'struct-throne', 'struct-fountain', 'struct-apiary', 'struct-nest', 'struct-sundial', 'struct-comb', 'struct-cellar', 'icon-comb', 'icon-seal'].forEach(n => {
+  'deco-daisy', 'deco-daisies', 'deco-daisy-bouquet', 'deco-daisy-bush', 'deco-pink', 'deco-pinks', 'deco-pink-bouquet', 'deco-pink-bush', 'struct-throne', 'struct-fountain', 'struct-apiary', 'struct-nest', 'struct-sundial', 'struct-comb', 'struct-cellar', 'icon-comb', 'icon-seal', 'icon-shovel',
+  'tree-oak', 'tree-apple', 'tree-cherry', 'tree-autumn', 'tree-lemon', 'tree-orange', 'tree-pine', 'tree-willow', 'tree-jacaranda',
+  'rock-heap', 'rock-stack', 'rock-moss', 'rock-mushroom', 'rock-ivy', 'rock-flowers', 'rock-mossslab', 'rock-crystal', 'rock-pool', 'rock-dolmen',
+  'deco-tulips', 'deco-lavender', 'deco-sunflowers', 'deco-bluebells', 'deco-poppies', 'deco-marigolds',
+  'deco-oxeye', 'deco-clover', 'deco-violet', 'deco-forgetmenot', 'deco-buttercup', 'deco-primrose'].forEach(n => {
   const im = new Image(); im.src = (window.SPRITES && SPRITES[n]) || `assets/${n}.png`; IMG[n] = im;
 });
 /** Draws an icon in code once (128x128) and keeps it as an image, so icon() and buttons use it like the others. */
-function codeIcon(n, draw) {
-  const c = document.createElement('canvas'); c.width = c.height = 128; draw(c.getContext('2d'));
+function codeIcon(n, draw, w = 128, h = 128) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'));
   const im = new Image(); im.src = c.toDataURL(); IMG[n] = im;
 }
 const hexPath = (g, cx, cy, r) => { g.beginPath(); for (let n = 0; n < 6; n++) { const a = Math.PI / 6 + n * Math.PI / 3; g[n ? 'lineTo' : 'moveTo'](cx + r * Math.cos(a), cy + r * Math.sin(a)); } g.closePath(); };
@@ -143,6 +149,43 @@ codeIcon('icon-mead', g => {
   g.fillStyle = '#fff1c9'; g.beginPath(); g.roundRect(42, 80, 44, 30, 7); g.fill(); g.lineWidth = 4; g.stroke();
   hexPath(g, 64, 95, 9); g.fillStyle = '#f5b52a'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#b8690a'; g.stroke();
 });
+// ---- Legendary flowers: placeholder art drawn in code, until your images come (then: add flower-<id> to the list above, drop its codeFlower line) ----
+/** A flower drawn in code: a stem, two leaves and `petals` petals of `col` around a `mid` heart; `extra` adds its own touch. */
+function codeFlower(n, { petals, col, edge, mid, len = 26, wide = 13, extra }) {
+  codeIcon(n, g => {
+    g.lineCap = 'round'; g.strokeStyle = '#3f8a1e'; g.lineWidth = 7; g.beginPath(); g.moveTo(64, 124); g.quadraticCurveTo(60, 96, 64, 66); g.stroke();
+    g.fillStyle = '#5cbf2a'; g.strokeStyle = '#2f6a10'; g.lineWidth = 3;
+    [[-1, 100], [1, 88]].forEach(([d, y]) => { g.beginPath(); g.ellipse(64 + d * 16, y, 16, 7, d * -0.5, 0, Math.PI * 2); g.fill(); g.stroke(); });
+    for (let k = 0; k < petals; k++) {
+      g.save(); g.translate(64, 50); g.rotate(k * Math.PI * 2 / petals); g.beginPath(); g.ellipse(0, -len * 0.75, wide, len, 0, 0, Math.PI * 2);
+      g.fillStyle = col; g.fill(); g.lineWidth = 3; g.strokeStyle = edge; g.stroke(); g.restore();
+    }
+    g.beginPath(); g.arc(64, 50, 12, 0, Math.PI * 2); g.fillStyle = mid; g.fill(); g.lineWidth = 3; g.strokeStyle = edge; g.stroke();
+    if (extra) extra(g);
+  });
+}
+codeFlower('flower-lotus', { petals: 8, col: '#ffd34a', edge: '#b8780a', mid: '#fff3b0', len: 24, wide: 11 });
+codeFlower('flower-crystal', { petals: 6, col: 'rgba(170,225,255,0.92)', edge: '#3a8ab8', mid: '#ffffff', len: 25, wide: 12,
+  extra: g => { g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 3; [[44, 22], [86, 30], [92, 64]].forEach(([x, y]) => { g.beginPath(); g.moveTo(x - 6, y); g.lineTo(x + 6, y); g.moveTo(x, y - 6); g.lineTo(x, y + 6); g.stroke(); }); } });
+codeFlower('flower-moon', { petals: 7, col: '#e8e4ff', edge: '#5a4a9a', mid: '#9a8ae0', len: 24, wide: 11,
+  extra: g => { g.fillStyle = '#ffe680'; g.beginPath(); g.arc(98, 20, 13, 0, Math.PI * 2); g.fill(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.arc(104, 15, 11, 0, Math.PI * 2); g.fillStyle = '#000'; g.fill(); g.globalCompositeOperation = 'source-over'; } });
+/** A soft golden halo behind a legendary flower, breathing slowly. */
+function legendGlow(cx, cy, r) {
+  const a = tune.legendGlow * (0.8 + 0.2 * Math.sin(state.t * 2.5)), gr = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+  gr.addColorStop(0, `rgba(255,214,60,${a})`); gr.addColorStop(0.55, `rgba(255,214,60,${a * 0.55})`); gr.addColorStop(1, 'rgba(255,214,60,0)');
+  ctx.save(); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+}
+// anthill (the Formigueiro decoration): a little mound of earth with a dark hole in front, drawn in code (128x72)
+codeIcon('anthill', g => {
+  const gr = g.createLinearGradient(30, 12, 100, 68); gr.addColorStop(0, '#d9a066'); gr.addColorStop(1, '#8f5d2e'); g.fillStyle = gr;
+  g.beginPath(); g.moveTo(6, 64); g.bezierCurveTo(22, 40, 40, 10, 64, 10); g.bezierCurveTo(88, 10, 106, 40, 122, 64); g.ellipse(64, 64, 58, 7, 0, 0, Math.PI); g.closePath(); g.fill();
+  g.fillStyle = 'rgba(255,230,190,0.35)'; g.beginPath(); g.ellipse(50, 26, 16, 8, -0.4, 0, Math.PI * 2); g.fill(); // the sunny side
+  g.fillStyle = '#7a4a20'; [[30, 50], [44, 38], [80, 30], [96, 48], [58, 44], [72, 52], [20, 60], [108, 60]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 2.2, 0, Math.PI * 2); g.fill(); }); // grains
+  g.fillStyle = '#c48a52'; [[14, 68], [114, 67], [36, 70], [92, 70]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 3, 0, Math.PI * 2); g.fill(); }); // crumbs around it
+  g.fillStyle = '#2a1608'; g.beginPath(); g.ellipse(64, 56, 11, 6, 0, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = '#b37a44'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(64, 55, 13, 7, 0, Math.PI * 1.05, Math.PI * 1.95); g.stroke(); // the hole's rim
+}, 128, 72);
+const ANT_HOLE = { x: 0.5, y: 0.78 }; // where the ants come out, as a share of the anthill sprite's box
 // icon-comb (the Favo) is your art: assets/icon-comb.png
 // icon-seal (the Selo) is your art too: assets/icon-seal.png
 const ok = im => im && im.complete && im.naturalWidth > 0;
@@ -213,6 +256,16 @@ const inRect = (r, i, j) => i >= r.i0 && i <= r.i1 && j >= r.j0 && j <= r.j1;
 const DECOS = [ // sprite, name, category, drawn width
   { id: 'tree-a', name: 'Árvore florida', cat: 'trees', w: 112 },
   { id: 'tree-b', name: 'Árvore alta', cat: 'trees', w: 112 },
+  { id: 'tree-oak', name: 'Carvalho', cat: 'trees', w: 116 },        // your art: references/arvores-3.png
+  { id: 'tree-apple', name: 'Macieira', cat: 'trees', w: 120 },
+  { id: 'tree-cherry', name: 'Cerejeira', cat: 'trees', w: 124 },
+  { id: 'tree-autumn', name: 'Árvore de outono', cat: 'trees', w: 118 },
+  { id: 'tree-lemon', name: 'Limoeiro florido', cat: 'trees', w: 102 },
+  { id: 'tree-orange', name: 'Laranjeira', cat: 'trees', w: 120 },
+  // old: no longer sold (their style did not match), kept so the ones already placed stay in the garden
+  { id: 'tree-pine', name: 'Pinheiro', cat: 'trees', w: 96, old: true },
+  { id: 'tree-willow', name: 'Salgueiro', cat: 'trees', w: 124, old: true },
+  { id: 'tree-jacaranda', name: 'Jacarandá', cat: 'trees', w: 126, old: true },
   { id: 'bush-a', name: 'Arbusto', cat: 'bushes', w: 76 },
   { id: 'bush-b', name: 'Moita', cat: 'bushes', w: 76 },
   { id: 'bush-c', name: 'Moita florida', cat: 'bushes', w: 80 },
@@ -223,25 +276,51 @@ const DECOS = [ // sprite, name, category, drawn width
   { id: 'deco-grass-low', name: 'Grama baixa', cat: 'bushes', w: 54, key: 'Flower' },
   { id: 'deco-grass-tall', name: 'Capim alto', cat: 'bushes', w: 50, key: 'Flower' },
   { id: 'deco-grass-reed', name: 'Capim', cat: 'bushes', w: 46, key: 'Flower' },
-  { id: 'deco-daisy', name: 'Margarida', cat: 'flowers', w: 36 },
-  { id: 'deco-daisies', name: 'Margaridas', cat: 'flowers', w: 50 },
-  { id: 'deco-daisy-bouquet', name: 'Buquê branco', cat: 'flowers', w: 60, key: 'Bush' },
-  { id: 'deco-daisy-bush', name: 'Moita branca', cat: 'flowers', w: 82, key: 'Bush' },
-  { id: 'deco-pink', name: 'Flor rosa', cat: 'flowers', w: 36 },
-  { id: 'deco-pinks', name: 'Rosinhas', cat: 'flowers', w: 50 },
-  { id: 'deco-pink-bouquet', name: 'Buquê rosa', cat: 'flowers', w: 60, key: 'Bush' },
-  { id: 'deco-pink-bush', name: 'Moita rosa', cat: 'flowers', w: 82, key: 'Bush' },
-  { id: 'wild-white', name: 'Florzinhas', cat: 'flowers', w: 34 },
-  { id: 'wild-pink', name: 'Florzinhas rosa', cat: 'flowers', w: 34 },
+  // old: the white and pink patches from the Unity project, no longer sold; kept so the ones already placed stay in the garden
+  { id: 'deco-daisy', name: 'Margarida', cat: 'flowers', w: 36, old: true },
+  { id: 'deco-daisies', name: 'Margaridas', cat: 'flowers', w: 50, old: true },
+  { id: 'deco-daisy-bouquet', name: 'Buquê branco', cat: 'flowers', w: 60, key: 'Bush', old: true },
+  { id: 'deco-daisy-bush', name: 'Moita branca', cat: 'flowers', w: 82, key: 'Bush', old: true },
+  { id: 'deco-pink', name: 'Flor rosa', cat: 'flowers', w: 36, old: true },
+  { id: 'deco-pinks', name: 'Rosinhas', cat: 'flowers', w: 50, old: true },
+  { id: 'deco-pink-bouquet', name: 'Buquê rosa', cat: 'flowers', w: 60, key: 'Bush', old: true },
+  { id: 'deco-pink-bush', name: 'Moita rosa', cat: 'flowers', w: 82, key: 'Bush', old: true },
+  { id: 'deco-tulips', name: 'Tulipas', cat: 'flowers', w: 56, key: 'Bush' },        // your art: references/flores-decoracao.png
+  { id: 'deco-lavender', name: 'Lavanda', cat: 'flowers', w: 54, key: 'Bush' },
+  { id: 'deco-sunflowers', name: 'Girassóis', cat: 'flowers', w: 58, key: 'Bush' },
+  { id: 'deco-bluebells', name: 'Campânulas', cat: 'flowers', w: 58, key: 'Bush' },
+  { id: 'deco-poppies', name: 'Papoulas', cat: 'flowers', w: 58, key: 'Bush' },
+  { id: 'deco-marigolds', name: 'Calêndulas', cat: 'flowers', w: 58, key: 'Bush' },
+  { id: 'deco-oxeye', name: 'Margarida', cat: 'flowers', w: 32 },            // single flowers, flower price: references/flores-deco-2.png
+  { id: 'deco-clover', name: 'Trevo florido', cat: 'flowers', w: 36 },
+  { id: 'deco-violet', name: 'Violeta', cat: 'flowers', w: 36 },
+  { id: 'deco-forgetmenot', name: 'Miosótis', cat: 'flowers', w: 31 },
+  { id: 'deco-buttercup', name: 'Botão-de-ouro', cat: 'flowers', w: 32 },
+  { id: 'deco-primrose', name: 'Prímula', cat: 'flowers', w: 37 },
+  { id: 'wild-white', name: 'Florzinhas', cat: 'flowers', w: 34, old: true },
+  { id: 'wild-pink', name: 'Florzinhas rosa', cat: 'flowers', w: 34, old: true },
   // rocks are priced by size: key names the price they share (a flower patch, a bush or a tree)
-  { id: 'rock-pebbles', name: 'Pedrinhas', cat: 'rocks', w: 38, key: 'Flower' },
-  { id: 'rock-pile', name: 'Monte de pedras', cat: 'rocks', w: 56, key: 'Flower' },
-  { id: 'rock-stone', name: 'Pedra', cat: 'rocks', w: 52, key: 'Bush' },
-  { id: 'rock-pebbled', name: 'Pedra com seixos', cat: 'rocks', w: 62, key: 'Bush' },
-  { id: 'rock-slab', name: 'Laje', cat: 'rocks', w: 54, key: 'Bush' },
-  { id: 'rock-cairn', name: 'Pilha de pedras', cat: 'rocks', w: 56, key: 'Bush' },
-  { id: 'rock-crag', name: 'Rochedo', cat: 'rocks', w: 84, key: 'Tree' },
-  { id: 'rock-arch', name: 'Portal de pedra', cat: 'rocks', w: 88, key: 'Tree' },
+  // your art: references/pedras-2.png (transparent) and references/pedras-1.jpeg (white paper, cut in code)
+  { id: 'anthill', name: 'Formigueiro', cat: 'rocks', w: 46, key: 'Flower' },   // drawn in code; its ants walk to the nearest bed
+  { id: 'rock-heap', name: 'Monte de pedras', cat: 'rocks', w: 60, key: 'Flower' },
+  { id: 'rock-stack', name: 'Pedras empilhadas', cat: 'rocks', w: 52, key: 'Bush' },
+  { id: 'rock-moss', name: 'Pedra com musgo', cat: 'rocks', w: 64, key: 'Bush' },
+  { id: 'rock-mushroom', name: 'Pedra com cogumelos', cat: 'rocks', w: 64, key: 'Bush' },
+  { id: 'rock-ivy', name: 'Pedra com hera', cat: 'rocks', w: 66, key: 'Bush' },
+  { id: 'rock-flowers', name: 'Pedra florida', cat: 'rocks', w: 64, key: 'Bush' },
+  { id: 'rock-mossslab', name: 'Laje com musgo', cat: 'rocks', w: 72, key: 'Bush' },
+  { id: 'rock-crystal', name: 'Pedra de cristal', cat: 'rocks', w: 64, key: 'Tree' },
+  { id: 'rock-pool', name: 'Pedra com poça', cat: 'rocks', w: 70, key: 'Tree' },
+  { id: 'rock-dolmen', name: 'Portal de pedra', cat: 'rocks', w: 84, key: 'Tree' },
+  // old: the grey rocks from the Unity project, no longer sold; kept so the ones already placed stay in the garden
+  { id: 'rock-pebbles', name: 'Pedrinhas', cat: 'rocks', w: 38, key: 'Flower', old: true },
+  { id: 'rock-pile', name: 'Monte de pedras', cat: 'rocks', w: 56, key: 'Flower', old: true },
+  { id: 'rock-stone', name: 'Pedra', cat: 'rocks', w: 52, key: 'Bush', old: true },
+  { id: 'rock-pebbled', name: 'Pedra com seixos', cat: 'rocks', w: 62, key: 'Bush', old: true },
+  { id: 'rock-slab', name: 'Laje', cat: 'rocks', w: 54, key: 'Bush', old: true },
+  { id: 'rock-cairn', name: 'Pilha de pedras', cat: 'rocks', w: 56, key: 'Bush', old: true },
+  { id: 'rock-crag', name: 'Rochedo', cat: 'rocks', w: 84, key: 'Tree', old: true },
+  { id: 'rock-arch', name: 'Portal de pedra', cat: 'rocks', w: 88, key: 'Tree', old: true },
 ];
 const DECO_BY = Object.fromEntries(DECOS.map(d => [d.id, d]));
 const DECO_CATS = [['trees', 'Árvores', 'Tree'], ['bushes', 'Plantas', 'Bush'], ['flowers', 'Flores', 'Flower'], ['rocks', 'Pedras', 'Bush']]; // id, name, config key
@@ -253,8 +332,13 @@ const FLOWERS = [ // in the order the Flores tab lists them; res: found in the R
   { id: 'marigold', name: 'Calêndula' }, { id: 'lily', name: 'Lírio', res: true }, { id: 'rose', name: 'Rosa' },
   { id: 'dahlia', name: 'Dália' }, { id: 'foxglove', name: 'Dedaleira', res: true }, { id: 'hibiscus', name: 'Hibisco' },
   { id: 'orchid', name: 'Orquídea', res: true },
+  // legend: bought once in the Loja de Selos (state.legend), then planted with honey like the others
+  { id: 'lotus', name: 'Lótus Dourada', legend: true, about: () => 'O néctar mais farto de todos' },
+  { id: 'crystal', name: 'Rosa-de-Cristal', legend: true, about: () => `Recarrega em ${tune.crystalRecharge}s` },
+  { id: 'moon', name: 'Flor-da-Lua', legend: true, about: () => `Rende ${tune.moonNight}x das ${tune.moonFrom}h às ${tune.moonTo}h` },
 ];
 const FL = id => FLOWERS.find(f => f.id === id);
+const LEGENDS = () => FLOWERS.filter(f => f.legend);
 const fv = (id, k) => tune[id + k]; // flower value from config: fv('daisy','Nectar')
 const DECOR = [ // scenery: [sprite, config key, name]; position and width are <key>I, <key>J, <key>Width in config.js
   // empty: the land starts with no trees or bushes; the player puts them in from the Decorações shop
@@ -631,7 +715,7 @@ const upQuote = k => quote(state.up[k], upCap(), l => upCost(k, l));
 // Flower upgrades (the Unity flower management panel): each flower kind has a level; every
 // level adds a share of its base nectar and pollen per visit, for every bed of that kind.
 const flowerMult = id => 1 + tune.flowerYieldPerLevel * (state.flowerLv[id] - 1);
-const yieldOf = (id, k) => fv(id, k) * flowerMult(id) * mult() * (k === 'Nectar' ? fertN() * (1 + decoBonus()) : fertP()); // k: 'Nectar' or 'Pollen'
+const yieldOf = (id, k) => fv(id, k) * flowerMult(id) * legendMult(id) * mult() * (k === 'Nectar' ? fertN() * (1 + decoBonus()) : fertP()); // k: 'Nectar' or 'Pollen'
 const flowerUpCost = (id, lvl) => Math.ceil(Math.max(1, fv(id, 'Cost')) * tune.flowerUpCostMult * Math.pow(tune.flowerUpGrowth, lvl - 1));
 const flowerQuote = id => quote(state.flowerLv[id], flowerCap(), l => flowerUpCost(id, l));
 
@@ -701,7 +785,11 @@ const rechargeOf = id => fv(id, 'Recharge') * Math.pow(1 - tune.fertRecharge, rl
 const beeSpeedNow = () => tune.beeSpeed * (1 + tune.techWings * rl('wings'));
 const cargoMult = () => 1 + tune.techBasket * rl('basket');
 const collectTimeNow = () => tune.collectTime * Math.pow(1 - tune.techGather, rl('gather'));
-const flowerOpen = id => state.level >= fv(id, 'Level') && (!FL(id).res || rl(id) >= 1);
+const flowerOpen = id => state.level >= fv(id, 'Level') && (!FL(id).res || rl(id) >= 1) && (!FL(id).legend || !!state.legend[id]);
+/** True during the Flor-da-Lua's night, by the device's real hour (moonFrom to moonTo, across midnight or not). */
+const isNight = (h = new Date().getHours()) => tune.moonFrom > tune.moonTo ? h >= tune.moonFrom || h < tune.moonTo : h >= tune.moonFrom && h < tune.moonTo;
+/** A legendary flower's own yield multiplier now: the Flor-da-Lua's night; 1 for every other flower. */
+const legendMult = id => id === 'moon' && isNight() ? tune.moonNight : 1;
 const houseOpen = h => state.level >= HOUSES[h].level() && !!state.bought[h]; // each house is bought, from a player level
 const labOpen = () => houseOpen('lab');
 function openHouse(h, cat) { // every way into a research house goes through here
@@ -733,7 +821,7 @@ function reset() {
     disp: { honey: tune.startHoney, nectar: 0, pollen: 0, xp: 0 },
     win: { honey: 0, pollen: 0, t: 0 }, rateHoney: 0, ratePollen: 0, rateNectar: 0, saveT: 0,
     res: Object.fromEntries(RES.map(r => [r.id, 0])), lab: null, nestRun: null, bldLv: { hive: 1, lab: 1, nest: 1 }, bldRun: { hive: null, lab: null, nest: null }, pinTip: null, labCat: 'flowers', labCd: 0, labPop: 0, nestCd: 0, nestPop: 0,
-    goods: { comb: 0, mead: 0 }, seals: 0, sealBees: 0, orders: [], orderDay: -1, swapDay: -1, party: 0,
+    goods: { comb: 0, mead: 0 }, seals: 0, sealBees: 0, legend: {}, orders: [], orderDay: -1, swapDay: -1, party: 0,
   };
   for (let k = 0; k < tune.startBees; k++) state.bees.push(newBee());
   newMissions();
@@ -911,6 +999,12 @@ function buySealJelly() {
   const c = tune.sealJellyCost; if (state.seals < c) { toast('Faltam Selos: entregue Encomendas'); sfx.no(); return false; }
   state.seals -= c; state.jelly++; toast('+1 Geleia Real', '#2f7a12'); sfx.buy(); events.push({ type: 'sealJelly' }); save(); return true;
 }
+/** Unlocks a legendary flower for good with Selos; from then on it is planted with honey from the Flores tab. */
+function buyLegend(id) {
+  const f = FL(id); if (!f || !f.legend || state.legend[id]) return false;
+  const c = fv(id, 'Seals'); if (state.seals < c) { toast('Faltam Selos: entregue Encomendas'); sfx.no(); return false; }
+  state.seals -= c; state.legend[id] = 1; toast(`${f.name} é sua! Plante na aba Flores`, '#2f7a12'); sfx.level(); events.push({ type: 'legend', id }); save(); return true;
+}
 const modeShare = m => [tune.structLowShare, tune.structMidShare, 1][m];
 const modeCost = m => [1, tune.structMidCost, tune.structHighCost][m];
 const structMaxEff = t => t.lv * tune[t.id + 'Eff']; // the effect at Alta
@@ -998,7 +1092,8 @@ function startBuild() { // a new bed shows up mid-screen, ready to drag; it is b
 // ---- Decorations: buy, place by dragging, move, sell ----------------------------------
 const decoKey = id => DECO_BY[id].key || DECO_CATS.find(c => c[0] === DECO_BY[id].cat)[2];
 const decoCount = id => state.decos.filter(d => d.id === id).length;
-const decoCost = id => Math.ceil(tune[`deco${decoKey(id)}Cost`] * Math.pow(tune.decoCostGrowth, decoCount(id)));
+/** Pollen for the next one of a kind: its base, times decoCostGrowth for each of the same kind, times decoTotalGrowth for every decoration in the garden. */
+const decoCost = id => Math.ceil(tune[`deco${decoKey(id)}Cost`] * Math.pow(tune.decoCostGrowth, decoCount(id)) * Math.pow(tune.decoTotalGrowth, state.decos.length));
 const decoBonus = () => Math.min(tune.decoBonusMax, Math.floor(state.decos.length / tune.decoBonusEvery) * tune.decoBonusStep); // extra share of nectar
 function decoBox(d) { // a decoration's sprite box in world points; (d.i, d.j) is the ground it stands on
   const D = DECO_BY[d.id], im = IMG[d.id], p = iso(d.i, d.j), h = ok(im) ? D.w * im.naturalHeight / im.naturalWidth : D.w;
@@ -1036,7 +1131,18 @@ function confirmPlace() {
   }
   const p = iso(P.i, P.j); float(p.x, p.y - 50, P.from >= 0 ? 'No lugar novo!' : DECO_BY[P.id].name, '#2f7a12');
   events.push({ type: 'deco', id: P.id, moved: P.from >= 0, count: state.decos.length });
-  state.place = null; if (P.from < 0) state.tab = 'deco'; sfx.plant(); return true; // a new decoration: the shop stays open, ready for the next
+  if (P.from < 0) { // a new decoration: keep placing the same one, on the free grass nearest, until Cancelar
+    const n = freeDecoNear(P.i, P.j); state.place = { id: P.id, i: n ? n.i : P.i, j: n ? n.j : P.j, f: P.f || 0, from: -1 };
+  } else state.place = null;
+  sfx.plant(); return true;
+}
+/** The free grass nearest (i, j) where a decoration could go, in rings outward; null when none is near. */
+function freeDecoNear(i, j) {
+  for (let r = 0.5; r <= 4; r += 0.25) for (let k = 0; k < 16; k++) {
+    const a = k / 16 * Math.PI * 2 + r, ci = i + Math.cos(a) * r, cj = j + Math.sin(a) * r;
+    if (placeOk(ci, cj)) return { i: ci, j: cj };
+  }
+  return null;
 }
 function confirmStruct() { // put down a structure: a new one is paid now, with Royal Jelly
   const P = state.place, { i, j } = structCell0(P), D = STRUCT_BY[P.struct];
@@ -1142,12 +1248,6 @@ function applyFence(list) { // the tool on these pieces: Construir builds the fr
   sfx.plant(); events.push({ type: 'fence', remove, pieces: n, count: s.fences.length }); save(); return true;
 }
 function openShovel() { const s = state; s.shovel = true; s.fenceMode = false; s.fenceDraft = null; s.moveMode = false; s.tab = null; s.sel = -1; s.decoSel = -1; sfx.tap(); }
-function shovelIcon(cx, cy, size) { // a spade, drawn in code
-  ctx.save(); ctx.translate(cx, cy); ctx.rotate(-Math.PI / 4); ctx.scale(size / 80, size / 80); ctx.lineJoin = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = '#4a2f14';
-  ctx.fillStyle = '#b07a3a'; rr(-4, -34, 8, 48, 4); ctx.fill(); ctx.stroke(); rr(-14, -40, 28, 9, 4.5); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#cfd8de'; ctx.beginPath(); ctx.moveTo(-15, 12); ctx.lineTo(15, 12); ctx.lineTo(15, 28); ctx.quadraticCurveTo(15, 42, 0, 48); ctx.quadraticCurveTo(-15, 42, -15, 28); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.restore();
-}
 function drawShovelHover() { // the bed under the mouse, red when it has a flower to take out
   if (!mouse || overUI(mouse)) return; const w = toWorld(mouse.x, mouse.y), k = plotAt(w.x, w.y);
   if (k < 0 || !state.plots[k].flower) return; const p = state.plots[k];
@@ -1156,7 +1256,7 @@ function drawShovelHover() { // the bed under the mouse, red when it has a flowe
 }
 function drawShovelBar() { // shovel mode, in place of the tabs
   card(296, 556, 388, 156, 22);
-  shovelIcon(338, 596, 52);
+  icon('icon-shovel', 338, 596, 56);
   text('Pá', 378, 584, 19, '#4a2f14', 'left');
   text('Toque numa flor para tirar', 378, 610, 14, '#7a5a35', 'left', 600);
   text(`Volta ${pct(tune.removeRefund)}% do mel da flor`, 378, 630, 12, '#8a5a00', 'left', 600);
@@ -1494,7 +1594,7 @@ function save() {
       swarms: s.swarms, xp: s.xp, level: s.level, beesBought: s.beesBought, bees: s.bees.length, up: s.up, flowerLv: s.flowerLv,
       plots: s.plots.map(p => [p.open ? 1 : 0, p.flower, p.built ? 1 : 0, p.i, p.j]), goalDone: s.goalDone, missions: s.missions, mDel: s.mDel, mList: s.mList, plan: s.plan, bought: s.bought, mv: 3, bldLv: s.bldLv, bldRun: s.bldRun,
       rateHoney: s.rateHoney, ratePollen: s.ratePollen, muted, res: s.res, lab: s.lab, nestRun: s.nestRun, lots: s.lots, avatar: s.avatar, structs: s.structs.map(t => [t.id, t.lv, t.i, t.j, Math.round(t.fuel), t.mode, t.auto ? 1 : 0, t.f ? 1 : 0, (t.jobs || []).map(j => [+j.left.toFixed(1), j.total, j.bees])]),
-      goods: s.goods, seals: s.seals, sealBees: s.sealBees, orders: s.orders, orderDay: s.orderDay, swapDay: s.swapDay, party: Math.round(s.party), decos: s.decos.map(d => [d.id, +d.i.toFixed(3), +d.j.toFixed(3), d.paid || 0, d.f ? 1 : 0]), fences: s.fences,
+      goods: s.goods, seals: s.seals, sealBees: s.sealBees, legend: Object.keys(s.legend), orders: s.orders, orderDay: s.orderDay, swapDay: s.swapDay, party: Math.round(s.party), decos: s.decos.map(d => [d.id, +d.i.toFixed(3), +d.j.toFixed(3), d.paid || 0, d.f ? 1 : 0]), fences: s.fences,
       bld: s.bld && Object.fromEntries(Object.entries(s.bld).map(([k, b]) => [k, [+b.i.toFixed(3), +b.j.toFixed(3), b.f ? 1 : 0]])),
     }));
   } catch (e) { /* private mode: play on without saving */ }
@@ -1523,6 +1623,7 @@ function load() {
   if (d.goods) ['comb', 'mead'].forEach(g => { if (Number.isFinite(d.goods[g])) s.goods[g] = Math.max(0, Math.floor(d.goods[g])); });
   ['seals', 'sealBees', 'orderDay', 'swapDay'].forEach(k => { if (Number.isFinite(d[k])) s[k] = Math.floor(d[k]); });
   s.sealBees = Math.max(0, Math.min(tune.sealBeeMax, s.sealBees)); s.seals = Math.max(0, s.seals);
+  if (Array.isArray(d.legend)) d.legend.forEach(id => { if (FL(id)?.legend) s.legend[id] = 1; }); // the legendary flowers bought
   if (Array.isArray(d.orders)) s.orders = d.orders.filter(o => o && [o.n, o.jelly, o.seals].every(Number.isFinite) && o.n >= 1).map(o => ({ n: o.n, jelly: o.jelly, seals: o.seals, ...(o.kind === 'mead' ? { kind: 'mead' } : {}) })).slice(0, tune.ordersPerDay);
   s.structs.forEach(t => { if (!tank(t) && t.fuel > 0) { s.pollen += t.fuel; t.fuel = 0; } }); // an Apiário from an older save: its tank comes back as pollen
   if (Array.isArray(d.plots)) d.plots.forEach((v, k) => {
@@ -1665,6 +1766,7 @@ function worldTap(x, y) {
     return;
   }
   const dk = decoAt(x, y);
+  if (dk >= 0 && state.decos[dk].id === 'anthill') state.decos[dk].scat = state.t; // a tap on the anthill scatters its ants (not saved)
   if (dk >= 0 && dk !== state.decoSel) { state.decoSel = dk; state.tab = null; state.sel = -1; sfx.tap(); return; } // its Mover / Vender menu
   if (state.decoSel >= 0) { state.decoSel = -1; return; } // a tap away closes the menu
   const st = structAt(x, y);
@@ -2036,10 +2138,46 @@ function drawDeco(d, sel) {
   const b = decoBox(d), p = iso(d.i, d.j);
   if (sel) { ctx.save(); ctx.lineWidth = 4; ctx.strokeStyle = `rgba(255,210,40,${0.6 + 0.4 * Math.sin(state.t * 6)})`; ctx.beginPath(); ctx.ellipse(p.x, p.y, b.w * 0.5, b.w * 0.25, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
   const s = decoSway(d);
-  if (!s) { img(d.id, b.x, b.y, b.w, b.h, !!d.f); return; }
+  if (!s) { img(d.id, b.x, b.y, b.w, b.h, !!d.f); if (d.id === 'rock-pool') drawPoolWater(d, b); return; }
   // wind: the sprite leans from its foot, so the trunk stays put and the top sways
   const foot = b.y + b.h;
   ctx.save(); ctx.transform(1, 0, s, 1, -s * foot, 0); img(d.id, b.x, b.y, b.w, b.h, !!d.f); ctx.restore();
+}
+// ---- The Pedra com poça's water moves: rings spread from where a drop lands, glints drift across ----
+// Drawn on a small canvas of the sprite's size, kept to the water by a mask made once from the sprite's own blue pixels.
+let poolMask = null, poolCan = null;
+function poolMaskReady() {
+  if (poolMask) return true;
+  const im = IMG['rock-pool']; if (!ok(im)) return false;
+  const w = im.naturalWidth, h = im.naturalHeight, c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.drawImage(im, 0, 0); const px = g.getImageData(0, 0, w, h), D = px.data;
+  for (let k = 0; k < D.length; k += 4) { const water = D[k + 2] > D[k] + 40 && D[k + 2] > D[k + 1] + 5 && D[k + 3] > 200; D[k] = D[k + 1] = D[k + 2] = 255; D[k + 3] = water ? 255 : 0; }
+  g.putImageData(px, 0, 0); poolMask = c;
+  poolCan = document.createElement('canvas'); poolCan.width = w; poolCan.height = h; return true;
+}
+function drawPoolWater(d, b) {
+  if (!(tune.poolAlpha > 0) || !poolMaskReady()) return;
+  const w = poolCan.width, h = poolCan.height, g = poolCan.getContext('2d'), P = tune.poolRippleSeconds, seed = (Math.round(d.i * 100) * 73 + Math.round(d.j * 100) * 151) | 0;
+  const cx = w * 0.51, cy = h * 0.35, rx = w * 0.26, ry = h * 0.13, k = w / Math.max(1, b.w); // the water's middle and reach in the sprite; k: sprite px per screen px, so lines keep their width
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.lineCap = 'round';
+  for (let n = 0; n < 2; n++) { // two drops, half a cycle apart: each one's rings spread and fade
+    const T = state.t / P + n * 0.5, c = Math.floor(T), u = T - c;
+    const a = hf(c, seed + n) * Math.PI * 2, rr2 = Math.sqrt(hf(c, seed + n + 7)) * 0.55, x = cx + Math.cos(a) * rx * rr2, y = cy + Math.sin(a) * ry * rr2;
+    for (let ring = 0; ring < 2; ring++) {
+      const v = u - ring * 0.18; if (v <= 0) continue;
+      const r = v * rx * 0.7; g.globalAlpha = (1 - v) * 0.8; g.lineWidth = (1.3 - ring * 0.4) * k; g.strokeStyle = '#ffffff';
+      g.beginPath(); g.ellipse(x, y, r, r * 0.45, 0, 0, Math.PI * 2); g.stroke();
+    }
+  }
+  for (let n = 0; n < 4; n++) { // glints: short bright strokes drifting slowly over the surface
+    const T = state.t * 0.12 + n * 0.25, u = T - Math.floor(T), x = cx - rx + u * rx * 2, y = cy - ry * 0.6 + n * ry * 0.4 + Math.sin(state.t * 1.3 + n) * 0.8 * k;
+    g.globalAlpha = Math.sin(u * Math.PI) * (0.35 + 0.25 * Math.sin(state.t * 3 + n * 2)); g.strokeStyle = '#eafcff'; g.lineWidth = 1.1 * k;
+    g.beginPath(); g.moveTo(x - 3 * k, y); g.quadraticCurveTo(x, y - 0.8 * k, x + 3 * k, y); g.stroke();
+  }
+  g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.drawImage(poolMask, 0, 0); // only on the water
+  ctx.save(); ctx.globalAlpha = tune.poolAlpha;
+  if (d.f) { ctx.translate(b.x + b.w, b.y); ctx.scale(-1, 1); ctx.drawImage(poolCan, 0, 0, b.w, b.h); } else ctx.drawImage(poolCan, b.x, b.y, b.w, b.h);
+  ctx.restore();
 }
 /** How far a decoration leans in the wind now (sideways shift per pixel of height); 0 for rocks. Each one at its own point in the cycle. */
 function decoSway(d) {
@@ -2182,6 +2320,14 @@ function drawPlot(p, k) { // the bed, its selection, price and flower
   }
   if (p.flower) {
     const { f, fw, fh, rech, sway, grow } = plotFlower(p, k);
+    if (FL(p.flower)?.legend) { // a legendary flower: a golden halo, and the Flor-da-Lua's moon while its night pays double
+      legendGlow(c.x, c.y + 12 - fh * 0.5, fh * 0.75);
+      if (legendMult(p.flower) > 1) { // a little crescent above it: a gold disc with a second one cut out
+        const mx = c.x + fw * 0.4, my = c.y - fh * 0.9;
+        ctx.save(); ctx.globalAlpha = 0.8 + 0.2 * Math.sin(state.t * 3); ctx.fillStyle = '#ffe680'; ctx.strokeStyle = '#9a6a08'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(mx, my, 13, 0, Math.PI * 2); ctx.arc(mx + 7, my - 5, 11, 0, Math.PI * 2, true); ctx.fill('evenodd'); ctx.stroke(); ctx.restore();
+      }
+    }
     ctx.save(); ctx.translate(c.x, c.y + 12); ctx.rotate(sway); ctx.scale(grow, grow);
     if (rech) ctx.globalAlpha = 0.6;
     img(f, -fw / 2, -fh, fw, fh); ctx.restore();
@@ -2458,6 +2604,113 @@ function drawPetals() { // petals carried across the land by the wind, turning a
   }
   ctx.restore();
 }
+// ---- Trees shed a little: petals and leaves fall from each crown to its foot (looks only, by the hash clock) ----
+const LEAF = ['#7cc243', '#5aa02c'], AUTUMN = ['#f5a623', '#e07b1a', '#f7c948'];
+/** Per tree: n falling bits at once (times treeFx), p the share of cycles each one falls in, look(k): [kind, colour, size]. */
+const TREE_FX = {
+  'tree-cherry': { n: 3, p: 1, look: k => ['petal', k % 3 ? '#ffc4dc' : '#fff0f6', 1] },
+  'tree-autumn': { n: 3, p: 0.9, look: k => ['leaf', AUTUMN[k % 3], 1.35] },
+  'tree-lemon': { n: 2, p: 0.75, look: k => k % 2 ? ['petal', '#fffaf0', 1] : ['leaf', LEAF[0], 1] },
+  'tree-orange': { n: 2, p: 0.75, look: k => k % 2 ? ['petal', '#fffaf0', 1] : ['leaf', LEAF[1], 1] },
+  'tree-oak': { n: 1, p: 0.4, look: () => ['leaf', LEAF[0], 1] },
+  'tree-apple': { n: 1, p: 0.4, look: () => ['leaf', LEAF[1], 1] },
+  'tree-a': { n: 1, p: 0.35, look: () => ['leaf', LEAF[0], 1] },
+  'tree-b': { n: 1, p: 0.35, look: () => ['leaf', LEAF[1], 1] },
+};
+/** One falling bit at (x, y): a petal (small oval) or a leaf (pointed, with a midrib), turning and flipping as it falls. */
+function drawFallBit(kind, col, size, x, y, turn, flip) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(turn); ctx.scale(size * flip, size); ctx.fillStyle = col;
+  if (kind === 'petal') { ctx.beginPath(); ctx.ellipse(0, 0, 4, 2.4, 0, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = 'rgba(190,80,120,0.45)'; ctx.lineWidth = 0.7; ctx.stroke(); }
+  else {
+    ctx.beginPath(); ctx.moveTo(-5, 0); ctx.quadraticCurveTo(0, -4, 5, 0); ctx.quadraticCurveTo(0, 4, -5, 0); ctx.fill();
+    ctx.strokeStyle = 'rgba(60,40,10,0.35)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(-4, 0); ctx.lineTo(4, 0); ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawTreeFx() {
+  const mult = tune.treeFx, L = tune.treeFxSeconds; if (!(mult > 0) || !(L > 0)) return;
+  let budget = Math.round(tune.treeFxMax);
+  ctx.save();
+  for (const d of state.decos) {
+    const fx = TREE_FX[d.id]; if (!fx) continue;
+    const b = decoBox(d), seed = (Math.round(d.i * 100) * 73 + Math.round(d.j * 100) * 151) | 0, n = Math.round(fx.n * mult);
+    for (let s = 0; s < n; s++) {
+      if (budget <= 0) { ctx.restore(); return; }
+      const T = state.t / L + hf(seed, s), c = Math.floor(T), u = T - c, id = seed + s * 31;
+      if (hf(c, id) > fx.p) continue; // this one rests this time round
+      budget--;
+      const [kind, col, size] = fx.look(s);
+      const x0 = b.x + b.w * (0.15 + 0.7 * hf(c, id + 5)), y0 = b.y + b.h * (0.3 + 0.3 * hf(c, id + 9)), ground = b.y + b.h * (0.9 + 0.08 * hf(c, id + 13));
+      const x = x0 + u * tune.treeFxDrift * 0.5 + Math.sin(u * 6 + s) * tune.treeFxDrift * 0.3, y = y0 + (ground - y0) * u;
+      ctx.globalAlpha = Math.min(1, u / 0.1, (1 - u) / 0.15) * 0.95;
+      drawFallBit(kind, col, size * tune.treeFxSize, x, y, u * 6 + s, Math.cos(state.t * 3 + s * 2 + seed));
+    }
+  }
+  ctx.restore();
+}
+// ---- Ants: a line from each Formigueiro to the nearest bed and back, carrying a grain of pollen home (looks only) ----
+/** Where an anthill's ants go: the edge of the nearest bed with a flower (else any bed), in world points; null: none near. */
+function antTarget(d) {
+  let best = null, bd = Infinity;
+  for (const p of state.plots) {
+    if (!owned(p) || !p.open) continue;
+    const di = p.i + 0.5 - d.i, dj = p.j + 0.5 - d.j, dist = Math.hypot(di, dj) - (p.flower ? 0.5 : 0); // a bloom draws them a little more
+    if (dist < bd) { bd = dist; best = p; }
+  }
+  if (!best || bd > tune.antReach) return null;
+  const di = best.i + 0.5 - d.i, dj = best.j + 0.5 - d.j, L = Math.hypot(di, dj) || 1, stop = Math.min(0.95, L * 0.6); // stop short of the bed's wooden edge, which would hide them
+  return { ...iso(best.i + 0.5 - di / L * stop, best.j + 0.5 - dj / L * stop), food: !!best.flower };
+}
+/** One ant at (x, y) heading at angle a: three dark beads, legs that step in turn, and maybe a grain of pollen on its back. */
+function drawAnt(x, y, a, step, food, s) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(s, s);
+  ctx.strokeStyle = '#2a1608'; ctx.lineWidth = 0.6; ctx.lineCap = 'round';
+  for (const side of [-1, 1]) for (let k = 0; k < 3; k++) { // legs: front, middle and back pairs, alternating
+    const sw = Math.sin(step + k * 2.1 + (side > 0 ? Math.PI : 0)) * 0.9, lx = -1.2 + k * 1.2;
+    ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx + sw, side * 2.2); ctx.stroke();
+  }
+  ctx.fillStyle = '#3a2213';
+  ctx.beginPath(); ctx.ellipse(-2.4, 0, 1.6, 1.2, 0, 0, Math.PI * 2); ctx.fill(); // abdomen
+  ctx.beginPath(); ctx.ellipse(0, 0, 1.1, 0.8, 0, 0, Math.PI * 2); ctx.fill();    // thorax
+  ctx.beginPath(); ctx.arc(1.9, 0, 0.95, 0, Math.PI * 2); ctx.fill();             // head
+  if (food) { ctx.fillStyle = '#ffc83a'; ctx.beginPath(); ctx.arc(0.2, 0, 1.15, 0, Math.PI * 2); ctx.fill(); }
+  ctx.restore();
+}
+/** Adds every ant to the depth-sorted items: each sits at the depth of the ground under it, so beds, buildings and decorations in front hide it. */
+function antItems(items) {
+  const N = Math.round(tune.ants), V = tune.antSpeed; if (N < 1 || !(V > 0)) return;
+  let budget = Math.round(tune.antMax);
+  const rails = state.fences.map(fenceParse); // a rail is long: its one depth is wrong near its ends, so an ant beside it takes the rail's side instead
+  for (const d of state.decos) {
+    if (d.id !== 'anthill') continue;
+    const b = decoBox(d), h = { x: b.x + b.w * ANT_HOLE.x, y: b.y + b.h * ANT_HOLE.y }, t = antTarget(d), seed = (Math.round(d.i * 100) * 73 + Math.round(d.j * 100) * 151) | 0;
+    const sc = d.scat != null ? (state.t - d.scat) / 1.2 : 1, scat = sc >= 0 && sc < 1 ? Math.sin(sc * Math.PI) : 0; // a tap: out, then back in line
+    // the trail: a gentle curve to the bed, or a little loop around the mound when no bed is near
+    const e = t || { x: h.x + 26, y: h.y + 6 }, mx = (h.x + e.x) / 2, my = (h.y + e.y) / 2, len = Math.hypot(e.x - h.x, e.y - h.y) || 1;
+    const bend = (hf(seed, 3) - 0.5) * len * 0.5, cx = mx - (e.y - h.y) / len * bend, cy = my + (e.x - h.x) / len * bend;
+    const at = s => ({ x: (1 - s) * (1 - s) * h.x + 2 * (1 - s) * s * cx + s * s * e.x, y: (1 - s) * (1 - s) * h.y + 2 * (1 - s) * s * cy + s * s * e.y });
+    const trip = 2 * len / V;
+    for (let n = 0; n < N; n++) {
+      if (budget-- <= 0) return;
+      const u = (state.t / trip + n / N + hf(seed, n) * 0.04) % 1, out = u < 0.5, s = out ? u * 2 : 2 - u * 2;
+      const p = at(s), q = at(Math.min(1, Math.max(0, s + (out ? 0.01 : -0.01)))), w = Math.sin(state.t * 5 + n) * 0.8; // a small wobble
+      const lane = (out ? -1 : 1) * 2.2 * Math.sin(s * Math.PI), nx = -(q.y - p.y), ny = q.x - p.x, nl = Math.hypot(nx, ny) || 1; // going and coming side by side
+      const fa = hf(seed, n + 50) * Math.PI * 2, fx = Math.cos(fa) * 16 * scat, fy = Math.sin(fa) * 8 * scat;
+      const show = Math.min(1, s / 0.04); // they come up out of the hole
+      if (show <= 0) continue;
+      const ax = p.x + fx + nx / nl * lane, ay = p.y + fy + w + ny / nl * lane, ang = Math.atan2(q.y - p.y, q.x - p.x) + scat * (fa - Math.PI), step = state.t * 14 + n, food = !out && !!t && t.food;
+      let depth = (ay - CY) / (TH / 2);
+      if (Math.hypot(ax - h.x, ay - h.y) < b.w * 0.45) depth = Math.max(depth, d.i + d.j + 0.01); // on the mound: over it, out of whose hole it comes; past it, its own depth
+      const wi = ((ax - CX) / (TW / 2) + (ay - CY) / (TH / 2)) / 2, wj = ((ay - CY) / (TH / 2) - (ax - CX) / (TW / 2)) / 2; // the tile point under it
+      for (const e of rails) { // beside a rail: behind it when on its far side, in front when on its near side
+        const along = e.d === 'a' ? wi - e.i : wj - e.j, off = e.d === 'a' ? wj - e.j : wi - e.i, m = fenceMid(e).i + fenceMid(e).j;
+        if (along < -0.05 || along > 1.05 || Math.abs(off) > 1) continue;
+        depth = off < 0 ? Math.min(depth, m - 0.02) : Math.max(depth, m + 0.02);
+      }
+      items.push({ d: depth, f: () => { ctx.globalAlpha = show; drawAnt(ax, ay, ang, step, food, tune.antSize); ctx.globalAlpha = 1; } });
+    }
+  }
+}
 // ---- Shadows: each sprite's silhouette, blurred once and kept, laid on the ground under everything ----
 // The blur is done once per sprite and size, never per frame: a frame only copies the kept shadows.
 const SHADOW_CACHE = new Map();
@@ -2534,12 +2787,13 @@ function drawWorld() {
   if (mv !== 'hive') items.push({ d: HIVE.i + HIVE.j + 0.2, f: () => drawHive() });
   if (mv !== 'lab') items.push({ d: LAB.i + LAB.j, f: () => drawLab() });
   if (mv !== 'nest') items.push({ d: NEST.i + NEST.j, f: () => drawNest() });
+  antItems(items); // each ant at its own depth: in front of its mound, behind whatever stands nearer
   items.sort((a, b) => a.d - b.d).forEach(it => it.f());
   if (devGrid) drawDevGridOver();
   if (state.fenceMode && scene === 'play') drawFenceDraft();
   if (state.shovel && scene === 'play') drawShovelHover();
   if (state.place) drawPlacing(); // the decoration being placed is drawn over everything, so it never hides
-  drawTrails(); drawBees(); drawButterflies(); drawPetals();
+  drawTrails(); drawBees(); drawButterflies(); drawPetals(); drawTreeFx();
   for (const f of state.floats) {
     const a = Math.min(1, 2.2 - f.t * 1.7), y = f.y - f.t * 38;
     ctx.save(); ctx.globalAlpha = Math.max(0, a);
@@ -2835,9 +3089,10 @@ function drawPanelBody(tab) {
     const per = 6, pg = pager('flowers', FLOWERS.length, per, 562), planted = {};
     s.plots.forEach(p => { if (p.flower) planted[p.flower] = (planted[p.flower] || 0) + 1; }); // how many beds hold each kind
     FLOWERS.slice(pg * per, pg * per + per).forEach((f, k) => {
-      const y = 176 + k * 63, unlocked = flowerOpen(f.id), cost = fv(f.id, 'Cost'), needRes = f.res && rl(f.id) < 1;
-      rr(1004, y, 244, 58, 12); ctx.fillStyle = unlocked ? '#fffdf6' : '#f1ebe0'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#efd9ad'; ctx.stroke();
+      const y = 176 + k * 63, unlocked = flowerOpen(f.id), cost = fv(f.id, 'Cost'), needRes = f.res && rl(f.id) < 1, needSeal = f.legend && !s.legend[f.id];
+      rr(1004, y, 244, 58, 12); ctx.fillStyle = unlocked ? (f.legend ? '#fff4cc' : '#fffdf6') : '#f1ebe0'; ctx.fill(); ctx.lineWidth = f.legend ? 3 : 2; ctx.strokeStyle = f.legend ? '#e8b020' : '#efd9ad'; ctx.stroke();
       if (unlocked) {
+        if (f.legend) legendGlow(1033, y + 29, 30);
         icon('flower-' + f.id, 1033, y + 29, 48);
         const n = planted[f.id] || 0;
         if (n) { // a green badge on the flower: how many of it grow in the garden
@@ -2852,9 +3107,10 @@ function drawPanelBody(tab) {
       } else { // a mystery flower: dark shape, "?", and how it opens
         mystery('flower-' + f.id, 1033, y + 29, 48);
         text('???', 1062, y + 18, 17, '#8a7a65', 'left');
-        text(needRes ? 'no Laboratório' : `no nível ${fv(f.id, 'Level')}`, 1062, y + 41, 13, '#8a7a65', 'left', 600);
+        text(needSeal ? 'Loja de Selos' : needRes ? 'no Laboratório' : `no nível ${fv(f.id, 'Level')}`, 1062, y + 41, 13, needSeal ? '#b8690a' : '#8a7a65', 'left', 600);
       }
-      if (unlocked) btn(1166, y + 11, 76, 36, { parts: [['icon-honey', fmt(cost)]], on: s.honey >= cost && empty, fn: () => plant(f.id), size: 15 });
+      if (!unlocked && needSeal) btn(1166, y + 11, 76, 36, { parts: [['icon-seal', `${fv(f.id, 'Seals')}`]], fn: () => { s.tab = 'legends'; sfx.tap(); }, size: 14, color: '#ffc43a', mid: '#f5a512', dark: '#c97a00' });
+      else if (unlocked) btn(1166, y + 11, 76, 36, { parts: [['icon-honey', fmt(cost)]], on: s.honey >= cost && empty, fn: () => plant(f.id), size: 15 });
       else if (needRes) { // found in the lab: the chip opens it
         rr(1166, y + 11, 76, 36, 15); ctx.fillStyle = '#dff1fa'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#9fcfe2'; ctx.stroke();
         flask(1184, y + 29, 22); text('Lab', 1220, y + 30, 15, '#2a6f8a');
@@ -2865,14 +3121,16 @@ function drawPanelBody(tab) {
     panelTitle('DECORAÇÕES');
     const n = s.decos.length, b = decoBonus(), every = tune.decoBonusEvery;
     text(`Néctar +${Math.round(b * 100)}% · ${n} no jardim`, 1126, 160, 16, '#2f7a12', 'center', 600);
-    text(b >= tune.decoBonusMax ? 'Bônus no máximo' : `+1% de néctar a cada ${every} · faltam ${every - n % every}`, 1126, 182, 13, '#7a5a35', 'center', 600);
+    const up = Math.round((tune.decoTotalGrowth - 1) * 100), upTxt = up > 0 ? ` · preço +${up}% cada` : '';
+    text(b >= tune.decoBonusMax ? `Bônus no máximo${upTxt}` : `+1% néctar a cada ${every} · faltam ${every - n % every}${upTxt}`, 1126, 182, 12, '#7a5a35', 'center', 600);
+    if (up > 0) tip('deco-price', 1004, 150, 244, 44, 'Preço das decorações', `Cada decoração no jardim deixa as próximas ${up}% mais caras, de qualquer tipo. Repetir o mesmo tipo encarece mais ${Math.round((tune.decoCostGrowth - 1) * 100)}% por cópia. Vender devolve ${pct(tune.decoRefund)}% do que foi pago e baixa os preços de novo.`);
     DECO_CATS.forEach(([id, name], k) => {
       const x = 1004 + k * 62, on = s.decoCat === id;
       rr(x, 198, 59, 32, 16); ctx.fillStyle = on ? '#ffcb3d' : '#fff7e6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = on ? '#e8a512' : '#efd9ad'; ctx.stroke();
       text(name, x + 29.5, 215, 13, on ? '#5a3300' : '#5a3a1a');
       ui.push({ x, y: 198, w: 59, h: 32, fn: () => { s.decoCat = id; sfx.tap(); }, label: name });
     });
-    const list = DECOS.filter(d => d.cat === s.decoCat), per = 4, pg = pager('deco-' + s.decoCat, list.length, per, 512);
+    const list = DECOS.filter(d => d.cat === s.decoCat && !d.old), per = 4, pg = pager('deco-' + s.decoCat, list.length, per, 512);
     list.slice(pg * per, pg * per + per).forEach((d, k) => {
       const y = 242 + k * 66, c = decoCost(d.id), cnt = decoCount(d.id), size = textW(d.name, 15) > 100 ? (textW(d.name, 13) > 104 ? 12 : 13) : 15;
       rr(1004, y, 244, 60, 12); ctx.fillStyle = '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#efd9ad'; ctx.stroke();
@@ -2906,7 +3164,7 @@ function drawPanelBody(tab) {
           : t ? btn(1158, y + 10, 84, 36, { label: 'Ver', fn: () => { s.structSel = s.structs.indexOf(t); s.tab = 'struct'; sfx.tap(); }, size: 15 })
                : btn(1158, y + 10, 84, 36, { parts: [['icon-jelly', fmt(c)]], on: s.jelly >= c, fn: () => startBuildStruct(d.id), size: 15 }));
     });
-    btn(1130, 540, 110, 42, { label: 'Pá', fn: openShovel, size: 19 }); shovelIcon(1155, 559, 26);
+    btn(1130, 540, 110, 42, { parts: [['icon-shovel', 'Pá']], fn: openShovel, size: 19 });
     btn(1012, 540, 110, 42, { label: 'Mover', fn: () => { s.shovel = false; s.fenceMode = false; s.moveMode = true; s.tab = null; s.sel = -1; s.decoSel = -1; sfx.tap(); }, size: 19 });
     const full = s.lots && !BUILDS[0].room(), tip = !s.lots ? 'Canteiros pedem um terreno comprado' : !full ? 'Canteiro novo começa trancado' : s.lots < LOTS.length ? 'Compre terreno para mais canteiros' : 'Todos os canteiros já foram feitos';
     text(tip, 1126, 604, 13, '#7a5a35', 'center', 600);
@@ -3051,10 +3309,25 @@ function drawPanelBody(tab) {
     const maxB = s.sealBees >= tune.sealBeeMax, cb = sealBeePrice();
     row(190, 'icon-bee', 'Vaga de abelha', `+1 · ${s.sealBees} de ${tune.sealBeeMax}`, maxB ? { label: 'Máx', on: false, fn: () => {}, size: 14 } : { parts: [['icon-seal', `${cb}`]], on: s.seals >= cb, fn: buySealBee, size: 14 });
     row(268, 'icon-jelly', 'Geleia Real', '+1 para construir', { parts: [['icon-seal', `${tune.sealJellyCost}`]], on: s.seals >= tune.sealJellyCost, fn: buySealJelly, size: 14 });
-    row(346, 'icon-sparkle', 'Decoração rara', 'Em breve', null);
-    rr(1166, 363, 76, 36, 15); ctx.fillStyle = '#e2d9ca'; ctx.fill(); icon('icon-lock', 1204, 381, 20);
+    const owned = LEGENDS().filter(f => s.legend[f.id]).length;
+    row(346, 'flower-lotus', 'Flores Lendárias', `${owned} de ${LEGENDS().length} · para sempre`, { label: 'Ver', fn: () => { s.tab = 'legends'; sfx.tap(); }, size: 15, color: '#ffc43a', mid: '#f5a512', dark: '#c97a00' });
     text('Selos vêm das Encomendas', 1126, 452, 13, '#7a5a35', 'center', 600);
     btn(1012, 500, 228, 44, { parts: [['icon-seal', 'Encomendas']], fn: () => { s.tab = 'orders'; sfx.tap(); }, size: 17 });
+  } else if (tab === 'legends') { // the legendary flowers: bought once with Selos, then planted with honey
+    panelTitle('FLORES LENDÁRIAS');
+    icon('icon-seal', 1090, 164, 28); text(`${s.seals} selos`, 1108, 165, 18, '#c42a1c', 'left');
+    LEGENDS().forEach((f, k) => {
+      const y = 190 + k * 92, own = !!s.legend[f.id], c = fv(f.id, 'Seals');
+      rr(1004, y, 244, 84, 12); ctx.fillStyle = '#fff4cc'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#e8b020'; ctx.stroke();
+      legendGlow(1034, y + 42, 32); icon('flower-' + f.id, 1034, y + 42, 54);
+      text(f.name, 1066, y + 20, 15, '#4a2f14', 'left');
+      text(f.about(), 1066, y + 41, 12, '#7a5a35', 'left', 600);
+      icon('icon-nectar', 1072, y + 64, 15); text(fmt(yieldOf(f.id, 'Nectar')), 1082, y + 65, 13, '#7a3a9a', 'left');
+      icon('icon-pollen', 1122, y + 64, 15); text(fmt(yieldOf(f.id, 'Pollen')), 1132, y + 65, 13, '#8a6000', 'left');
+      if (own) { rr(1180, y + 50, 62, 28, 14); ctx.fillStyle = '#5cbf2a'; ctx.fill(); text('Sua', 1211, y + 65, 14, '#fff'); }
+      else btn(1176, y + 46, 66, 32, { parts: [['icon-seal', `${c}`]], on: s.seals >= c, fn: () => buyLegend(f.id), size: 13 });
+    });
+    btn(1012, 500, 228, 44, { parts: [['icon-seal', 'Loja de Selos']], fn: () => { s.tab = 'seals'; sfx.tap(); }, size: 17 });
   } else if (tab === 'plot') { // a locked bed, tapped on the map: only the beds, not the land
     panelTitle('NOVO CANTEIRO');
     plotSection(290, 180, false);

@@ -555,3 +555,195 @@
   source: {vendor: "the person", product: "adega-2.jpeg", url: "references/adega-6.png"}
   date: 2026-12-18
   ships: true
+- path: assets\icon-shovel.png
+  origin: you
+  tool: "supplied by the person as pa.jpeg (made from Claude's prompt: a small garden trowel at 45 degrees, honey wood T handle, silver-blue heart-shaped blade with soil on the tip), moved to references/pa.jpeg; magenta keyed out by min(R-G, B-G) with despill, trimmed, padded square and resized to 128x128 by a PIL step (Claude Code); also embedded in assets/sprites.js. Replaces the Pá drawn in code"
+  source: {vendor: "the person", product: "pa.jpeg", url: "references/pa.jpeg"}
+  date: 2026-12-18
+  ships: true
+- path: assets\tree-cherry.png
+  origin: you
+  tool: "one of six trees on a sheet supplied by the person as arvores-2.png (made from Claude's style-matched prompt with references of the old tree, bush and Apiário: few big soft round shapes, no dark outline, little detail; 3x2 grid, already transparent, a small grass patch at each foot), moved to references/arvores-3.png; cut from its grid cell, trimmed and resized to 260 px on the long side by a PIL step (Claude Code); also embedded in assets/sprites.js. The Cerejeira decoration"
+  source: {vendor: "the person", product: "arvores-2.png", url: "references/arvores-3.png"}
+  date: 2026-12-18
+  ships: true
+- path: assets\tree-apple.png
+  origin: you
+  tool: "one of six trees on a sheet supplied by the person as arvores-2.png (made from Claude's style-matched prompt with references of the old tree, bush and Apiário: few big soft round shapes, no dark outline, little detail; 3x2 grid, already transparent, a small grass patch at each foot), moved to references/arvores-3.png; cut from its grid cell, trimmed and resized to 260 px on the long side by a PIL step (Claude Code); also embedded in assets/sprites.js. The Macieira decoration"
+  source: {vendor: "the person", product: "arvores-2.png", url: "references/arvores-3.png"}
+  date: 2026-12-18
+  ships: true
+- path: assets\tree-pine.png
+  origin: you
+  tool: "one of six trees on a sheet supplied by the person as arvores.jpeg, the second sheet (made from Claude's prompt with depth: 3/4 view, light from the top left, roots in perspective; 3x2 grid on magenta), moved to references/arvores-2.jpeg (the first, flatter sheet stays as references/arvores.jpeg); cut from its grid cell, magenta keyed out by min(R-G, B-G) with despill, trimmed and resized to 260 px on the long side by a PIL step (Claude Code); also embedded in assets/sprites.js. The Pinheiro decoration; no longer sold from iteration 139, kept for gardens that have one"
+  source: {vendor: "the person", product: "arvores.jpeg", url: "references/arvores-2.jpeg"}
+  date: 2026-12-18
+  ships: true
+- path: assets\tree-willow.png
+  origin: you
+  tool: "one of six trees on a sheet supplied by the person as arvores.jpeg, the second sheet (made from Claude's prompt with depth: 3/4 view, light from the top left, roots in perspective; 3x2 grid on magenta), moved to references/arvores-2.jpeg (the first, flatter sheet stays as references/arvores.jpeg); cut from its grid cell, magenta keyed out by min(R-G, B-G) with despill, trimmed and resized to 260 px on the long side by a PIL step (Claude Code); also embedded in assets/sprites.js. The Salgueiro decoration; no longer sold from iteration 139, kept for gardens that have one"
+  source: {vendor: "the person", product: "arvores.jpeg", url: "references/arvores-2.jpeg"}
+  date: 2026-12-18
+  ships: true
+- path: assets\tree-autumn.png
+  origin: you
+  tool: "one of six trees on a sheet supplied by the person as arvores-2.png (made from Claude's style-matched prompt with references of the old tree, bush and Apiário: few big soft round shapes, no dark outline, little detail; 3x2 grid, already transparent, a small grass patch at each foot), moved to references/arvores-3.png; cut from its grid cell, trimmed and resized to 260 px on the long side by a PIL step (Claude Code); also embedded in assets/sprites.js. The Árvore de outono decoration"
+  source: {vendor: "the person", product: "arvores-2.png", url: "references/arvores-3.png"}
+  date: 2026-12-18
+  ships: true
+- path: assets\tree-jacaranda.png
+  origin: you
+  tool: "one of six trees on a sheet supplied by the person as arvores.jpeg, the second sheet (made from Claude's prompt with depth: 3/4 view, light from the top left, roots in perspective; 3x2 grid on magenta), moved to references/arvores-2.jpeg (the first, flatter sheet stays as references/arvores.jpeg); cut from its grid cell, magenta keyed out by min(R-G, B-G) with despill, trimmed and resized to 260 px on the long side by a PIL step (Claude Code); also embedded in assets/sprites.js. The Jacarandá decoration; no longer sold from iteration 139, kept for gardens that have one"
+  source: {vendor: "the person", product: "arvores.jpeg", url: "references/arvores-2.jpeg"}
+  date: 2026-12-18
+  ships: true
+- path: assets\tree-oak.png
+  origin: you
+  tool: "one of six trees on a sheet supplied by the person as arvores-2.png (made from Claude's style-matched prompt with references of the old tree, bush and Apiário: few big soft round shapes, no dark outline, little detail; 3x2 grid, already transparent, a small grass patch at each foot), moved to references/arvores-3.png; cut from its grid cell, trimmed and resized to 260 px on the long side by a PIL step (Claude Code); also embedded in assets/sprites.js. The Carvalho decoration"
+  source: {vendor: "the person", product: "arvores-2.png", url: "references/arvores-3.png"}
+  date: 2026-12-18
+  ships: true
+- path: assets\tree-lemon.png
+  origin: you
+  tool: "one of six trees on a sheet supplied by the person as arvores-2.png (made from Claude's style-matched prompt with references of the old tree, bush and Apiário: few big soft round shapes, no dark outline, little detail; 3x2 grid, already transparent, a small grass patch at each foot), moved to references/arvores-3.png; cut from its grid cell, trimmed and resized to 260 px on the long side by a PIL step (Claude Code); also embedded in assets/sprites.js. The Limoeiro florido decoration"
+  source: {vendor: "the person", product: "arvores-2.png", url: "references/arvores-3.png"}
+  date: 2026-12-18
+  ships: true
+- path: assets\tree-orange.png
+  origin: you
+  tool: "one of six trees on a sheet supplied by the person as arvores-2.png (made from Claude's style-matched prompt with references of the old tree, bush and Apiário: few big soft round shapes, no dark outline, little detail; 3x2 grid, already transparent, a small grass patch at each foot), moved to references/arvores-3.png; cut from its grid cell, trimmed and resized to 260 px on the long side by a PIL step (Claude Code); also embedded in assets/sprites.js. The Laranjeira decoration"
+  source: {vendor: "the person", product: "arvores-2.png", url: "references/arvores-3.png"}
+  date: 2026-12-18
+  ships: true
+- path: assets\rock-moss.png
+  origin: you
+  tool: "one of six rocks on a sheet supplied by the person as pedras-2.png (made from Claude's style-matched prompt with the old rocks, the Carvalho and the Apiário as reference; 3x2 grid, already transparent, a grass tuft at each foot), moved to references/pedras-2.png; cut from its grid cell, trimmed and resized to 200 px on the long side by a PIL step (Claude Code); also embedded in assets/sprites.js. The Pedra com musgo decoration"
+  source: {vendor: "the person", product: "pedras-2.png", url: "references/pedras-2.png"}
+  date: 2026-12-18
+  ships: true
+- path: assets\rock-mushroom.png
+  origin: you
+  tool: "one of six rocks on a sheet supplied by the person as pedras-2.png (made from Claude's style-matched prompt with the old rocks, the Carvalho and the Apiário as reference; 3x2 grid, already transparent, a grass tuft at each foot), moved to references/pedras-2.png; cut from its grid cell, trimmed and resized to 200 px on the long side by a PIL step (Claude Code); also embedded in assets/sprites.js. The Pedra com cogumelos decoration"
+  source: {vendor: "the person", product: "pedras-2.png", url: "references/pedras-2.png"}
+  date: 2026-12-18
+  ships: true
+- path: assets\rock-crystal.png
+  origin: you
+  tool: "one of six rocks on a sheet supplied by the person as pedras-2.png (made from Claude's style-matched prompt with the old rocks, the Carvalho and the Apiário as reference; 3x2 grid, already transparent, a grass tuft at each foot), moved to references/pedras-2.png; cut from its grid cell, trimmed and resized to 200 px on the long side by a PIL step (Claude Code); also embedded in assets/sprites.js. The Pedra de cristal decoration"
+  source: {vendor: "the person", product: "pedras-2.png", url: "references/pedras-2.png"}
+  date: 2026-12-18
+  ships: true
+- path: assets\rock-stack.png
+  origin: you
+  tool: "one of six rocks on a sheet supplied by the person as pedras-2.png (made from Claude's style-matched prompt with the old rocks, the Carvalho and the Apiário as reference; 3x2 grid, already transparent, a grass tuft at each foot), moved to references/pedras-2.png; cut from its grid cell, trimmed and resized to 200 px on the long side by a PIL step (Claude Code); also embedded in assets/sprites.js. The Pedras empilhadas decoration"
+  source: {vendor: "the person", product: "pedras-2.png", url: "references/pedras-2.png"}
+  date: 2026-12-18
+  ships: true
+- path: assets\rock-ivy.png
+  origin: you
+  tool: "one of six rocks on a sheet supplied by the person as pedras-2.png (made from Claude's style-matched prompt with the old rocks, the Carvalho and the Apiário as reference; 3x2 grid, already transparent, a grass tuft at each foot), moved to references/pedras-2.png; cut from its grid cell, trimmed and resized to 200 px on the long side by a PIL step (Claude Code); also embedded in assets/sprites.js. The Pedra com hera decoration"
+  source: {vendor: "the person", product: "pedras-2.png", url: "references/pedras-2.png"}
+  date: 2026-12-18
+  ships: true
+- path: assets\rock-pool.png
+  origin: you
+  tool: "one of six rocks on a sheet supplied by the person as pedras-2.png (made from Claude's style-matched prompt with the old rocks, the Carvalho and the Apiário as reference; 3x2 grid, already transparent, a grass tuft at each foot), moved to references/pedras-2.png; cut from its grid cell, trimmed and resized to 200 px on the long side by a PIL step (Claude Code); also embedded in assets/sprites.js. The Pedra com poça decoration"
+  source: {vendor: "the person", product: "pedras-2.png", url: "references/pedras-2.png"}
+  date: 2026-12-18
+  ships: true
+- path: assets\rock-mossslab.png
+  origin: you
+  tool: "one of six rocks on a sheet supplied by the person as pedras-1.jpeg (white paper backdrop; its stacked stones and water basin repeat pedras-2.png and were not used), moved to references/pedras-1.jpeg; cut from its grid cell, the white joined to the cell border, big pure-white pockets inside the art and the pale rim within 3 px of the background made transparent (feathered 1 px), trimmed and resized to 200 px on the long side by a PIL and scipy step (Claude Code); also embedded in assets/sprites.js. The Laje com musgo decoration"
+  source: {vendor: "the person", product: "pedras-1.jpeg", url: "references/pedras-1.jpeg"}
+  date: 2026-12-18
+  ships: true
+- path: assets\rock-heap.png
+  origin: you
+  tool: "one of six rocks on a sheet supplied by the person as pedras-1.jpeg (white paper backdrop; its stacked stones and water basin repeat pedras-2.png and were not used), moved to references/pedras-1.jpeg; cut from its grid cell, the white joined to the cell border, big pure-white pockets inside the art and the pale rim within 3 px of the background made transparent (feathered 1 px), trimmed and resized to 200 px on the long side by a PIL and scipy step (Claude Code); also embedded in assets/sprites.js. The Monte de pedras decoration"
+  source: {vendor: "the person", product: "pedras-1.jpeg", url: "references/pedras-1.jpeg"}
+  date: 2026-12-18
+  ships: true
+- path: assets\rock-flowers.png
+  origin: you
+  tool: "one of six rocks on a sheet supplied by the person as pedras-1.jpeg (white paper backdrop; its stacked stones and water basin repeat pedras-2.png and were not used), moved to references/pedras-1.jpeg; cut from its grid cell, the white joined to the cell border, big pure-white pockets inside the art and the pale rim within 3 px of the background made transparent (feathered 1 px), trimmed and resized to 200 px on the long side by a PIL and scipy step (Claude Code); also embedded in assets/sprites.js. The Pedra florida decoration"
+  source: {vendor: "the person", product: "pedras-1.jpeg", url: "references/pedras-1.jpeg"}
+  date: 2026-12-18
+  ships: true
+- path: assets\rock-dolmen.png
+  origin: you
+  tool: "one of six rocks on a sheet supplied by the person as pedras-1.jpeg (white paper backdrop; its stacked stones and water basin repeat pedras-2.png and were not used), moved to references/pedras-1.jpeg; cut from its grid cell, the white joined to the cell border, big pure-white pockets inside the art and the pale rim within 3 px of the background made transparent (feathered 1 px), trimmed and resized to 200 px on the long side by a PIL and scipy step (Claude Code); also embedded in assets/sprites.js. The Portal de pedra decoration"
+  source: {vendor: "the person", product: "pedras-1.jpeg", url: "references/pedras-1.jpeg"}
+  date: 2026-12-18
+  ships: true
+- path: assets\deco-tulips.png
+  origin: you
+  tool: "one of six flower patches on a sheet supplied by the person as flores-decoracao.png (made from Claude's style-matched prompt with the old flowers, the Pedra florida and the Carvalho as reference; 3x2 grid, already transparent, a grass tuft at each foot), moved to references/flores-decoracao.png; cut from its grid cell, trimmed and resized to 200 px on the long side by a PIL step (Claude Code); also embedded in assets/sprites.js. The Tulipas decoration"
+  source: {vendor: "the person", product: "flores-decoracao.png", url: "references/flores-decoracao.png"}
+  date: 2026-12-18
+  ships: true
+- path: assets\deco-lavender.png
+  origin: you
+  tool: "one of six flower patches on a sheet supplied by the person as flores-decoracao.png (made from Claude's style-matched prompt with the old flowers, the Pedra florida and the Carvalho as reference; 3x2 grid, already transparent, a grass tuft at each foot), moved to references/flores-decoracao.png; cut from its grid cell, trimmed and resized to 200 px on the long side by a PIL step (Claude Code); also embedded in assets/sprites.js. The Lavanda decoration"
+  source: {vendor: "the person", product: "flores-decoracao.png", url: "references/flores-decoracao.png"}
+  date: 2026-12-18
+  ships: true
+- path: assets\deco-sunflowers.png
+  origin: you
+  tool: "one of six flower patches on a sheet supplied by the person as flores-decoracao.png (made from Claude's style-matched prompt with the old flowers, the Pedra florida and the Carvalho as reference; 3x2 grid, already transparent, a grass tuft at each foot), moved to references/flores-decoracao.png; cut from its grid cell, trimmed and resized to 200 px on the long side by a PIL step (Claude Code); also embedded in assets/sprites.js. The Girassóis decoration"
+  source: {vendor: "the person", product: "flores-decoracao.png", url: "references/flores-decoracao.png"}
+  date: 2026-12-18
+  ships: true
+- path: assets\deco-bluebells.png
+  origin: you
+  tool: "one of six flower patches on a sheet supplied by the person as flores-decoracao.png (made from Claude's style-matched prompt with the old flowers, the Pedra florida and the Carvalho as reference; 3x2 grid, already transparent, a grass tuft at each foot), moved to references/flores-decoracao.png; cut from its grid cell, trimmed and resized to 200 px on the long side by a PIL step (Claude Code); also embedded in assets/sprites.js. The Campânulas decoration"
+  source: {vendor: "the person", product: "flores-decoracao.png", url: "references/flores-decoracao.png"}
+  date: 2026-12-18
+  ships: true
+- path: assets\deco-poppies.png
+  origin: you
+  tool: "one of six flower patches on a sheet supplied by the person as flores-decoracao.png (made from Claude's style-matched prompt with the old flowers, the Pedra florida and the Carvalho as reference; 3x2 grid, already transparent, a grass tuft at each foot), moved to references/flores-decoracao.png; cut from its grid cell, trimmed and resized to 200 px on the long side by a PIL step (Claude Code); also embedded in assets/sprites.js. The Papoulas decoration"
+  source: {vendor: "the person", product: "flores-decoracao.png", url: "references/flores-decoracao.png"}
+  date: 2026-12-18
+  ships: true
+- path: assets\deco-marigolds.png
+  origin: you
+  tool: "one of six flower patches on a sheet supplied by the person as flores-decoracao.png (made from Claude's style-matched prompt with the old flowers, the Pedra florida and the Carvalho as reference; 3x2 grid, already transparent, a grass tuft at each foot), moved to references/flores-decoracao.png; cut from its grid cell, trimmed and resized to 200 px on the long side by a PIL step (Claude Code); also embedded in assets/sprites.js. The Calêndulas decoration"
+  source: {vendor: "the person", product: "flores-decoracao.png", url: "references/flores-decoracao.png"}
+  date: 2026-12-18
+  ships: true
+- path: assets\deco-oxeye.png
+  origin: you
+  tool: "one of six single flowers on a sheet supplied by the person as flores-deco-2.png (3x2 grid, already transparent, a grass tuft at each foot), moved to references/flores-deco-2.png; cut from its grid cell, trimmed and resized to 160 px on the long side by a PIL step (Claude Code); also embedded in assets/sprites.js. The Margarida decoration"
+  source: {vendor: "the person", product: "flores-deco-2.png", url: "references/flores-deco-2.png"}
+  date: 2026-12-18
+  ships: true
+- path: assets\deco-clover.png
+  origin: you
+  tool: "one of six single flowers on a sheet supplied by the person as flores-deco-2.png (3x2 grid, already transparent, a grass tuft at each foot), moved to references/flores-deco-2.png; cut from its grid cell, trimmed and resized to 160 px on the long side by a PIL step (Claude Code); also embedded in assets/sprites.js. The Trevo florido decoration"
+  source: {vendor: "the person", product: "flores-deco-2.png", url: "references/flores-deco-2.png"}
+  date: 2026-12-18
+  ships: true
+- path: assets\deco-violet.png
+  origin: you
+  tool: "one of six single flowers on a sheet supplied by the person as flores-deco-2.png (3x2 grid, already transparent, a grass tuft at each foot), moved to references/flores-deco-2.png; cut from its grid cell, trimmed and resized to 160 px on the long side by a PIL step (Claude Code); also embedded in assets/sprites.js. The Violeta decoration"
+  source: {vendor: "the person", product: "flores-deco-2.png", url: "references/flores-deco-2.png"}
+  date: 2026-12-18
+  ships: true
+- path: assets\deco-forgetmenot.png
+  origin: you
+  tool: "one of six single flowers on a sheet supplied by the person as flores-deco-2.png (3x2 grid, already transparent, a grass tuft at each foot), moved to references/flores-deco-2.png; cut from its grid cell, trimmed and resized to 160 px on the long side by a PIL step (Claude Code); also embedded in assets/sprites.js. The Miosótis decoration"
+  source: {vendor: "the person", product: "flores-deco-2.png", url: "references/flores-deco-2.png"}
+  date: 2026-12-18
+  ships: true
+- path: assets\deco-buttercup.png
+  origin: you
+  tool: "one of six single flowers on a sheet supplied by the person as flores-deco-2.png (3x2 grid, already transparent, a grass tuft at each foot), moved to references/flores-deco-2.png; cut from its grid cell, trimmed and resized to 160 px on the long side by a PIL step (Claude Code); also embedded in assets/sprites.js. The Botão-de-ouro decoration"
+  source: {vendor: "the person", product: "flores-deco-2.png", url: "references/flores-deco-2.png"}
+  date: 2026-12-18
+  ships: true
+- path: assets\deco-primrose.png
+  origin: you
+  tool: "one of six single flowers on a sheet supplied by the person as flores-deco-2.png (3x2 grid, already transparent, a grass tuft at each foot), moved to references/flores-deco-2.png; cut from its grid cell, trimmed and resized to 160 px on the long side by a PIL step (Claude Code); also embedded in assets/sprites.js. The Prímula decoration"
+  source: {vendor: "the person", product: "flores-deco-2.png", url: "references/flores-deco-2.png"}
+  date: 2026-12-18
+  ships: true
