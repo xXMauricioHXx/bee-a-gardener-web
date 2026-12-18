@@ -125,3 +125,5 @@
 - 2026-12-18 · shCellarH 1.38 → 1.58 · "Adega nova e sua sombra ajustadas à mão no painel" (tuned in the panel)
 - 2026-12-18 · cellarArtX 0 → -4 · "Adega (sexta arte) assentada na casa pelo painel" (tuned in the panel)
 - 2026-12-18 · cellarArtY 0 → 12 · "Adega (sexta arte) assentada na casa pelo painel" (tuned in the panel)
+- 2026-12-18 · combArtX -9 → 15 · tuned in the panel
+- 2026-12-18 · combArtY 25 → 27 · tuned in the panel

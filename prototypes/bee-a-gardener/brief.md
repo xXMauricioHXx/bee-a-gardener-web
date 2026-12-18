@@ -126,6 +126,7 @@ After play: Ao carregar o jogo fica dessa maneira (só alguns prédios e as somb
 After play: Valores do painel mantidos: imagem da Adega cellarArtX -4, cellarArtY 12 (labI/J ignorados)
 After play: Um dos probçemas que vem ocorrendo é que as vezes chega missões do tipo "tenha 10 abelhas" e o jogador pode ter gasto todas suas geleias, queria que as missões guiassem o jogador para desbloquear as construções em uma ordem boa, tendo missões do tipo "Compre 1 apiario" ou "Compre a casa de favos", queria que a estufa e o ninho das operarias também fossem comprados e tivessem missões para habilitalos
 After play: Habilitar para comprar terronos onde esta marcado (print com três cantos marcados: esquerda, direita e frente do terreno)
+After play: Valores do painel mantidos: imagem da Casa do Favo combArtX 15, combArtY 27
 
 **Pitch:** Um jardim aconchegante visto de cima, onde você planta flores e suas abelhas operárias voam sozinhas para buscar néctar e pólen, enquanto a colmeia transforma tudo em mel e cresce devagar. *(inferred (strong))*
 
