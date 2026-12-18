@@ -459,17 +459,17 @@ window.CONFIG = {
   cellarTimeLevel: { value: 0.88, min: 0.3, max: 1, step: 0.01 }, // ...x this for every level past 1
   cellarWidth: { value: 200, min: 40, max: 400, step: 1 },     // its art's drawn width (assets/struct-cellar.png)
   cellarCells: { value: 2, min: 1, max: 3, step: 1 },          // ...the square of cells it takes on the ground (2: 2x2)
-  cellarGround: { value: 0.87, min: 0.5, max: 1, step: 0.01 }, // ...the height in its frame where it touches the ground (0 top, 1 bottom)
-  cellarAx: { value: 0.45, min: 0.2, max: 0.8, step: 0.01 },    // ...the point across its frame that stands on the cell's middle
+  cellarGround: { value: 0.89, min: 0.5, max: 1, step: 0.01 }, // ...the height in its frame where it touches the ground (0 top, 1 bottom)
+  cellarAx: { value: 0.47, min: 0.2, max: 0.8, step: 0.01 },    // ...the point across its frame that stands on the cell's middle
   cellarTilt: { value: 0, min: -15, max: 15, step: 0.5 },
   cellarLanternX: { value: 0.033, min: 0, max: 1, step: 0.01 },  // ...the lantern's flame, as shares of the art's width and height (its glow flickers)
-  cellarLanternY: { value: 0.593, min: 0, max: 1, step: 0.01 },
+  cellarLanternY: { value: 0.6, min: 0, max: 1, step: 0.01 },
   cellarDoorX: { value: 0.18, min: 0, max: 1, step: 0.01 },    // ...the open door, where the light pulses during a Festa
-  cellarDoorY: { value: 0.654, min: 0, max: 1, step: 0.01 },
+  cellarDoorY: { value: 0.7, min: 0, max: 1, step: 0.01 },
   cellarBubbleX: { value: 0.644, min: 0, max: 1, step: 0.01 },  // ...where fermenting bubbles leave the barrel (the brick chimney on the roof)
-  cellarBubbleY: { value: 0.03, min: 0, max: 1, step: 0.01 },
+  cellarBubbleY: { value: 0.024, min: 0, max: 1, step: 0.01 },
   cellarTapX: { value: 0.764, min: 0, max: 1, step: 0.01 },    // ...the brass tap's mouth: a drop of mead falls from it into the mug
-  cellarTapY: { value: 0.806, min: 0, max: 1, step: 0.01 },
+  cellarTapY: { value: 0.8, min: 0, max: 1, step: 0.01 },
   // Encomendas de Hidromel: once the Adega stands, some orders ask for Hidromel instead of Favos, and pay more
   orderMeadChance: { value: 0.35, min: 0, max: 1, step: 0.05 }, // share of new orders that ask for Hidromel
   orderMeadMax: { value: 2, min: 1, max: 10, step: 1 },         // ...1 to this many bottles
