@@ -66,74 +66,23 @@ window.CONFIG = {
   swayFlower: { value: 0.06, min: 0, max: 0.2, step: 0.005 },     // ...a flower
   swaySpeed: { value: 1.3, min: 0, max: 6, step: 0.1 },           // how fast the wind goes back and forth
 
-  // ---- Shadows: a soft patch on the grass under the hive, the greenhouse, trees, decorations and structures ----
-  shadowAlpha: { value: 0.55, min: 0, max: 0.8, step: 0.02 },     // how dark at its middle
-  // Each kind's shadow: X, Y where its middle sits from the object's ground point, W and H its half-width and half-height,
-  // all as shares of the object's drawn width (turned, X flips). Drawn by hand in the tweak panel: Editar sombras.
-  shHiveX: { value: -0.052, min: -1, max: 1, step: 0.001 },    // the hive (a diamond, under its deck)
-  shHiveY: { value: -0.121, min: -1, max: 1, step: 0.001 },
-  shHiveW: { value: 0.656, min: 0, max: 1.5, step: 0.001 },
-  shHiveH: { value: 0.329, min: 0, max: 1, step: 0.001 },
-  shLabX: { value: 0.054, min: -1, max: 1, step: 0.001 },     // the greenhouse
-  shLabY: { value: 0.089, min: -1, max: 1, step: 0.001 },
-  shLabW: { value: 0.617, min: 0, max: 1.5, step: 0.001 },
-  shLabH: { value: 0.252, min: 0, max: 1, step: 0.001 },
-  shTreeBX: { value: -0.1, min: -1, max: 1, step: 0.001 },   // the tree at the back
-  shTreeBY: { value: -0.003, min: -1, max: 1, step: 0.001 },
-  shTreeBW: { value: 0.476, min: 0, max: 1.5, step: 0.001 },
-  shTreeBH: { value: 0.19, min: 0, max: 1, step: 0.001 },
-  shTreeAX: { value: -0.188, min: -1, max: 1, step: 0.001 },   // the tree at the front
-  shTreeAY: { value: 0.023, min: -1, max: 1, step: 0.001 },
-  shTreeAW: { value: 0.476, min: 0, max: 1.5, step: 0.001 },
-  shTreeAH: { value: 0.19, min: 0, max: 1, step: 0.001 },
-  shBushDX: { value: -0.193, min: -1, max: 1, step: 0.001 },   // the bush on the right
-  shBushDY: { value: -0.006, min: -1, max: 1, step: 0.001 },
-  shBushDW: { value: 0.476, min: 0, max: 1.5, step: 0.001 },
-  shBushDH: { value: 0.19, min: 0, max: 1, step: 0.001 },
-  shBushBX: { value: -0.232, min: -1, max: 1, step: 0.001 },   // the bush by the hive
-  shBushBY: { value: 0.01, min: -1, max: 1, step: 0.001 },
-  shBushBW: { value: 0.603, min: 0, max: 1.5, step: 0.001 },
-  shBushBH: { value: 0.19, min: 0, max: 1, step: 0.001 },
-  shDecoTreesX: { value: 0.005, min: -1, max: 1, step: 0.001 },// decorations: trees
-  shDecoTreesY: { value: -0.016, min: -1, max: 1, step: 0.001 },
-  shDecoTreesW: { value: 0.476, min: 0, max: 1.5, step: 0.001 },
-  shDecoTreesH: { value: 0.19, min: 0, max: 1, step: 0.001 },
-  shDecoBushesX: { value: -0.242, min: -1, max: 1, step: 0.001 },// decorations: plants
-  shDecoBushesY: { value: -0.072, min: -1, max: 1, step: 0.001 },
-  shDecoBushesW: { value: 0.476, min: 0, max: 1.5, step: 0.001 },
-  shDecoBushesH: { value: 0.19, min: 0, max: 1, step: 0.001 },
-  shDecoFlowersX: { value: -0.193, min: -1, max: 1, step: 0.001 },// decorations: flowers
-  shDecoFlowersY: { value: 0.075, min: -1, max: 1, step: 0.001 },
-  shDecoFlowersW: { value: 0.476, min: 0, max: 1.5, step: 0.001 },
-  shDecoFlowersH: { value: 0.19, min: 0, max: 1, step: 0.001 },
-  shDecoRocksX: { value: 0.187, min: -1, max: 1, step: 0.001 },// decorations: rocks
-  shDecoRocksY: { value: 0.01, min: -1, max: 1, step: 0.001 },
-  shDecoRocksW: { value: 0.476, min: 0, max: 1.5, step: 0.001 },
-  shDecoRocksH: { value: 0.19, min: 0, max: 1, step: 0.001 },
-  shThroneX: { value: -0.001, min: -1, max: 1, step: 0.001 },   // Trono da Rainha
-  shThroneY: { value: -0.045, min: -1, max: 1, step: 0.001 },
-  shThroneW: { value: 0.736, min: 0, max: 1.5, step: 0.001 },
-  shThroneH: { value: 0.357, min: 0, max: 1, step: 0.001 },
-  shFountainX: { value: 0.021, min: -1, max: 1, step: 0.001 }, // Fonte
-  shFountainY: { value: -0.104, min: -1, max: 1, step: 0.001 },
-  shFountainW: { value: 0.893, min: 0, max: 1.5, step: 0.001 },
-  shFountainH: { value: 0.487, min: 0, max: 1, step: 0.001 },
-  shApiaryX: { value: -0.007, min: -1, max: 1, step: 0.001 },   // Apiário
-  shApiaryY: { value: -0.139, min: -1, max: 1, step: 0.001 },
-  shApiaryW: { value: 0.615, min: 0, max: 1.5, step: 0.001 },
-  shApiaryH: { value: 0.417, min: 0, max: 1, step: 0.001 },
-  shSundialX: { value: 0, min: -1, max: 1, step: 0.001 },        // Relógio de Sol
-  shSundialY: { value: -0.02, min: -1, max: 1, step: 0.001 },
-  shSundialW: { value: 0.42, min: 0, max: 1.5, step: 0.001 },
-  shSundialH: { value: 0.18, min: 0, max: 1, step: 0.001 },
-  shCombX: { value: 0.028, min: -1, max: 1, step: 0.001 },           // Casa do Favo (a diamond, like the hive's; shares of combWidth)
-  shCombY: { value: -0.101, min: -1, max: 1, step: 0.001 },
-  shCombW: { value: 0.436, min: 0, max: 1.5, step: 0.001 },
-  shCombH: { value: 0.252, min: 0, max: 1, step: 0.001 },
-  shNestX: { value: 0.001, min: -1, max: 1, step: 0.001 },     // Ninho de Operárias (the building)
-  shNestY: { value: 0.072, min: -1, max: 1, step: 0.001 },
-  shNestW: { value: 0.3, min: 0, max: 1.5, step: 0.001 },
-  shNestH: { value: 0.139, min: 0, max: 1, step: 0.001 },
+  loadMinSeconds: { value: 0.8, min: 0, max: 5, step: 0.1 },      // the loading screen stays at least this long, so it never just flashes
+
+  // ---- Life: the buildings breathe, honey drips, glass gleams, bees come and go; butterflies and petals in the garden ----
+  breathAmp: { value: 0.012, min: 0, max: 0.05, step: 0.001 },    // how much a building swells as it breathes (share of its height; stone ones stay still)
+  breathSpeed: { value: 1.6, min: 0, max: 6, step: 0.1 },          // how fast (radians a second: 1.6 is one breath in about 4 s)
+  dripSeconds: { value: 3.5, min: 0, max: 12, step: 0.1 },         // a honey drop: how long it takes to swell and fall (0: none)
+  dripFall: { value: 5, min: 0, max: 20, step: 0.5 },              // ...how far it falls, in drop sizes
+  glintSeconds: { value: 7, min: 0, max: 30, step: 0.5 },          // the gleam across the greenhouse glass: once every this many seconds (0: none)
+  glintAlpha: { value: 0.55, min: 0, max: 1, step: 0.05 },         // ...how bright
+  doorBeeSeconds: { value: 2.6, min: 0, max: 10, step: 0.1 },      // bees in and out of the hive's door: one trip takes this long (0: none)
+  butterflies: { value: 4, min: 0, max: 12, step: 1 },             // butterflies among the flowers (they come once something blooms)
+  butterflySeconds: { value: 6, min: 1, max: 20, step: 0.5 },      // ...how long one rests on a flower and flies to the next
+  petals: { value: 7, min: 0, max: 30, step: 1 },                  // petals on the wind over the land
+  petalSeconds: { value: 7, min: 1, max: 20, step: 0.5 },          // ...how long one is in the air
+  petalDrift: { value: 260, min: 0, max: 800, step: 10 },          // ...how far the wind carries it sideways, in px
+  petalFall: { value: 90, min: 0, max: 400, step: 10 },            // ...how far it falls, in px
+
   // ---- Camera: drag to move, pinch or mouse wheel to zoom ----
   camMaxZoom: { value: 1.8, min: 1, max: 4, step: 0.1 },          // the closest zoom
   camMinZoom: { value: 0.8, min: 0.3, max: 1, step: 0.05 },       // the farthest zoom, as a share of the zoom that shows all the land

@@ -98,6 +98,12 @@
       moverBtn.id = 'tune-move'; moverBtn.addEventListener('click', () => { setMoving(!moving); moverBtn.blur(); });
       panel.append(moverBtn, el('div', 'color:#bbb;margin-bottom:8px', 'Arraste um objeto. Setas: ajuste fino (Shift: maior). [ ]: tamanho. Esc: soltar. Save copia tudo.'));
     }
+    if (window.game && window.game.grid) { // Mostrar grade: the land's cells and the room each thing takes, drawn by the game
+      const gridBtn = el('button', FONT + 'width:100%;background:#333;border:1px solid #666;border-radius:3px;padding:4px;margin-bottom:4px', '');
+      const showGrid = () => { const on = window.game.grid.on; gridBtn.style.background = on ? '#357' : '#333'; gridBtn.textContent = on ? 'Mostrar grade: ligado' : 'Mostrar grade'; };
+      gridBtn.id = 'tune-grid'; gridBtn.addEventListener('click', () => { window.game.grid.on = !window.game.grid.on; showGrid(); gridBtn.blur(); }); showGrid();
+      panel.append(gridBtn, el('div', 'color:#bbb;margin-bottom:8px', 'Casas do terreno. Laranja: canteiros. Azul: estruturas (casas inteiras). Vermelho: colmeia, estufa e ninho (base e, tracejado, a distância das decorações). Verde: decorações (pé e, tracejado, metade da distância entre duas).'));
+    }
     if (SH()) { // Editar sombras: this game's shadows can be moved and resized by hand
       shadeBtn = el('button', FONT + 'width:100%;background:#333;border:1px solid #666;border-radius:3px;padding:4px;margin-bottom:4px', 'Editar sombras');
       shadeBtn.id = 'tune-shadows'; shadeBtn.addEventListener('click', () => { setShading(!shading); shadeBtn.blur(); });
