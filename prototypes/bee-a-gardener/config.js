@@ -468,8 +468,12 @@ window.CONFIG = {
   cellarDoorY: { value: 0.7, min: 0, max: 1, step: 0.01 },
   cellarBubbleX: { value: 0.644, min: 0, max: 1, step: 0.01 },  // ...where fermenting bubbles leave the barrel (the brick chimney on the roof)
   cellarBubbleY: { value: 0.024, min: 0, max: 1, step: 0.01 },
-  cellarTapX: { value: 0.764, min: 0, max: 1, step: 0.01 },    // ...the brass tap's mouth: a drop of mead falls from it into the mug
-  cellarTapY: { value: 0.8, min: 0, max: 1, step: 0.01 },
+  cellarTapX: { value: 0.794, min: 0, max: 1, step: 0.001 },   // ...the brass tap's mouth: a stream of mead runs from it into the bucket
+  cellarTapY: { value: 0.833, min: 0, max: 1, step: 0.001 },
+  cellarBucketX: { value: 0.803, min: 0, max: 1, step: 0.001 }, // ...the middle of the mead in the bucket, where ripples open
+  cellarBucketY: { value: 0.912, min: 0, max: 1, step: 0.001 },
+  cellarBucketW: { value: 0.045, min: 0.01, max: 0.2, step: 0.005 }, // ...half the width of that surface, as a share of the art's width
+  cellarPour: { value: 1.6, min: 0.2, max: 5, step: 0.1 },      // how fast the bright bits slide down the stream (runs per second)
   // Encomendas de Hidromel: once the Adega stands, some orders ask for Hidromel instead of Favos, and pay more
   orderMeadChance: { value: 0.35, min: 0, max: 1, step: 0.05 }, // share of new orders that ask for Hidromel
   orderMeadMax: { value: 2, min: 1, max: 10, step: 1 },         // ...1 to this many bottles

@@ -1800,7 +1800,7 @@ function doorBees(d, dir, ph = 0) {
 function structArt(id) {
   return { throne: { w: tune.throneWidth ?? 118, ax: 0.5, ay: 0.863, crown: [0.32, 0.07] }, fountain: { w: tune.fountainWidth, ax: 0.5, ay: tune.fountainGround, water: true }, apiary: { w: tune.apiaryWidth, ax: 0.5, ay: tune.apiaryGround, bees: true }, nest: { w: NEST_ART_W, ax: 0.5, ay: tune.nestGround, bees: true }, sundial: { w: tune.sundialWidth, ax: 0.5, ay: tune.sundialGround, dial: [0.41, 0.27, 0.34, 0.18, -0.65] }, comb: { w: tune.combWidth, ax: tune.combAx ?? 0.5, ay: tune.combGround ?? 0.9 }, cellar: { w: tune.cellarWidth, ax: tune.cellarAx ?? 0.5, ay: tune.cellarGround ?? 0.88 } }[id];
 }
-/** The Adega's life over its art: the lantern flickers, the tap drips, bubbles rise while a barrel ferments, the door glows in a Festa. Points are shares of the art (cellarLantern*, cellarDoor*, cellarBubble* in config.js). */
+/** The Adega's life over its art: the lantern flickers, the tap pours into the bucket (cellarTap*, cellarBucket*, cellarPour), bubbles rise while a barrel ferments, the door glows in a Festa. Points are shares of the art (cellarLantern*, cellarDoor*, cellarBubble* in config.js). */
 function cellarFx(x0, y0, w, h, t, T, ph) {
   const lx = x0 + w * tune.cellarLanternX, ly = y0 + h * tune.cellarLanternY, fl = 0.75 + 0.15 * Math.sin(T * 9 + ph) + 0.1 * Math.sin(T * 23 + ph * 2); // the lantern: a warm glow that flickers
   const r = w * 0.09 * (1 + partyOn() * 0.3), gl = ctx.createRadialGradient(lx, ly, 1, lx, ly, r);
@@ -1811,7 +1811,25 @@ function cellarFx(x0, y0, w, h, t, T, ph) {
     dg.addColorStop(0, 'rgba(255,214,120,0.55)'); dg.addColorStop(1, 'rgba(255,180,60,0)'); ctx.fillStyle = dg; ctx.beginPath(); ctx.arc(dx, dy, dr, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
-  drip(x0 + w * (tune.cellarTapX ?? 0.85), y0 + h * (tune.cellarTapY ?? 0.72), w * 0.012, ph); // the tap drips mead into the mug
+  { // the tap pours: a thin stream that sways a little with bright bits sliding down, and ripples opening on the mead in the bucket
+    const sx = x0 + w * tune.cellarTapX, sy = y0 + h * tune.cellarTapY, bx = x0 + w * tune.cellarBucketX, by = y0 + h * tune.cellarBucketY;
+    const rx = w * tune.cellarBucketW, ry = rx * 0.36, ex = sx + (bx - sx) * 0.3, sw = w * 0.011, sway = Math.sin(T * 3 + ph) * sw * 0.35;
+    ctx.save(); ctx.lineCap = 'round';
+    ctx.strokeStyle = '#eea21c'; ctx.lineWidth = sw; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(sx + sway, (sy + by) / 2, ex, by); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,226,130,0.7)'; ctx.lineWidth = sw * 0.35; ctx.beginPath(); ctx.moveTo(sx - sw * 0.15, sy); ctx.quadraticCurveTo(sx + sway - sw * 0.15, (sy + by) / 2, ex - sw * 0.15, by); ctx.stroke();
+    for (let n = 0; n < 3; n++) { // bright bits running down
+      const a = (T * tune.cellarPour + n / 3 + ph) % 1, u = 1 - a, py = sy + (by - sy) * a, px = u * u * sx + 2 * u * a * (sx + sway) + a * a * ex;
+      ctx.fillStyle = `rgba(255,246,200,${0.95 * Math.sin(a * Math.PI)})`; ctx.beginPath(); ctx.ellipse(px, py, sw * 0.32, sw * 0.9, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.beginPath(); ctx.ellipse(bx, by, rx, ry, 0, 0, Math.PI * 2); ctx.clip(); // the ripples stay inside the bucket
+    for (let n = 0; n < 3; n++) {
+      const a = (T * 0.8 + n / 3 + ph) % 1;
+      ctx.strokeStyle = `rgba(255,205,90,${0.85 * (1 - a)})`; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.ellipse(ex, by, rx * (0.12 + 0.9 * a), ry * (0.12 + 0.9 * a), 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    const gx = bx + Math.sin(T * 1.3 + ph) * rx * 0.45; // a glint drifting on the surface
+    ctx.fillStyle = 'rgba(255,250,215,0.55)'; ctx.beginPath(); ctx.ellipse(gx, by - ry * 0.25, rx * 0.22, ry * 0.18, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
   if (t && t.jobs && t.jobs.length) for (let n = 0; n < 3 + 2 * t.jobs.length; n++) { // bubbles rising off the barrel while it ferments, more with more barrels
     const a = (T * 0.35 + n / (3 + 2 * t.jobs.length)) % 1, bx = x0 + w * (tune.cellarBubbleX + (n % 3 - 1) * 0.04) + Math.sin(T * 2.4 + n) * w * 0.015, by = y0 + h * tune.cellarBubbleY - a * h * 0.28;
     ctx.globalAlpha = Math.sin(a * Math.PI) * 0.9; ctx.beginPath(); ctx.arc(bx, by, w * (0.012 + a * 0.016), 0, Math.PI * 2);
