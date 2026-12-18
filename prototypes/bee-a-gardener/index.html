@@ -2221,7 +2221,7 @@ function drawCombCard(t, g) { // over the Casa do Favo: the Favo closest to read
   }
 }
 function drawCellarCard(t, g) { // over the Adega: the barrel closest to ready, or a seal when a Hidromel order can be delivered
-  const top = g.y - tune.cellarWidth * 1.05, w = 150, x = g.x - w / 2;
+  const top = g.y - tune.cellarWidth * 1.42, w = 150, x = g.x - w / 2;
   if (t.jobs.length) {
     const j = t.jobs.reduce((a, b) => a.left < b.left ? a : b), k = Math.min(1, 1 - j.left / j.total);
     let y = top - 40; const sy = toScreen(x, y).y; if (sy < RUN_CARD_MIN_Y) y += (RUN_CARD_MIN_Y - sy) / cam.z;

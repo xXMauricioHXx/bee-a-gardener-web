@@ -459,17 +459,17 @@ window.CONFIG = {
   cellarTimeLevel: { value: 0.88, min: 0.3, max: 1, step: 0.01 }, // ...x this for every level past 1
   cellarWidth: { value: 200, min: 40, max: 400, step: 1 },     // its art's drawn width (assets/struct-cellar.png)
   cellarCells: { value: 2, min: 1, max: 3, step: 1 },          // ...the square of cells it takes on the ground (2: 2x2)
-  cellarGround: { value: 0.84, min: 0.5, max: 1, step: 0.01 }, // ...the height in its frame where it touches the ground (0 top, 1 bottom)
-  cellarAx: { value: 0.5, min: 0.2, max: 0.8, step: 0.01 },    // ...the point across its frame that stands on the cell's middle
+  cellarGround: { value: 0.9, min: 0.5, max: 1, step: 0.01 }, // ...the height in its frame where it touches the ground (0 top, 1 bottom)
+  cellarAx: { value: 0.45, min: 0.2, max: 0.8, step: 0.01 },    // ...the point across its frame that stands on the cell's middle
   cellarTilt: { value: 0, min: -15, max: 15, step: 0.5 },
-  cellarLanternX: { value: 0.114, min: 0, max: 1, step: 0.01 },  // ...the lantern's flame, as shares of the art's width and height (its glow flickers)
-  cellarLanternY: { value: 0.44, min: 0, max: 1, step: 0.01 },
-  cellarDoorX: { value: 0.25, min: 0, max: 1, step: 0.01 },    // ...the open door, where the light pulses during a Festa
-  cellarDoorY: { value: 0.46, min: 0, max: 1, step: 0.01 },
-  cellarBubbleX: { value: 0.737, min: 0, max: 1, step: 0.01 },  // ...where fermenting bubbles leave the barrel (top of its round end)
-  cellarBubbleY: { value: 0.25, min: 0, max: 1, step: 0.01 },
-  cellarTapX: { value: 0.854, min: 0, max: 1, step: 0.01 },    // ...the brass tap's mouth: a drop of mead falls from it into the mug
-  cellarTapY: { value: 0.715, min: 0, max: 1, step: 0.01 },
+  cellarLanternX: { value: 0.383, min: 0, max: 1, step: 0.01 },  // ...the lantern's flame, as shares of the art's width and height (its glow flickers)
+  cellarLanternY: { value: 0.712, min: 0, max: 1, step: 0.01 },
+  cellarDoorX: { value: 0.2, min: 0, max: 1, step: 0.01 },    // ...the open door, where the light pulses during a Festa
+  cellarDoorY: { value: 0.797, min: 0, max: 1, step: 0.01 },
+  cellarBubbleX: { value: 0.43, min: 0, max: 1, step: 0.01 },  // ...where fermenting bubbles leave the barrel (the honeycomb on the roof tip)
+  cellarBubbleY: { value: 0.06, min: 0, max: 1, step: 0.01 },
+  cellarTapX: { value: 0.814, min: 0, max: 1, step: 0.01 },    // ...the brass tap's mouth: a drop of mead falls from it into the mug
+  cellarTapY: { value: 0.842, min: 0, max: 1, step: 0.01 },
   // Encomendas de Hidromel: once the Adega stands, some orders ask for Hidromel instead of Favos, and pay more
   orderMeadChance: { value: 0.35, min: 0, max: 1, step: 0.05 }, // share of new orders that ask for Hidromel
   orderMeadMax: { value: 2, min: 1, max: 10, step: 1 },         // ...1 to this many bottles
@@ -523,8 +523,8 @@ window.CONFIG = {
   // the same for the structures: every one of a kind shares its values. Mover objetos: the arrows set them
   combArtX: { value: -9, min: -120, max: 120, step: 1 },
   combArtY: { value: 25, min: -120, max: 120, step: 1 },
-  cellarArtX: { value: 3, min: -120, max: 120, step: 1 },
-  cellarArtY: { value: 18, min: -120, max: 120, step: 1 },
+  cellarArtX: { value: 0, min: -120, max: 120, step: 1 },
+  cellarArtY: { value: 0, min: -120, max: 120, step: 1 },
   fountainArtX: { value: -1, min: -120, max: 120, step: 1 },
   fountainArtY: { value: 14, min: -120, max: 120, step: 1 },
   apiaryArtX: { value: 0, min: -120, max: 120, step: 1 },
