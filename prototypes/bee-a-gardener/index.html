@@ -1818,12 +1818,12 @@ function cellarFx(x0, y0, w, h, t, T, ph) {
     ctx.strokeStyle = '#eea21c'; ctx.lineWidth = sw; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(sx + sway, (sy + by) / 2, ex, by); ctx.stroke();
     ctx.strokeStyle = 'rgba(255,226,130,0.7)'; ctx.lineWidth = sw * 0.35; ctx.beginPath(); ctx.moveTo(sx - sw * 0.15, sy); ctx.quadraticCurveTo(sx + sway - sw * 0.15, (sy + by) / 2, ex - sw * 0.15, by); ctx.stroke();
     for (let n = 0; n < 3; n++) { // bright bits running down
-      const a = (T * tune.cellarPour + n / 3 + ph) % 1, u = 1 - a, py = sy + (by - sy) * a, px = u * u * sx + 2 * u * a * (sx + sway) + a * a * ex;
+      const a = frac(T * tune.cellarPour + n / 3 + ph), u = 1 - a, py = sy + (by - sy) * a, px = u * u * sx + 2 * u * a * (sx + sway) + a * a * ex;
       ctx.fillStyle = `rgba(255,246,200,${0.95 * Math.sin(a * Math.PI)})`; ctx.beginPath(); ctx.ellipse(px, py, sw * 0.32, sw * 0.9, 0, 0, Math.PI * 2); ctx.fill();
     }
     ctx.beginPath(); ctx.ellipse(bx, by, rx, ry, 0, 0, Math.PI * 2); ctx.clip(); // the ripples stay inside the bucket
     for (let n = 0; n < 3; n++) {
-      const a = (T * 0.8 + n / 3 + ph) % 1;
+      const a = frac(T * 0.8 + n / 3 + ph); // frac, not % 1: ph is below 0 on cells left of the start, and a negative radius throws
       ctx.strokeStyle = `rgba(255,205,90,${0.85 * (1 - a)})`; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.ellipse(ex, by, rx * (0.12 + 0.9 * a), ry * (0.12 + 0.9 * a), 0, 0, Math.PI * 2); ctx.stroke();
     }
     const gx = bx + Math.sin(T * 1.3 + ph) * rx * 0.45; // a glint drifting on the surface

@@ -121,6 +121,8 @@ After play: Gerei novamente a adega.jpeg (quarta versão: barril em pé, mel esc
 After play: Gerei uma nova adega.jpeg (quinta versão, já com fundo transparente: porta aberta com mel escorrendo, pegador de madeira no telhado)
 After play: Gerei uma nova versão da adega, adega-2.jpeg (sexta versão: a mesma com a madeira mais clara)
 After play: O mel do balde da adega poderia ter um movimento, via código
+After play: Algo foi modificado que afetou o desempenho do jogo, investigue
+After play: Ao carregar o jogo fica dessa maneira (só alguns prédios e as sombras, sem a colmeia, os canteiros e a interface)
 
 **Pitch:** Um jardim aconchegante visto de cima, onde você planta flores e suas abelhas operárias voam sozinhas para buscar néctar e pólen, enquanto a colmeia transforma tudo em mel e cresce devagar. *(inferred (strong))*
 
@@ -226,6 +228,7 @@ Não há como perder. Por volta do minuto 3, o armazém de néctar enche e a con
 - [x] Sombras de volta (iteração 117): cada prédio, estrutura e decoração tem a sombra no próprio formato, caindo no chão para a frente e para a direita, com a borda suave; o desfoque é feito uma vez por imagem e tamanho e guardado, então cada quadro só copia as sombras prontas (o que derrubava o FPS antes era desfocar a tela toda a cada quadro). Ficam só sobre o terreno. Ajustes: shadowAlpha (0 desliga), shadowBlur, shadowShear, shadowSquash
 - [x] Editar sombras (iteração 118): no painel de ajuste, o botão Editar sombras mostra a área de cada sombra; arrastar move, as alças (direita e embaixo) esticam, setas movem 1 ponto (Shift 10), [ ] largura e - = altura. Vale para todas do mesmo tipo: Colmeia, Estufa, Ninho, Casa do Favo, Fonte, Apiário, Trono, Relógio de Sol, Árvores, Plantas, Flores e Pedras (sh<Tipo>X/Y/W/H). Só para quem ajusta
 - [x] Save protegido no carregamento (iteração 125): o jogo só grava depois de ler o save; antes, fechar, recarregar ou trocar de aba durante a tela de carregamento gravava o jardim de enfeite (Margarida, Lavanda, 3 abelhas) por cima do save de verdade (defeito vindo da iteração 123)
+- [x] Correção do mel da Adega (iteração 131): com a Adega numa casa à esquerda ou acima do começo, a fase da animação ficava negativa e as ondinhas do balde pediam um raio negativo; o desenho quebrava a cada quadro (o jardim sumia pela metade e o jogo ficava lento). A fase agora passa por frac(), como nas outras animações
 - [x] Direto para o jogo (iteração 123): a tela de carregamento some mostrando o jardim salvo, sem o cartão de título; o som começa no primeiro toque ou tecla, quando o navegador exige. O título só aparece com ?scene=title
 
 ## Your systems
