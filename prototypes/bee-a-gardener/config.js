@@ -329,6 +329,15 @@ window.CONFIG = {
   moonFrom: { value: 18, min: 0, max: 23, step: 1 },             // night starts at this hour...
   moonTo: { value: 6, min: 0, max: 23, step: 1 },                // ...and ends at this one
   legendGlow: { value: 0.75, min: 0, max: 1, step: 0.05 },       // the golden halo behind a legendary flower (0: none)
+  lotusSparks: { value: 9, min: 0, max: 30, step: 1 },           // golden sparks rising from a Lótus Dourada (0: none)
+  lotusSparkSeconds: { value: 2.6, min: 0.8, max: 6, step: 0.1 }, // how long one spark lives, rising and fading
+  lotusSparkSize: { value: 1, min: 0.4, max: 2.5, step: 0.1 },    // how big the sparks are
+  crystalShards: { value: 8, min: 0, max: 30, step: 1 },         // ice-blue crystal shards floating up from a Rosa-de-Cristal (0: none)
+  crystalShardSeconds: { value: 3.4, min: 0.8, max: 8, step: 0.1 }, // how long one shard lives, rising and fading
+  crystalShardSize: { value: 1, min: 0.4, max: 2.5, step: 0.1 },  // how big the shards are
+  moonBits: { value: 6, min: 0, max: 30, step: 1 },              // little crescent moons floating up from a Flor-da-Lua, golden at night (0: none)
+  moonBitSeconds: { value: 4, min: 0.8, max: 8, step: 0.1 },      // how long one moon lives, rising and fading
+  moonBitSize: { value: 1.3, min: 0.4, max: 2.5, step: 0.1 },       // how big the moons are
 
   // ---- Flower upgrades (per flower kind, for every bed of that kind) ----
   flowerUpCostMult: { value: 3, min: 0.5, max: 20, step: 0.5 },     // first upgrade costs this many times the plant cost
