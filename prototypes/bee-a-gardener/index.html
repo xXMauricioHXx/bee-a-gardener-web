@@ -1922,6 +1922,38 @@ async function cloudSignOut() { // the garden goes up first; only then is it tak
   if (NATIVE) await Capacitor.Plugins.FirebaseAuthentication.signOut().catch(() => {}); // the next login asks which account
   await firebase.auth().signOut().catch(() => {}); location.reload();
 }
+/** Deletes the account for good (the Play Store asks for it inside the app): Google confirms who it is first, from
+ *  the tap itself so the popup may open, then the garden in Firestore goes, then the Firebase account, then this device's copy. */
+async function cloudDeleteAccount() {
+  if (cloud.state !== 'ready' || !cloud.user) return;
+  state.modal = null;
+  const auth = firebase.auth(), u = auth.currentUser;
+  try { // a fresh login, which Firebase wants before deleting an account
+    if (NATIVE) {
+      const r = await Capacitor.Plugins.FirebaseAuthentication.signInWithGoogle();
+      const tok = r && r.credential && r.credential.idToken; if (!tok) throw new Error('no Google token');
+      await u.reauthenticateWithCredential(firebase.auth.GoogleAuthProvider.credential(tok));
+    } else {
+      const pv = new firebase.auth.GoogleAuthProvider(); pv.setCustomParameters({ prompt: 'select_account', login_hint: u.email || '' });
+      await u.reauthenticateWithPopup(pv);
+    }
+  } catch (e) {
+    console.warn('delete account, reauth:', e); const m = String((e && (e.code || e.message)) || '');
+    if (!/cancel|popup-closed/i.test(m)) toast(/mismatch/i.test(m) ? 'Escolha a mesma conta Google do jogo.' : /network/i.test(m) ? 'Sem conexão: tente quando estiver online.' : 'Não deu para confirmar a conta. Tente de novo.', '#b0442a');
+    return;
+  }
+  toast('Excluindo a conta...');
+  saveReady = false; cloud.state = 'leaving'; // nothing is saved or pushed from here on
+  try {
+    const r = await fetch(docUrl(), { method: 'DELETE', headers: { Authorization: 'Bearer ' + await u.getIdToken(true) } });
+    if (!r.ok && r.status !== 404) throw new Error('HTTP ' + r.status);
+  } catch (e) { console.warn('delete account, garden:', e); saveReady = true; cloud.state = 'ready'; toast('Sem conexão: a conta não foi excluída. Tente de novo.', '#b0442a'); return; }
+  try { await u.delete(); } catch (e) { console.warn('delete account, auth:', e); }
+  try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(SYNC_KEY); localStorage.removeItem(AD_KEY); } catch (e) {}
+  if (NATIVE) await Capacitor.Plugins.FirebaseAuthentication.signOut().catch(() => {});
+  await auth.signOut().catch(() => {});
+  alert('Sua conta e seu jardim foram excluídos.'); location.reload();
+}
 const cloudGate = () => !PREVIEW_LOGIN && (!cloud.on || cloud.state === 'ready'); // may the garden start?
 // ---- Rewarded ads: only in the Android app (AdMob through @capacitor-community/admob) ----
 // On the web there are no ads and no ad buttons. On localhost, ?ads=fake shows a stand-in ad of adFakeSeconds, to test.
@@ -2004,6 +2036,12 @@ const onLoginBtn = e => { const p = logical(e), b = LOGIN.btn; return scene === 
 addEventListener('pointerdown', e => { LOGIN.held = onLoginBtn(e); }); // the button sinks while it is held
 addEventListener('pointercancel', () => { LOGIN.held = false; });
 addEventListener('pointerup', e => { const hit = LOGIN.held && onLoginBtn(e); LOGIN.held = false; if (hit) cloudSignIn(); });
+// Excluir conta on the web: Google's confirm popup opens only from the pointer event itself, not from the frame's taps
+const DEL_BTN = { r: null };
+addEventListener('pointerup', e => {
+  const b = DEL_BTN.r; if (NATIVE || !b || !state.modal || state.modal.kind !== 'deleteAccount') return;
+  const p = logical(e); if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) cloudDeleteAccount();
+});
 // Google's "G" (the colours and shapes of its sign-in button), drawn at x, y (centre) with the given size
 const G_LOGO = [['#4285F4', 'M45.12 24.5c0-1.56-.14-3.06-.4-4.5H24v8.51h11.84c-.51 2.75-2.06 5.08-4.39 6.64v5.52h7.11c4.16-3.83 6.56-9.47 6.56-16.17z'],
   ['#34A853', 'M24 46c5.94 0 10.92-1.97 14.56-5.33l-7.11-5.52c-1.97 1.32-4.49 2.1-7.45 2.1-5.73 0-10.58-3.87-12.31-9.07H4.34v5.7C7.96 41.07 15.4 46 24 46z'],
@@ -3900,14 +3938,15 @@ function drawModal() {
     btn(x + 40, 426, 210, 56, { label: 'Agora não', fn: () => { state.modal = null; }, size: 21, color: '#efe5d2', mid: '#e2d6bf', dark: '#c4b59a', fg: '#5a3a1a' });
     btn(x + w - 250, 426, 210, 56, { parts: [['icon-honey', fmt(c.honey)], ['icon-pollen', fmt(c.pollen)]], on: can, fn: () => buyHouse(h), size: 19 });
   } else if (m.kind === 'settings') {
-    const acc = cloud.on && cloud.user, y0 = acc ? 150 : 190; // signed in: the account and Sair da conta too
-    card(x, y0, w, acc ? 396 : 320, 26);
+    const acc = cloud.on && cloud.user, y0 = acc ? 118 : 190; // signed in: the account, Sair da conta and Excluir conta too
+    card(x, y0, w, acc ? 466 : 320, 26);
     text('Ajustes', cx, y0 + 46, 28, '#4a2f14');
     if (acc) text(cloud.user.email || 'Conta Google', cx, y0 + 76, 15, '#7a5a35', 'center', 600);
     let by = y0 + (acc ? 100 : 86);
     btn(cx - 140, by, 280, 54, { label: muted ? 'Som: desligado' : 'Som: ligado', fn: () => setMuted(!muted), size: 21 }); by += 70;
     btn(cx - 140, by, 280, 54, { label: 'Recomeçar o jardim', fn: () => { state.modal = { kind: 'restart' }; }, size: 21, color: '#efe5d2', mid: '#e2d6bf', dark: '#c4b59a', fg: '#5a3a1a' }); by += 70;
     if (acc) { btn(cx - 140, by, 280, 54, { label: 'Sair da conta', fn: cloudSignOut, size: 21, color: '#efe5d2', mid: '#e2d6bf', dark: '#c4b59a', fg: '#5a3a1a' }); by += 70; }
+    if (acc) { btn(cx - 140, by, 280, 54, { label: 'Excluir conta', fn: () => { state.modal = { kind: 'deleteAccount' }; }, size: 21, color: '#efe5d2', mid: '#e2d6bf', dark: '#c4b59a', fg: '#b0442a' }); by += 70; }
     btn(cx - 140, by, 280, 54, { label: 'Fechar', fn: () => { state.modal = null; }, size: 21 });
   } else if (m.kind === 'remove') {
     const p = state.plots[m.plot];
@@ -3930,6 +3969,15 @@ function drawModal() {
       ui.push({ x: ax - 78, y: ay - 78, w: 156, h: 156, fn: () => { state.avatar = n; state.modal = null; sfx.tap(); save(); }, label: 'Avatar ' + (k + 1) });
     });
     btn(cx - 90, 448, 180, 52, { label: 'Fechar', fn: () => { state.modal = null; }, size: 21 });
+  } else if (m.kind === 'deleteAccount') {
+    card(x, 190, w, 330, 26);
+    text('Excluir sua conta?', cx, 240, 28, '#4a2f14');
+    text('Seu jardim e todo o progresso são apagados', cx, 284, 17, '#5a3a1a', 'center', 600);
+    text('da nuvem e deste aparelho, para sempre.', cx, 308, 17, '#5a3a1a', 'center', 600);
+    text('O Google vai pedir para confirmar a conta.', cx, 344, 15, '#7a5a35', 'center', 600);
+    btn(x + 40, 410, 210, 56, { label: 'Cancelar', fn: () => { state.modal = null; }, size: 21 });
+    DEL_BTN.r = { x: x + w - 250, y: 410, w: 210, h: 56 };
+    btn(x + w - 250, 410, 210, 56, { label: 'Excluir', fn: () => { if (NATIVE) cloudDeleteAccount(); }, size: 21, color: '#ff9f6a', mid: '#f07a40', dark: '#c4521f' }); // on the web the pointerup below runs it
   } else if (m.kind === 'restart') {
     card(x, 210, w, 280, 26);
     text('Recomeçar do zero?', cx, 258, 28, '#4a2f14');
