@@ -1,0 +1,8 @@
+node_modules/
+www/
+# Firebase's file for the Android app (Project settings > Your apps > Android): kept out of git
+android/app/google-services.json
+# the upload key that signs the app for the Play Store: keep a backup somewhere safe, never in git
+*.jks
+*.keystore
+keystore.properties

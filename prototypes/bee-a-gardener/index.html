@@ -22,6 +22,7 @@
 <script src="tune.js"></script>
 <script src="assets/sprites.js"></script>
 <script src="assets/sounds.js"></script>
+<script src="assets/login-garden.js"></script>
 <script src="vendor/firebase-app-compat.js"></script>
 <script src="vendor/firebase-auth-compat.js"></script>
 <script>
@@ -33,10 +34,16 @@
 
 // ---- Built to be checked ----------------------------------------------------------------
 const params = new URLSearchParams(location.search);
+// Only on a local test server (tools/dev-server.mjs): ?edit=login builds the garden behind the login screen,
+// with plenty of everything and its own save; ?preview=login shows the login screen with it, signed in or not.
+// NATIVE: inside the Android app (Capacitor), which also serves the game from https://localhost.
+const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+const LOCAL_DEV = !NATIVE && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const EDIT_LOGIN = LOCAL_DEV && params.get('edit') === 'login', PREVIEW_LOGIN = LOCAL_DEV && params.get('preview') === 'login';
 const tune = new Proxy({}, { get: (_, k) => CONFIG[k] && CONFIG[k].value }); // live: tune.speed is CONFIG.speed.value (undefined, not a crash, if an old cached config.js lacks it)
 // What a value newer than an old cached config.js falls back to, so an undefined one never reaches the canvas
 // (an undefined alpha makes a colour the canvas refuses, and the frame stops half drawn). Same values as config.js.
-const CONFIG_FALLBACK = { cloudSyncSeconds: 30, shadowAlpha: 0.25, shadowBlur: 5, shadowShear: 0.7, shadowSquash: 0.45, loadMinSeconds: 0.8, breathAmp: 0.012, breathSpeed: 1.6, dripSeconds: 3.5, dripFall: 5, glintSeconds: 7, glintAlpha: 0.55, doorBeeSeconds: 2.6,
+const CONFIG_FALLBACK = { adDailyMax: 20, adMeadMinutes: 30, adMeadShare: 0.5, adMeadWaitSeconds: 300, adResearchMinutes: 30, adResearchShare: 0.5, adResearchWaitSeconds: 300, cloudSyncSeconds: 30, shadowAlpha: 0.25, shadowBlur: 5, shadowShear: 0.7, shadowSquash: 0.45, loadMinSeconds: 0.8, breathAmp: 0.012, breathSpeed: 1.6, dripSeconds: 3.5, dripFall: 5, glintSeconds: 7, glintAlpha: 0.55, doorBeeSeconds: 2.6,
   butterflies: 4, butterflySeconds: 6, petals: 7, petalSeconds: 7, petalDrift: 260, petalFall: 90,
   treeFx: 1, treeFxSeconds: 4.5, treeFxDrift: 40, treeFxMax: 40, treeFxSize: 1.7, poolAlpha: 0.9, poolRippleSeconds: 2.4, decoTotalGrowth: 1.1, ants: 7, antSpeed: 14, antSize: 1, antReach: 4, antMax: 60, legendGlow: 0.75, lotusSparks: 9, lotusSparkSeconds: 2.6, lotusSparkSize: 1, crystalShards: 8, crystalShardSeconds: 3.4, crystalShardSize: 1, moonBits: 6, moonBitSeconds: 4, moonBitSize: 1.3 };
 for (const [k, v] of Object.entries(CONFIG_FALLBACK)) if (!CONFIG[k]) CONFIG[k] = { value: v, min: 0, max: Math.max(1, v * 4), step: v >= 10 ? 1 : 0.01 };
@@ -251,17 +258,20 @@ let grassPattern = null;
 const TW = 140, TH = 87;          // a cell's diamond: the Unity floor tile's 0.62 ratio
 const CX = 430, CY = 150;         // screen point of cell corner (0,0)
 const iso = (i, j) => ({ x: CX + (i - j) * TW / 2, y: CY + (i + j) * TH / 2 });
-const ISL = { i0: -0.25, i1: 6.25, j0: -0.25, j1: 4.45, thick: 44 };
+// Two maps (state.layout): 1, the first island, 6 by 4 cells, kept by saves from before iteration 163;
+// 2, every new garden: a 5 by 5 island with the hive in a corner and the beds in the middle. setLayout fills ISL, PLOT_CELLS, LOTS and BEDS.
+const ISL1 = { i0: -0.25, i1: 6.25, j0: -0.25, j1: 4.45, thick: 44 };
+let layout = 1, ISL = ISL1;
 // The hive and the greenhouse start where config.js puts them; once moved (Mover), state.bld holds where they stand and which way they face.
 const bldAt = (k, a) => state && state.bld && state.bld[k] ? state.bld[k][a] : a === 'f' ? 0 : tune[k + a.toUpperCase()];
 const HIVE = { get i() { return bldSnap1('hive', bldAt('hive', 'i')); }, get j() { return bldSnap1('hive', bldAt('hive', 'j')); }, get f() { return bldAt('hive', 'f'); }, get w() { return tune.hiveWidth; } };
 const PLOT_W = 118;
 // Beds in the order they open: nearest the hive first.
-const PLOT_CELLS = [[2, 1], [3, 1], [2, 2], [3, 2], [4, 1], [4, 2], [2, 3], [3, 3], [5, 1], [5, 2], [4, 3], [5, 3]];
+const PLOT_CELLS1 = [[2, 1], [3, 1], [2, 2], [3, 2], [4, 1], [4, 2], [2, 3], [3, 3], [5, 1], [5, 2], [4, 3], [5, 3]];
 // Lots of land sold around the island, in this order (a corner once both its sides are owned).
 // Each is a tile rectangle like ISL and comes as empty grass, with room for 4 beds the player builds where they like
 // (beds: where saves from before building put them). Price and level: lot<n>Cost, lot<n>Level.
-const LOTS = [
+const LOTS1 = [
   { i0: 6.25, i1: 9.25, j0: -0.25, j1: 4.45, beds: [[7, 1], [7, 2], [8, 1], [8, 2]] },
   { i0: -0.25, i1: 6.25, j0: 4.45, j1: 7.45, beds: [[2, 5], [3, 5], [2, 6], [3, 6]] },
   { i0: 6.25, i1: 9.25, j0: 4.45, j1: 7.45, beds: [[7, 5], [7, 6], [8, 5], [8, 6]] },
@@ -280,7 +290,19 @@ const LOTS = [
   { i0: -3.25, i1: -0.25, j0: 7.45, j1: 10.45, beds: [[-2, 8], [-3, 8], [-2, 9], [-3, 9]] },
   { i0: 9.25, i1: 12.25, j0: 7.45, j1: 10.45, beds: [[10, 8], [11, 8], [10, 9], [11, 9]] },
 ];
-const BEDS = [...PLOT_CELLS.map(([i, j]) => [i, j, -1]), ...LOTS.flatMap((L, n) => L.beds.map(([i, j]) => [i, j, n]))]; // [i, j, lot]: the island's beds are lot -1
+// Map 2: the 5 by 5 island; lots to the right and front move 1 cell in (i) and 0.8 out (j), so they stay against its sides.
+const ISL2 = { i0: -0.25, i1: 5.25, j0: -0.25, j1: 5.25, thick: 44 };
+const PLOT_CELLS2 = [[2, 2], [3, 2], [2, 1], [3, 1], [2, 3], [3, 3], [4, 2], [4, 1], [4, 3]]; // 3 by 3, the middle first
+const LOTS2 = LOTS1.map(L => ({ i0: L.i0 > 6 ? L.i0 - 1 : L.i0, i1: L.i1 > 6 ? L.i1 - 1 : L.i1, j0: L.j0 > 4 ? L.j0 + 0.8 : L.j0, j1: L.j1 > 4 ? L.j1 + 0.8 : L.j1,
+  beds: L.beds.map(([i, j]) => [i >= 7 ? i - 1 : i, j >= 5 ? j + 1 : j]) }));
+let PLOT_CELLS = PLOT_CELLS1, LOTS = LOTS1, BEDS = [];
+/** Switch the map: the island, its beds and the lots around it. */
+function setLayout(v) {
+  layout = v === 2 ? 2 : 1; ISL = layout === 2 ? ISL2 : ISL1; PLOT_CELLS = layout === 2 ? PLOT_CELLS2 : PLOT_CELLS1; LOTS = layout === 2 ? LOTS2 : LOTS1;
+  BEDS = [...PLOT_CELLS.map(([i, j]) => [i, j, -1]), ...LOTS.flatMap((L, n) => L.beds.map(([i, j]) => [i, j, n]))]; // [i, j, lot]: the island's beds are lot -1
+  VIEW = rectsBox([ISL]);
+}
+const newPlots = () => BEDS.map(([i, j, lot], k) => ({ i, j, lot, built: lot < 0, open: k < tune.startOpenPlots, flower: null, recharge: 0, reserved: false, tapCd: 0, pop: 0 }));
 const lotLevel = n => tune[`lot${n + 1}Level`], lotCost = n => tune[`lot${n + 1}Cost`];
 const lotCenter = L => iso((L.i0 + L.i1) / 2, (L.j0 + L.j1) / 2);
 const toIJ = (x, y) => ({ i: ((x - CX) / (TW / 2) + (y - CY) / (TH / 2)) / 2, j: ((y - CY) / (TH / 2) - (x - CX) / (TW / 2)) / 2 }); // a world point to tiles
@@ -404,7 +426,7 @@ const bldSnap = (k, P) => ({ ...P, i: bldSnap1(k, P.i), j: bldSnap1(k, P.j) }); 
 const bldCell0 = (k, i, j) => ({ i: Math.round(i - BSZ(k) / 2), j: Math.round(j - BSZ(k) / 2), n: BSZ(k) });
 /** (i, j) inside a building's square, grown by m; skip: the building to leave out. */
 function inBld(i, j, m = 0, skip = null) {
-  return Object.keys(BLD).some(k => { if (k === skip) return false; const B = BLD[k](), c = bldCell0(k, B.i, B.j); return i > c.i - m && i < c.i + c.n + m && j > c.j - m && j < c.j + c.n + m; });
+  return Object.keys(BLD).some(k => { if (k === skip || !bldShown(k)) return false; const B = BLD[k](), c = bldCell0(k, B.i, B.j); return i > c.i - m && i < c.i + c.n + m && j > c.j - m && j < c.j + c.n + m; });
 }
 const NEST_ART_W = 70; // the code-drawn nest's width at scale 1
 const NEST_OLD_JELLY = 3; // what each level of the old Ninho structure cost in Royal Jelly, paid back to saves that built it
@@ -415,6 +437,8 @@ function nestBox(at = NEST) { // the nest's tap area, from its sprite (art: you)
   return { x: b.x - w / 2, y: b.y - h * ay, w, h, bx: b.x, by: b.y, top: b.y - h * ay, ay: h * (1 - ay) };
 }
 const BLD = { hive: () => HIVE, lab: () => LAB, nest: () => NEST }; // the buildings that move
+/** Whether a building stands on the map: the hive always; the Estufa and the Ninho once bought (until then they live only in the Jardim tab). */
+const bldShown = k => k === 'hive' || !!(state && state.bought && state.bought[k]);
 const houseBox = (h, at) => h === 'lab' ? labBox(at) : nestBox(at);
 const plotCenter = p => iso(p.i + 0.5, p.j + 0.5);
 const flowerPoint = p => { const c = plotCenter(p); return { x: c.x, y: c.y - 30 }; };
@@ -435,7 +459,8 @@ function rectsBox(rs) { // the world box around some land, its dirt sides includ
   }
   return { x: x0, y: y0, w: x1 - x0, h: y1 + ISL.thick - y0 };
 }
-const VIEW = rectsBox([ISL]); // where the island sits in the starting view: the home view fits all the land in this box
+let VIEW = null; // where the island sits in the starting view: the home view fits all the land in this box
+setLayout(1); // until a garden is made or loaded
 function homeView() { // the view that shows all the land owned, never closer than the start
   const b = rectsBox(landRects()), z = Math.min(1, VIEW.w / b.w, VIEW.h / b.h);
   return { x: b.x + b.w / 2 - (VIEW.x + VIEW.w / 2 - W / 2) / z, y: b.y + b.h / 2 - (VIEW.y + VIEW.h / 2 - H / 2) / z, z };
@@ -701,10 +726,22 @@ function jellyOk(c, except) {
   return true;
 }
 const houseCost = h => ({ honey: tune[h + 'CostHoney'], pollen: tune[h + 'CostPollen'] });
+/** Where a bought house goes: its own place if that is still free, else the free square nearest it. */
+function houseSpot(h) {
+  const B = BLD[h](); if (bldOk(h, B.i, B.j)) return { i: B.i, j: B.j };
+  let best = null, bd = Infinity;
+  for (let i = Math.floor(B.i) - 12; i <= Math.floor(B.i) + 12; i++) for (let j = Math.floor(B.j) - 12; j <= Math.floor(B.j) + 12; j++) {
+    const ci = bldSnap1(h, i + 0.5), cj = bldSnap1(h, j + 0.5), d = Math.hypot(ci - B.i, cj - B.j);
+    if (d < bd && bldOk(h, ci, cj)) { bd = d; best = { i: ci, j: cj }; }
+  }
+  return best;
+}
 function buyHouse(h) {
   const c = houseCost(h);
   if (state.bought[h] || state.level < HOUSES[h].level() || !planCame(h)) return false;
   if (state.honey < c.honey || state.pollen < c.pollen) { toast(`Falta ${state.honey < c.honey ? 'mel' : 'pólen'}`); sfx.no(); return false; }
+  const at = houseSpot(h); if (!at) { toast(`Sem lugar para ${h === 'lab' ? 'a Estufa' : 'o Ninho'}: compre terreno ou mova algo`); sfx.no(); return false; }
+  (state.bld = state.bld || {})[h] = { i: at.i, j: at.j, f: bldAt(h, 'f') ? 1 : 0 };
   state.honey -= c.honey; state.pollen -= c.pollen; state.bought[h] = true; state.modal = null; state[h === 'lab' ? 'labPop' : 'nestPop'] = 1;
   toast(h === 'lab' ? 'Estufa comprada! Toque nela para pesquisar' : 'Ninho de Operárias comprado! Toque nele para pesquisar', '#2f7a12');
   sfx.level(); events.push({ type: 'house', what: h }); save(); return true;
@@ -843,12 +880,13 @@ function newBee() {
 }
 const AVATARS = ['avatar-03', 'avatar-04']; // the faces the player picks from, by tapping the level badge
 function reset() {
+  setLayout(2); // a new garden starts on the 5 by 5 island
   seed = Number(params.get('seed')) || CONFIG.seed;
   state = {
     t: 0, score: 0, gained: '',
     honey: tune.startHoney, nectar: 0, pollen: 0, jelly: 0, gardenHoney: 0, gardenNectar: 0, swarms: 0,
     xp: 0, level: 1, beesBought: 0, bees: [], convertT: 0,
-    lots: 0, decos: [], fences: [], shovel: false, fenceMode: false, fenceTool: 'build', fenceDraft: null, structs: [], bld: null, structSel: null, place: null, moveMode: false, decoSel: -1, decoCat: 'trees', plots: BEDS.map(([i, j, lot], k) => ({ i, j, lot, built: lot < 0, open: k < tune.startOpenPlots, flower: null, recharge: 0, reserved: false, tapCd: 0, pop: 0 })),
+    lots: 0, decos: [], fences: [], shovel: false, fenceMode: false, fenceTool: 'build', fenceDraft: null, structs: [], bld: null, structSel: null, place: null, moveMode: false, decoSel: -1, decoCat: 'trees', plots: newPlots(),
     up: { speed: 1, eff: 1, store: 1 }, flowerLv: Object.fromEntries(FLOWERS.map(f => [f.id, 1])), flowerSel: 'daisy', flowerPlot: -1, buyMode: 1, tab: null, avatar: AVATARS[0], lastTab: 'bees', panelK: 0, sel: -1,
     floats: [], toasts: [], modal: null, goalDone: false, mList: [], missions: [], mDel: [], mNote: [], plan: BUILD_PLAN.map(() => false), bought: { lab: false, nest: false }, hiveCd: 0, hivePop: 0,
     disp: { honey: tune.startHoney, nectar: 0, pollen: 0, xp: 0 },
@@ -1379,8 +1417,8 @@ function addHoney(h) {
     state.xp -= xpNeed(); state.level++;
     const nf = FLOWERS.find(f => !f.res && fv(f.id, 'Level') === state.level);
     toast(nf ? `Nível ${state.level}! Nova flor: ${nf.name}` : `Nível ${state.level}!`, '#2f7a12');
-    if (state.level === tune.labLevel && !state.bought.lab) toast('Já dá para comprar a Estufa! Toque nela', '#2a6f8a');
-    if (state.level === tune.nestLevel && !state.bought.nest && planCame('nest')) toast('Já dá para comprar o Ninho de Operárias! Toque nele', '#2a6f8a');
+    if (state.level === tune.labLevel && !state.bought.lab) toast('Já dá para comprar a Estufa! Abra o Jardim', '#2a6f8a');
+    if (state.level === tune.nestLevel && !state.bought.nest && planCame('nest')) toast('Já dá para comprar o Ninho de Operárias! Abra o Jardim', '#2a6f8a');
     sfx.level(); events.push({ type: 'level', level: state.level });
   }
 }
@@ -1616,7 +1654,7 @@ function updateBee(b, dt) {
 }
 
 // ---- Save and away earnings (localStorage; the real clock only to measure time away) ----
-const SAVE_KEY = 'bee-a-gardener-save-v1';
+const SAVE_KEY = EDIT_LOGIN ? 'bee-a-gardener-login-edit' : 'bee-a-gardener-save-v1'; // editing the login garden never touches the real save
 let saveReady = false; // true once the saved garden has been read: before that the state is the loading screen's placeholder garden, and writing it would wipe the real save
 function save() {
   if (params.get('fresh') === '1' || !saveReady) return;
@@ -1625,18 +1663,20 @@ function save() {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       at: Date.now(), honey: s.honey, nectar: s.nectar, pollen: s.pollen, jelly: s.jelly, gardenHoney: s.gardenHoney, gardenNectar: s.gardenNectar,
       swarms: s.swarms, xp: s.xp, level: s.level, beesBought: s.beesBought, bees: s.bees.length, up: s.up, flowerLv: s.flowerLv,
-      plots: s.plots.map(p => [p.open ? 1 : 0, p.flower, p.built ? 1 : 0, p.i, p.j]), goalDone: s.goalDone, missions: s.missions, mDel: s.mDel, mList: s.mList, plan: s.plan, bought: s.bought, mv: 3, bldLv: s.bldLv, bldRun: s.bldRun,
+      plots: s.plots.map(p => [p.open ? 1 : 0, p.flower, p.built ? 1 : 0, p.i, p.j]), goalDone: s.goalDone, missions: s.missions, mDel: s.mDel, mList: s.mList, plan: s.plan, bought: s.bought, mv: 3, layout, bldLv: s.bldLv, bldRun: s.bldRun,
       rateHoney: s.rateHoney, ratePollen: s.ratePollen, muted, res: s.res, lab: s.lab, nestRun: s.nestRun, lots: s.lots, avatar: s.avatar, structs: s.structs.map(t => [t.id, t.lv, t.i, t.j, Math.round(t.fuel), t.mode, t.auto ? 1 : 0, t.f ? 1 : 0, (t.jobs || []).map(j => [+j.left.toFixed(1), j.total, j.bees])]),
       goods: s.goods, seals: s.seals, sealBees: s.sealBees, legend: Object.keys(s.legend), orders: s.orders, orderDay: s.orderDay, swapDay: s.swapDay, party: Math.round(s.party), decos: s.decos.map(d => [d.id, +d.i.toFixed(3), +d.j.toFixed(3), d.paid || 0, d.f ? 1 : 0]), fences: s.fences,
       bld: s.bld && Object.fromEntries(Object.entries(s.bld).map(([k, b]) => [k, [+b.i.toFixed(3), +b.j.toFixed(3), b.f ? 1 : 0]])),
     }));
   } catch (e) { /* private mode: play on without saving */ }
 }
-function load() {
-  if (params.get('fresh') === '1') return;
-  let d; try { d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { d = null; }
-  if (!d) return;
+function load(src = null) { // src: a save object to show (the login garden) instead of this device's save
+  if (!src && params.get('fresh') === '1') return;
+  let d = src; if (!d) { try { d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { d = null; } }
+  if (!d && EDIT_LOGIN && window.LOGIN_GARDEN) d = { ...LOGIN_GARDEN.save, at: Date.now() }; // editing starts from the garden that is there
+  if (!d) { if (EDIT_LOGIN) loginEditKit(); return; }
   const s = state;
+  if ((d.layout === 2 ? 2 : 1) !== layout) { setLayout(d.layout); s.plots = newPlots(); } // a save keeps the map it began on
   ['honey', 'nectar', 'pollen', 'jelly', 'gardenHoney', 'gardenNectar', 'swarms', 'xp', 'level', 'beesBought', 'goalDone', 'rateHoney', 'ratePollen']
     .forEach(k => { if (d[k] != null && (typeof d[k] !== 'number' || isFinite(d[k]))) s[k] = d[k]; });
   if (d.up) Object.assign(s.up, d.up);
@@ -1707,7 +1747,7 @@ function load() {
       if (made) toast(`${made} hidromel ficaram prontos enquanto você estava fora`, '#2f7a12'); }
     if (Number.isFinite(d.party)) s.party = Math.max(0, Math.min(tune.partyMaxSeconds, d.party - away)); // the Festa ran on while you were away
   }
-  setMuted(!!d.muted);
+  if (!src) setMuted(!!d.muted);
   const away = Math.max(0, (Date.now() - (d.at || Date.now())) / 1000);
   let done = null; // research runs on real time, the whole time away
   for (const v of [d.lab, d.nestRun]) { // a bee research left running in the Estufa by an older save goes on in the Ninho
@@ -1728,8 +1768,34 @@ function load() {
     const h = s.rateHoney * secs * T.rate, p = s.ratePollen * secs * T.rate;
     if (h + p >= 1 || done) s.modal = { kind: 'away', secs: away, honey: h, pollen: p, res: done, sun: sd ? h - base : 0, ad: away >= (tune.adAwayMinMinutes ?? 10) * 60 && h + p >= 1 };
   }
+  if (EDIT_LOGIN) loginEditKit();
   s.disp.honey = s.honey; s.disp.nectar = s.nectar; s.disp.pollen = s.pollen; s.disp.xp = s.xp;
   camHome();
+}
+function loginEditKit() { // editing the login garden: plenty of everything, no welcome-back window
+  const s = state; Object.assign(s, { honey: 1e15, pollen: 1e15, jelly: 1e6, seals: 1e6, modal: null }); s.level = Math.max(s.level, 60);
+}
+/** The garden behind the login screen: assets/login-garden.js (saved from ?edit=login), or a small one. */
+function showLoginGarden() {
+  const g = window.LOGIN_GARDEN;
+  if (g && g.save) { load({ ...g.save, at: Date.now() }); fitStructs(); state.modal = null; if (g.cam) Object.assign(cam, g.cam, { to: null }); return; }
+  state.plots[0].flower = 'daisy'; state.plots[1].flower = 'lavender'; state.bees.push(newBee(), newBee());
+}
+const LOGIN_EDIT = { msg: '', t: 0 };
+async function saveLoginGarden() { // sends this garden and the camera to tools/dev-server.mjs, which writes assets/login-garden.js
+  save(); const d = readLocal(); if (!d) return;
+  delete d.at; delete d.muted;
+  try {
+    const r = await fetch('/__login-garden', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ save: d, cam: { x: Math.round(cam.x), y: Math.round(cam.y), z: +cam.z.toFixed(3) } }) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    LOGIN_EDIT.msg = 'Salvo! Veja em ?preview=login'; sfx.buy();
+  } catch (e) { console.warn(e); LOGIN_EDIT.msg = 'Falhou: rode tools/dev-server.mjs'; sfx.no(); }
+  LOGIN_EDIT.t = 4;
+}
+function drawLoginEditBar() {
+  card(1010, 640, 250, 70, 18, '#fff3c4', '#e8c46a');
+  text('Editando o fundo do login', 1135, 657, 13, '#8a5a00', 'center', 600);
+  btn(1022, 670, 226, 32, { label: LOGIN_EDIT.t > 0 ? LOGIN_EDIT.msg : 'Salvar fundo do login', fn: saveLoginGarden, size: 14 });
 }
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && scene !== 'title' && scene !== 'figures') { save(); cloudPush(true); } });
 addEventListener('pagehide', () => { if (scene !== 'title' && scene !== 'figures') { save(); cloudPush(true); } });
@@ -1764,11 +1830,12 @@ function importFromLink() {
 const loadScript = src => new Promise(ok => { const el = document.createElement('script'); el.src = src; el.onload = el.onerror = ok; document.head.appendChild(el); });
 async function cloudConfig() {
   try { const r = await fetch('/__/firebase/init.json', { cache: 'no-cache' }); if (r.ok) { const c = await r.json(); try { localStorage.setItem(FB_CFG_KEY, JSON.stringify(c)); } catch (e) {} return c; } } catch (e) {}
-  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) { await loadScript('firebase-config.js'); if (window.FIREBASE_CONFIG) return FIREBASE_CONFIG; }
+  if (NATIVE || LOCAL_DEV) { await loadScript('firebase-config.js'); if (window.FIREBASE_CONFIG) return FIREBASE_CONFIG; }
   try { return JSON.parse(localStorage.getItem(FB_CFG_KEY) || 'null'); } catch (e) { return null; }
 }
 async function cloudInit() {
-  if (params.get('fresh') === '1' || location.protocol === 'file:' || !window.firebase) return;
+  if (params.get('fresh') === '1' || location.protocol === 'file:' || !window.firebase || EDIT_LOGIN) return;
+  if (PREVIEW_LOGIN) { cloud.state = 'out'; return; } // the login screen, shown only: its button does nothing
   cloud.on = true; cloud.state = 'checking'; // the garden waits while the config comes
   const cfg = await cloudConfig();
   if (!cfg || !cfg.apiKey || !cfg.projectId) { console.warn('Firebase: no config, playing on this device only'); cloud.on = false; return; }
@@ -1782,12 +1849,26 @@ async function cloudInit() {
 function cloudSignIn() { // called straight from the pointer event, so the browser lets the Google popup open
   if (!cloud.on || cloud.state !== 'out') return;
   cloud.state = 'signing'; cloud.err = '';
+  if (NATIVE) return cloudSignInNative();
   const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
   firebase.auth().signInWithPopup(p).catch(e => {
     if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') return firebase.auth().signInWithRedirect(p);
     cloud.state = 'out'; console.warn(e);
     cloud.err = e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request' ? '' : e.code === 'auth/network-request-failed' ? 'Sem conexão. Entre quando estiver online.' : 'Não deu para entrar. Tente de novo.';
   });
+}
+/** In the Android app: Google's own account picker (@capacitor-firebase/authentication, skipNativeAuth), then the
+ *  Firebase JS SDK signs in with its token, so the rest (the ID token for Firestore) works as on the web. */
+async function cloudSignInNative() {
+  const FA = Capacitor.Plugins.FirebaseAuthentication;
+  try {
+    const r = await FA.signInWithGoogle();
+    const tok = r && r.credential && r.credential.idToken; if (!tok) throw new Error('no Google token');
+    await firebase.auth().signInWithCredential(firebase.auth.GoogleAuthProvider.credential(tok));
+  } catch (e) {
+    cloud.state = 'out'; console.warn(e); const m = String((e && (e.code || e.message)) || '');
+    cloud.err = /cancel/i.test(m) ? '' : /CREDENTIAL_NOT_AVAILABLE|No credentials/i.test(m) ? 'Adicione uma conta Google no aparelho (Configurações > Contas).' : /network/i.test(m) ? 'Sem conexão. Entre quando estiver online.' : 'Não deu para entrar. Tente de novo.';
+  }
 }
 async function cloudPull() {
   cloud.state = 'pulling';
@@ -1838,12 +1919,101 @@ async function cloudSignOut() { // the garden goes up first; only then is it tak
   if (!await cloudPush()) { toast('Sem conexão: não deu para salvar. Tente sair de novo quando estiver online.', '#b0442a'); return; }
   saveReady = false; cloud.state = 'leaving';
   try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(SYNC_KEY); } catch (e) {}
+  if (NATIVE) await Capacitor.Plugins.FirebaseAuthentication.signOut().catch(() => {}); // the next login asks which account
   await firebase.auth().signOut().catch(() => {}); location.reload();
 }
-const cloudGate = () => !cloud.on || cloud.state === 'ready'; // may the garden start?
+const cloudGate = () => !PREVIEW_LOGIN && (!cloud.on || cloud.state === 'ready'); // may the garden start?
+// ---- Rewarded ads: only in the Android app (AdMob through @capacitor-community/admob) ----
+// On the web there are no ads and no ad buttons. On localhost, ?ads=fake shows a stand-in ad of adFakeSeconds, to test.
+// ADS holds Google's test units: swap in the real ad unit (AdMob > Apps > Ad units) and set testing false before publishing.
+const ADS = { rewarded: 'ca-app-pub-3940256099942544/5224354917', testing: true };
+const ads = { on: false, ready: false, loading: false, busy: false, fake: LOCAL_DEV && params.get('ads') === 'fake', fakeEnd: 0, fakeFn: null };
+const AdMob = () => window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.AdMob;
+async function adsInit() {
+  if (ads.fake) { ads.on = ads.ready = true; return; }
+  if (!NATIVE || !AdMob()) return;
+  try {
+    let c = await AdMob().requestConsentInfo(); // the privacy question Google asks where the law needs it (Europe, some US states)
+    if (c.isConsentFormAvailable && c.status === 'REQUIRED') c = await AdMob().showConsentForm();
+    if (!c.canRequestAds) return;
+    await AdMob().initialize({});
+    ads.on = true; adsLoad();
+  } catch (e) { console.warn('ads:', e); }
+}
+async function adsLoad() { // one ad is kept loaded, so a tap shows it at once
+  if (!ads.on || ads.fake || ads.ready || ads.loading) return;
+  ads.loading = true;
+  try { await AdMob().prepareRewardVideoAd({ adId: ADS.rewarded, isTesting: ADS.testing }); ads.ready = true; }
+  catch (e) { console.warn('ad load:', e); setTimeout(adsLoad, 30000); }
+  finally { ads.loading = false; }
+}
+/** Shows a rewarded ad; onReward runs only once the player has earned it (watched to the end). */
+async function showAd(onReward) {
+  if (!ads.on || ads.busy) return false;
+  if (adsLeftToday() <= 0) { toast('Você já viu todos os anúncios de hoje. Volte amanhã!'); sfx.no(); return false; }
+  const paid = onReward; onReward = r => { adCount(); paid(r); }; // a reward counts toward the day's limit
+  if (!ads.ready) { toast('O anúncio ainda está carregando. Tente em instantes.'); sfx.no(); adsLoad(); return false; }
+  sfx.tap();
+  if (ads.fake) { ads.busy = true; ads.fakeEnd = performance.now() + tune.adFakeSeconds * 1000; ads.fakeFn = onReward; return true; }
+  ads.busy = true; ads.ready = false; music.pause(); if (audio) audio.out.gain.value = 0; // the ad has its own sound
+  try { onReward(await AdMob().showRewardVideoAd()); }
+  catch (e) { const m = String((e && (e.code || e.message)) || ''); if (!/cancel/i.test(m)) { toast('Não deu para mostrar o anúncio agora.'); console.warn('ad show:', e); } }
+  finally { ads.busy = false; setMuted(muted); adsLoad(); }
+  return true;
+}
+const adMeadSkip = j => Math.min(j.left, Math.max(tune.adMeadMinutes * 60, j.left * tune.adMeadShare)); // seconds one ad takes off a barrel
+function adMead(n) { // an ad speeds up one barrel of the Adega
+  const t = structOf('cellar'), j = t && t.jobs[n]; if (!j || adWaitLeft('cellar', tune.adMeadWaitSeconds) > 0) return false;
+  return showAd(() => {
+    if (!t.jobs.includes(j)) return;
+    const k = adMeadSkip(j); j.left -= k; adStamp('cellar');
+    const g = stC(t); float(g.x, g.y - 110, `-${fmtTime(k)}`, '#9a3a12', 'icon-clock');
+    toast(j.left <= 0 ? 'Hidromel pronto já já!' : `Hidromel adiantado em ${fmtTime(k)}!`, '#2f7a12'); events.push({ type: 'adMead', secs: k }); save();
+  });
+}
+function drawFakeAd() { // the stand-in ad (localhost, ?ads=fake): a dark screen and a countdown
+  if (!ads.fake || !ads.busy) return;
+  const left = (ads.fakeEnd - performance.now()) / 1000;
+  if (left <= 0) { ads.busy = false; const f = ads.fakeFn; ads.fakeFn = null; if (f) f({ type: 'fake', amount: 1 }); return; }
+  ctx.fillStyle = 'rgba(30,30,40,0.92)'; fillScreen(); ui = [];
+  text(`Anúncio de teste... ${Math.ceil(left)}`, W / 2, H / 2, 30, '#fff'); text('(?ads=fake, só no localhost)', W / 2, H / 2 + 36, 15, '#c9c9d6', 'center', 600);
+}
+// On this device: when each place last took an ad (real time, ms: the wait between two ads), and how many ads paid today.
+const AD_KEY = 'bee-a-gardener-ad-v1';
+const adStore = () => { try { return JSON.parse(localStorage.getItem(AD_KEY) || '{}') || {}; } catch (e) { return {}; } };
+const adPut = o => { try { localStorage.setItem(AD_KEY, JSON.stringify(o)); } catch (e) {} };
+const adDay = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }; // the player's own calendar day
+const adsLeftToday = () => { const o = adStore(); return Math.max(0, tune.adDailyMax - (o.day === adDay() ? o.n || 0 : 0)); };
+function adCount() { const o = adStore(), d = adDay(); o.n = (o.day === d ? o.n || 0 : 0) + 1; o.day = d; adPut(o); }
+function adStamp(k) { const o = adStore(); o[k] = Date.now(); adPut(o); }
+const adWaitLeft = (k, wait = tune.adResearchWaitSeconds) => Math.max(0, (adStore()[k] || 0) + wait * 1000 - Date.now()) / 1000;
+const adResearchSkip = run => Math.min(run.left, Math.max(tune.adResearchMinutes * 60, run.left * tune.adResearchShare)); // seconds one ad takes off
+function adResearch(h) { // an ad speeds up the house's running research
+  const run = runOf(h); if (!run || adWaitLeft(h) > 0) return false;
+  return showAd(() => {
+    const r = runOf(h); if (!r) return;
+    const k = adResearchSkip(r); r.left -= k;
+    adStamp(h);
+    const lb = houseBox(h); float(lb.bx, lb.top - 20, `-${fmtTime(k)}`, '#2a6f8a', 'icon-clock');
+    toast(`Pesquisa adiantada em ${fmtTime(k)}!`, '#2f7a12'); events.push({ type: 'adResearch', house: h, secs: k }); save();
+  });
+}
 // The login screen: the Google button, the wait, or the two gardens to choose from.
-const LOGIN = { btn: null, t: 0 };
-addEventListener('pointerup', e => { const p = logical(e), b = LOGIN.btn; if (scene === 'login' && b && p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) cloudSignIn(); });
+const LOGIN = { btn: null, t: 0, held: false };
+const onLoginBtn = e => { const p = logical(e), b = LOGIN.btn; return scene === 'login' && !!b && p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h; };
+addEventListener('pointerdown', e => { LOGIN.held = onLoginBtn(e); }); // the button sinks while it is held
+addEventListener('pointercancel', () => { LOGIN.held = false; });
+addEventListener('pointerup', e => { const hit = LOGIN.held && onLoginBtn(e); LOGIN.held = false; if (hit) cloudSignIn(); });
+// Google's "G" (the colours and shapes of its sign-in button), drawn at x, y (centre) with the given size
+const G_LOGO = [['#4285F4', 'M45.12 24.5c0-1.56-.14-3.06-.4-4.5H24v8.51h11.84c-.51 2.75-2.06 5.08-4.39 6.64v5.52h7.11c4.16-3.83 6.56-9.47 6.56-16.17z'],
+  ['#34A853', 'M24 46c5.94 0 10.92-1.97 14.56-5.33l-7.11-5.52c-1.97 1.32-4.49 2.1-7.45 2.1-5.73 0-10.58-3.87-12.31-9.07H4.34v5.7C7.96 41.07 15.4 46 24 46z'],
+  ['#FBBC05', 'M11.69 28.18C11.25 26.86 11 25.45 11 24s.25-2.86.69-4.18v-5.7H4.34A21.991 21.991 0 0 0 2 24c0 3.55.85 6.91 2.34 9.88l7.35-5.7z'],
+  ['#EA4335', 'M24 10.75c3.23 0 6.13 1.11 8.41 3.29l6.31-6.31C34.91 4.18 29.93 2 24 2 15.4 2 7.96 6.93 4.34 14.12l7.35 5.7c1.73-5.2 6.58-9.07 12.31-9.07z']].map(([c, d]) => [c, new Path2D(d)]);
+function drawGoogleG(x, y, size) {
+  ctx.save(); ctx.translate(x - size / 2, y - size / 2); ctx.scale(size / 48, size / 48);
+  for (const [c, path] of G_LOGO) { ctx.fillStyle = c; ctx.fill(path); }
+  ctx.restore();
+}
 function gardenCard(d, x, y, title, which) {
   card(x, y, 300, 272, 22);
   text(title, x + 150, y + 38, 22, '#4a2f14');
@@ -1854,27 +2024,32 @@ function gardenCard(d, x, y, title, which) {
   btn(x + 40, y + 200, 220, 50, { label: 'Manter este', fn: () => cloudChoose(which), size: 20 });
 }
 function drawLogin() {
-  drawBackground(); ui = []; LOGIN.btn = null;
-  const cx = W / 2;
-  text(TITLE, cx, 200, 58, '#4a2f14');
-  if (cloud.state === 'choose') {
-    text('Você tem dois jardins diferentes', cx, 262, 24, '#8a5a00', 'center', 600);
-    text('Escolha qual continuar. O outro será substituído.', cx, 292, 16, '#7a5a35', 'center', 600);
-    gardenCard(cloud.choice.local, cx - 320, 320, 'Neste aparelho', 'local');
-    gardenCard(cloud.choice.remote, cx + 20, 320, 'Na sua conta', 'remote');
+  drawWorld(); ui = []; LOGIN.btn = null; // the garden behind, alive, under a light veil so the text reads
+  ctx.fillStyle = 'rgba(238,245,252,0.58)'; fillScreen();
+  const cx = W / 2, choose = cloud.state === 'choose';
+  const Y = Math.max(0, -OY - 62); // a wide phone cuts the frame's top and bottom: everything comes down until the title shows
+  ctx.save(); ctx.font = font(68, 700); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 12; ctx.strokeStyle = '#fff7e6'; ctx.strokeText(TITLE, cx, 112 + Y); ctx.restore();
+  text(TITLE, cx, 112 + Y, 68, '#4a2f14');
+  if (choose) {
+    card(cx - 290, 168 + Y, 580, 70, 22); // on a card: the hive behind would swallow loose text
+    text('Você tem dois jardins diferentes', cx, 194 + Y, 24, '#8a5a00', 'center', 600);
+    text('Escolha qual continuar. O outro será substituído.', cx, 222 + Y, 16, '#5a3a1a', 'center', 600);
+    gardenCard(cloud.choice.local, cx - 320, 256 + Y, 'Neste aparelho', 'local');
+    gardenCard(cloud.choice.remote, cx + 20, 256 + Y, 'Na sua conta', 'remote');
     return;
   }
-  if (cloud.state === 'out') {
-    text('Entre com sua conta Google para cuidar do seu jardim', cx, 300, 20, '#8a5a00', 'center', 600);
-    text('O jardim fica salvo na sua conta e continua em qualquer aparelho.', cx, 328, 16, '#7a5a35', 'center', 600);
-    const b = { x: cx - 160, y: 380, w: 320, h: 62 }; LOGIN.btn = b;
-    btn(b.x, b.y, b.w, b.h, { label: 'Entrar com Google', fn: () => {}, size: 24, color: '#ffffff', mid: '#f1f1f1', dark: '#c9c9c9', fg: '#3c4043' });
-    if (cloud.err) text(cloud.err, cx, 486, 16, '#b0442a', 'center', 600);
-    return;
-  }
-  const dots = '.'.repeat(1 + Math.floor(LOGIN.t * 2) % 3);
-  text((cloud.state === 'signing' ? 'Entrando com o Google' : 'Buscando seu jardim') + dots, cx, 330, 21, '#8a5a00', 'center', 600);
-  drawBee(cx, 410 + Math.sin(LOGIN.t * 5) * 6, 62, Math.floor(LOGIN.t * 30), false);
+  const out = cloud.state === 'out', dots = '.'.repeat(1 + Math.floor(LOGIN.t * 2) % 3);
+  card(cx - 270, 176 + Y, 540, 300, 26);
+  text('Entre para cuidar do seu jardim', cx, 232 + Y, 27, '#4a2f14');
+  text('Seu jardim fica salvo na sua conta', cx, 274 + Y, 17, '#7a5a35', 'center', 600);
+  text('e continua em qualquer aparelho.', cx, 298 + Y, 17, '#7a5a35', 'center', 600);
+  const b = { x: cx - 175, y: 336 + Y, w: 350, h: 64 };
+  if (out) {
+    LOGIN.btn = b; const dy = LOGIN.held ? 3 : 0;
+    btn(b.x, b.y + dy, b.w, b.h, { label: 'Entrar com Google', fn: () => {}, size: 24, color: '#ffffff', mid: '#f1f1f1', dark: '#c9c9c9', fg: '#3c4043' });
+    drawGoogleG(b.x + 46, b.y + b.h / 2 + dy, 32);
+  } else btn(b.x, b.y, b.w, b.h, { label: (cloud.state === 'signing' ? 'Entrando' : 'Buscando seu jardim') + dots, on: false, fn: () => {}, size: 22 });
+  if (cloud.err) text(cloud.err, cx, 438 + Y, 16, '#b0442a', 'center', 600);
 }
 
 // ---- The step -----------------------------------------------------------------------------
@@ -1914,6 +2089,7 @@ function update(dt) {
   for (const f of s.floats) f.t += dt; s.floats = s.floats.filter(f => f.t < 1.3);
   for (const t of s.toasts) t.t += dt; s.toasts = s.toasts.filter(t => t.t < 3);
   if (scene === 'play') { s.saveT += dt; if (s.saveT >= tune.saveEvery) { s.saveT = 0; save(); } }
+  if (LOGIN_EDIT.t > 0) LOGIN_EDIT.t -= dt;
   if (scene === 'play' && cloud.warn && !cloud.warned) { cloud.warned = true; toast('Não deu para salvar na sua conta agora. O jardim continua salvo neste aparelho.', '#b0442a'); } // once a session: no nagging
   if (scene === 'play' && cloud.on) { cloud.pushT += dt; if (cloud.pushT >= tune.cloudSyncSeconds) { cloud.pushT = 0; save(); cloudPush(); } }
 }
@@ -1940,7 +2116,7 @@ function worldTap(x, y) {
     const st = structAt(x, y); if (st >= 0) { const t = state.structs[st]; state.place = { struct: t.id, i: t.i + SZ(t.id) / 2, j: t.j + SZ(t.id) / 2, f: t.f || 0, from: st }; sfx.tap(); return; }
     const k = plotAt(x, y); if (k >= 0) { const p = state.plots[k]; state.place = { bed: true, i: p.i + 0.5, j: p.j + 0.5, from: k }; sfx.tap(); return; }
     const h = hiveBox(); if (x > h.x + h.w * 0.12 && x < h.x + h.w * 0.88 && y > h.y + h.h * 0.08 && y < h.y + h.h * 0.85) { state.place = { bld: 'hive', i: HIVE.i, j: HIVE.j, f: HIVE.f, from: 0 }; sfx.tap(); return; }
-    for (const h of ['nest', 'lab']) { const lb = houseBox(h), B = BLD[h](); if (x > lb.x && x < lb.x + lb.w && y > lb.y && y < lb.y + lb.h) { state.place = { bld: h, i: B.i, j: B.j, f: B.f, from: 0 }; sfx.tap(); return; } }
+    for (const h of ['nest', 'lab']) { if (!bldShown(h)) continue; const lb = houseBox(h), B = BLD[h](); if (x > lb.x && x < lb.x + lb.w && y > lb.y && y < lb.y + lb.h) { state.place = { bld: h, i: B.i, j: B.j, f: B.f, from: 0 }; sfx.tap(); return; } }
     return;
   }
   const dk = decoAt(x, y);
@@ -1959,8 +2135,8 @@ function worldTap(x, y) {
     return;
   }
   if (x > h.x + h.w * 0.12 && x < h.x + h.w * 0.88 && y > h.y + h.h * 0.08 && y < h.y + h.h * 0.85) { tapHive(); state.tab = 'upgrades'; return; } // the hive opens its upgrades
-  for (const h of ['nest', 'lab']) { // each house opens its research (or says its level)
-    const lb = houseBox(h); if (x > lb.x && x < lb.x + lb.w && y > lb.y && y < lb.y + lb.h) { if (houseOpen(h)) tapHouse(h); openHouse(h); return; }
+  for (const h of ['nest', 'lab']) { // each house opens its research; not bought yet, it is not on the map
+    if (!bldShown(h)) continue; const lb = houseBox(h); if (x > lb.x && x < lb.x + lb.w && y > lb.y && y < lb.y + lb.h) { if (houseOpen(h)) tapHouse(h); openHouse(h); return; }
   }
   const L = LOTS[state.lots], ij = toIJ(x, y);
   if (L && inRect(L, ij.i, ij.j)) { // the lot on sale opens its own panel, where it is sold
@@ -2914,8 +3090,8 @@ const shV = (kind, a, d) => tune['sh' + kind + a] ?? d;
 function shadowList() { // every shadow on the map: its kind, sprite, ground point, drawn width, ground point in the sprite and whether turned
   const L = [], mv = state.place && state.place.bld;
   if (mv !== 'hive') { const h = hiveBox(); L.push({ kind: 'Hive', n: 'hive', gx: h.x + h.w / 2, gy: h.y + h.h - 30, w: h.w, ay: (h.h - 30) / h.h, ax: 0.5, f: !!HIVE.f }); }
-  if (mv !== 'lab' && ok(IMG.greenhouse)) { const b = labBox(), k = ghK(), gh = GH.w * IMG.greenhouse.naturalHeight / IMG.greenhouse.naturalWidth; L.push({ kind: 'Lab', n: 'greenhouse', gx: b.bx, gy: b.by, w: GH.w, ay: GH.ay * k / gh, ax: GH.ax / GH.sw, f: !!LAB.f }); }
-  if (mv !== 'nest') { const b = nestBox(); L.push({ kind: 'Nest', n: 'struct-nest', gx: b.bx, gy: b.by, w: tune.nestWidth, ay: tune.nestGround, ax: 0.5, f: !!NEST.f }); }
+  if (mv !== 'lab' && bldShown('lab') && ok(IMG.greenhouse)) { const b = labBox(), k = ghK(), gh = GH.w * IMG.greenhouse.naturalHeight / IMG.greenhouse.naturalWidth; L.push({ kind: 'Lab', n: 'greenhouse', gx: b.bx, gy: b.by, w: GH.w, ay: GH.ay * k / gh, ax: GH.ax / GH.sw, f: !!LAB.f }); }
+  if (mv !== 'nest' && bldShown('nest')) { const b = nestBox(); L.push({ kind: 'Nest', n: 'struct-nest', gx: b.bx, gy: b.by, w: tune.nestWidth, ay: tune.nestGround, ax: 0.5, f: !!NEST.f }); }
   state.structs.forEach((t, k) => {
     if (state.place && state.place.struct && state.place.from === k) return;
     const A = structArt(t.id); if (!A) return; const g = stC(t);
@@ -2987,8 +3163,8 @@ function drawWorld() {
   state.structs.forEach((t, k) => { if (!(state.place && state.place.struct && state.place.from === k)) { const g = stC(t); items.push({ d: t.i + t.j + SZ(t.id), f: () => { drawStruct(t.id, g.x, g.y, 1 + Math.sin((t.pop || 0) * Math.PI) * 0.08, structLit(t), t); if (t.id === 'comb') drawCombCard(t, g); if (t.id === 'cellar') drawCellarCard(t, g); } }); } });
   const mv = state.place && state.place.bld; // the building being moved is drawn by drawPlacing
   if (mv !== 'hive') items.push({ d: HIVE.i + HIVE.j + 0.2, f: () => drawHive() });
-  if (mv !== 'lab') items.push({ d: LAB.i + LAB.j, f: () => drawLab() });
-  if (mv !== 'nest') items.push({ d: NEST.i + NEST.j, f: () => drawNest() });
+  if (mv !== 'lab' && bldShown('lab')) items.push({ d: LAB.i + LAB.j, f: () => drawLab() });
+  if (mv !== 'nest' && bldShown('nest')) items.push({ d: NEST.i + NEST.j, f: () => drawNest() });
   antItems(items); // each ant at its own depth: in front of its mound, behind whatever stands nearer
   items.sort((a, b) => a.d - b.d).forEach(it => it.f());
   if (devGrid) drawDevGridOver();
@@ -3353,9 +3529,18 @@ function drawPanelBody(tab) {
       lines.forEach((ln, n) => { let sz = 12; ctx.font = font(sz, 600); while (sz > 9 && ctx.measureText(ln).width > 92) ctx.font = font(--sz, 600); text(ln, 1060, y + (lines.length > 1 ? 32 + n * 14 : 40), sz, '#7a5a35', 'left', 600); });
       button(y);
     };
-    const gList = [...BUILDS.map(b => ({ b })), ...STRUCTS.map(d => ({ d }))], gPer = 5, gPg = pager('garden', gList.length, gPer, 486); // 5 a page: the Canteiro, then the structures
+    const gList = [...BUILDS.map(b => ({ b })), { h: 'lab' }, { h: 'nest' }, ...STRUCTS.map(d => ({ d }))], gPer = 5, gPg = pager('garden', gList.length, gPer, 486); // 5 a page: the Canteiro, the Estufa and the Ninho, then the structures
     const gShow = gList.slice(gPg * gPer, gPg * gPer + gPer), gY = it => 178 + gShow.indexOf(it) * 60;
     gShow.filter(it => it.b).map(it => it.b).forEach((b, k) => cardAt(gY(gShow.find(it => it.b === b)), (x, y) => icon(b.icon, x, y, 46), b.name, b.info(), y => btn(1158, y + 10, 84, 36, { label: b.room() > 0 || !s.lots ? 'Construir' : 'Máx', on: b.room() > 0, fn: b.fn, size: 13 })));
+    gShow.filter(it => it.h).forEach(it => { // the Estufa and the Ninho: bought here (honey and pollen), then Ver opens their research
+      const h = it.h, H = HOUSES[h], have = !!s.bought[h], c = houseCost(h), lvl = s.level < H.level(), noMission = !planCame(h);
+      cardAt(gY(it), (x, y) => h === 'lab' ? icon('greenhouse', x, y, 46) : drawStruct('nest', x, y + 18, 0.3, true, null, 0, true),
+        h === 'lab' ? 'Estufa' : 'Ninho', have ? `Nv ${bLv(h)}\n${h === 'lab' ? 'flores e adubos' : 'pesquisa abelhas'}` : h === 'lab' ? 'flores e adubos' : 'pesquisa abelhas',
+        y => have ? btn(1158, y + 10, 84, 36, { label: 'Ver', fn: () => openHouse(h), size: 15 })
+          : lvl ? btn(1158, y + 10, 84, 36, { parts: [['icon-lock', `Nv ${H.level()}`]], on: false, fn: () => openHouse(h), size: 14 })
+          : noMission ? btn(1158, y + 10, 84, 36, { parts: [['icon-lock', 'Missão']], on: false, fn: () => openHouse(h), size: 13 })
+          : btn(1158, y + 10, 84, 36, { parts: [['icon-honey', fmt(c.honey)]], on: s.honey >= c.honey && s.pollen >= c.pollen, fn: () => openHouse(h), size: 15 }));
+    });
     gShow.filter(it => it.d).map(it => it.d).forEach(d => {
       const t = d.multi ? null : structOf(d.id), c = structCost(d.id), full = d.multi && apiaries() >= tune.apiaryMax, locked = !t && d.level && s.level < d.level(), noMission = !structUnlocked(d.id);
       const info = d.multi ? `Abelhas ${s.bees.length}/${beeCap()}` : t && d.prod ? `Nv ${t.lv}\n${t.jobs.length}/${prodSlots(t)} ${t.id === 'cellar' ? 'barris' : 'fazendo'}` : t && d.noTank ? `Nv ${t.lv}\n${pct(awayTerms(t.lv).rate)}% fora` : t ? `Nv ${t.lv}\n${t.fuel > 0 ? d.eff(structFull(t)) : 'sem pólen'}` : d.what;
@@ -3396,7 +3581,10 @@ function drawPanelBody(tab) {
         const y = 290 + n * 28, j = t.jobs[n];
         rr(1012, y, 228, 22, 11); ctx.fillStyle = '#efe5d2'; ctx.fill();
         if (j) { const k = Math.min(1, 1 - j.left / j.total); if (k > 0.03) { rr(1012, y, 228 * k, 22, 11); ctx.fillStyle = '#e0a050'; ctx.fill(); }
-          text(`fermentando · ${fmtClock(j.left)}`, 1126, y + 12, 13, '#5a3a1a'); }
+          const ad = ads.on && adsLeftToday() > 0 && adWaitLeft('cellar', tune.adMeadWaitSeconds) <= 0; // the Android app: a tap on the row shows an ad
+          text(`fermentando · ${fmtClock(j.left)}`, ad ? 1020 : 1126, y + 12, 13, '#5a3a1a', ad ? 'left' : 'center');
+          if (ad) { rr(1150, y + 3, 86, 16, 8); ctx.fillStyle = ads.busy ? '#b9d8a6' : '#5cbf2a'; ctx.fill(); text(`▶ −${fmtTime(adMeadSkip(j))}`, 1193, y + 11.5, 11, '#fff', 'center', 600);
+            ui.push({ x: 1012, y, w: 228, h: 22, fn: () => adMead(n), label: 'Anúncio' }); } }
         else text('barril vazio', 1126, y + 12, 13, '#9a8a70', 'center', 600);
       }
       const c = cellarHoney(), can = t.jobs.length < slots && s.honey >= c && s.goods.comb >= tune.cellarCombs;
@@ -3590,15 +3778,21 @@ function drawPanelBody(tab) {
     panelTitle(H.title);
     bldStrip(h, 150);
     // what is running now
-    rr(1004, 196, 244, 50, 14); ctx.fillStyle = run ? '#eaf7ee' : '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = run ? '#9fd27a' : '#efd9ad'; ctx.stroke();
+    rr(1004, 196, 244, run && ads.on ? 54 : 50, 14); ctx.fillStyle = run ? '#eaf7ee' : '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = run ? '#9fd27a' : '#efd9ad'; ctx.stroke();
     if (h === 'lab') flask(1028, 221, 28, run ? '#7fd14a' : '#cfe8f2'); else icon('icon-bee', 1028, 221, 30);
     tip(h + '-now', 1004, 196, 244, 50, h === 'lab' ? 'Laboratório' : H.name, H.tip);
     if (run) {
       const r = RES_BY[run.id], k = Math.min(1, 1 - run.left / run.total);
       text(r.name, 1050, 208, 15, '#4a2f14', 'left'); text(fmtClock(run.left), 1238, 208, 14, '#2f7a12', 'right');
-      rr(1050, 218, 186, 10, 5); ctx.fillStyle = '#d8e6cc'; ctx.fill();
-      if (k > 0.02) { rr(1050, 218, 186 * k, 10, 5); ctx.fillStyle = '#5cbf2a'; ctx.fill(); }
-      text(h === 'lab' ? 'Toque na estufa para adiantar' : 'Toque no ninho para adiantar', 1050, 237, 11, '#5a7a45', 'left', 600);
+      const by = ads.on ? 215 : 218, bh = ads.on ? 8 : 10; // with the ad strip below, the bar is thinner and higher
+      rr(1050, by, 186, bh, bh / 2); ctx.fillStyle = '#d8e6cc'; ctx.fill();
+      if (k > 0.02) { rr(1050, by, 186 * k, bh, bh / 2); ctx.fillStyle = '#5cbf2a'; ctx.fill(); }
+      const wait = ads.on ? adWaitLeft(h) : 0, today = ads.on ? adsLeftToday() : 0;
+      if (ads.on && wait <= 0 && today > 0) { // the whole card is the ad button (the Android app only)
+        rr(1050, 227, 186, 16, 8); ctx.fillStyle = ads.busy ? '#b9d8a6' : '#5cbf2a'; ctx.fill();
+        text(`▶ Anúncio: −${fmtTime(adResearchSkip(run))}`, 1143, 235.5, 11, '#fff', 'center', 600);
+        ui.push({ x: 1004, y: 196, w: 244, h: 54, fn: () => adResearch(h), label: 'Anúncio' });
+      } else text(ads.on ? (today <= 0 ? 'Anúncios de hoje: volte amanhã' : `Próximo anúncio em ${fmtClock(wait)}`) : h === 'lab' ? 'Toque na estufa para adiantar' : 'Toque no ninho para adiantar', 1050, ads.on ? 235 : 237, 11, '#5a7a45', 'left', 600);
     } else { text('Nada pesquisando agora.', 1050, 212, 14, '#5a3a1a', 'left', 600); text('Escolha uma pesquisa:', 1050, 231, 13, '#7a5a35', 'left', 600); }
     const cat = H.cats.some(([id]) => id === s.labCat) ? s.labCat : H.cats[0][0];
     if (H.cats.length > 1) H.cats.forEach(([id, label], k) => {
@@ -3622,6 +3816,9 @@ function drawPanelBody(tab) {
       text(r.flower && done ? 'Pronta: plante num canteiro' : lv === 0 && !r.flower ? 'ainda sem efeito' : r.desc(lv), 1056, y + 32, 13, '#5a3a1a', 'left', 600);
       if (!r.flower && !done) text(`próximo: ${r.desc(lv + 1)}`, 1056, y + 47, 13, '#2f7a12', 'left', 600);
       if (done) btn(1016, y + 57, 220, 28, { label: r.flower ? 'Descoberta' : 'Completa', on: false, fn: () => {}, size: 16 });
+      else if (running && ads.on && adsLeftToday() > 0) { const wait = adWaitLeft(h); // an ad speeds it up (the Android app only)
+        btn(1016, y + 57, 220, 28, wait > 0 ? { label: `Anúncio em ${fmtClock(wait)}`, on: false, fn: () => {}, size: 15 }
+          : { parts: [[null, 'Anúncio'], ['icon-clock', `-${fmtTime(adResearchSkip(run))}`]], on: !ads.busy, fn: () => adResearch(h), size: 15, color: '#67c832', mid: '#52b026', dark: '#3e9418', fg: '#fff' }); }
       else if (running) btn(1016, y + 57, 220, 28, { label: `Pesquisando · ${fmtClock(run.left)}`, on: false, fn: () => {}, size: 15 });
       else if (locked) btn(1016, y + 57, 220, 28, { label: `Precisa Estufa Nv ${need}`, on: false, fn: () => startResearch(r.id), size: 15 });
       else if (capped) btn(1016, y + 57, 220, 28, { label: `Precisa ${h === 'lab' ? 'Estufa' : 'Ninho'} Nv ${bLv(h) + 1}`, on: false, fn: () => startResearch(r.id), size: 15 });
@@ -3672,13 +3869,9 @@ function drawModal() {
     if (m.sun >= 1) { text(`Relógio de Sol: +${fmt(m.sun)} mel`, cx, ly, 16, '#8a5a00', 'center', 600); ly += 24; }
     if (m.res) text(`Pesquisa pronta: ${m.res}`, cx, ly, 16, '#2f7a12', 'center', 600);
     const by = 456, k = tune.adAwayMult ?? 2;
-    if (m.adEnd) { // the stand-in ad: a few seconds, then the return pays k times
-      const left = (m.adEnd - performance.now()) / 1000;
-      if (left <= 0) payAway(m, k);
-      else { rr(cx - 230, by - 6, 460, 68, 16); ctx.fillStyle = '#3a3a48'; ctx.fill(); text(`Propaganda... ${Math.ceil(left)}`, cx, by + 18, 22, '#fff'); text('(simulada no protótipo)', cx, by + 44, 13, '#c9c9d6', 'center', 600); }
-    } else if (m.ad) {
+    if (m.ad && ads.on && adsLeftToday() > 0) { // an ad pays the return k times (the Android app only)
       btn(cx - 230, by, 220, 56, { label: 'Coletar', fn: () => payAway(m, 1), size: 22 });
-      btn(cx + 10, by, 220, 56, { label: `Propaganda ×${k}`, fn: () => { m.adEnd = performance.now() + tune.adFakeSeconds * 1000; sfx.tap(); }, size: 20, color: '#67c832', mid: '#52b026', dark: '#3e9418', fg: '#fff' });
+      btn(cx + 10, by, 220, 56, { label: `Anúncio ×${k}`, on: !ads.busy, fn: () => showAd(() => { if (state.modal === m) payAway(m, k); }), size: 20, color: '#67c832', mid: '#52b026', dark: '#3e9418', fg: '#fff' });
     } else btn(cx - 110, by, 220, 56, { label: 'Coletar', fn: () => payAway(m, 1), size: 24 });
   } else if (m.kind === 'goal') {
     card(x, 190, w, 320, 26);
@@ -3747,7 +3940,7 @@ function drawModal() {
 }
 function drawPlay() {
   ui = []; tips = [];
-  drawWorld(); drawDecoMenu(); drawHUD(); drawPanel(); drawTabs(); drawTip(); drawModal();
+  drawWorld(); drawDecoMenu(); drawHUD(); drawPanel(); drawTabs(); drawTip(); if (EDIT_LOGIN) drawLoginEditBar(); drawModal(); drawFakeAd();
 }
 
 // ---- Scenes ---------------------------------------------------------------------------
@@ -3802,7 +3995,7 @@ const scenes = {
   },
   login: {
     update(dt) {
-      LOGIN.t += dt;
+      LOGIN.t += dt; update(dt); // the garden behind keeps moving
       while (taps.length) { const t = taps.shift(), b = [...ui].reverse().find(u => t.x >= u.x && t.x <= u.x + u.w && t.y >= u.y && t.y <= u.y + u.h + 4); if (b) b.fn(); }
       if (cloudGate()) scene = 'loading'; // the bar is already full: it fades straight into the garden
     },
@@ -3946,10 +4139,10 @@ window.game = {
 
 reset();
 // the title screen shows a garden already growing, so it reads as the game
-state.plots[0].flower = 'daisy'; state.plots[1].flower = 'lavender'; state.bees.push(newBee(), newBee());
+showLoginGarden();
 preload();
 importFromLink();
-cloudInit();
+cloudInit(); adsInit();
 scene = params.get('scene') || 'loading';
 last = clock.now();
 if (document.fonts && document.fonts.load) document.fonts.load(font(20)).then(() => { if (params.get('manual') === '1') drawFrame(); });

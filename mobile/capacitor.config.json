@@ -1,0 +1,14 @@
+{
+  "appId": "com.beeagardener.game",
+  "appName": "Bee a Gardener",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#eef5fc"
+  },
+  "plugins": {
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": ["google.com"]
+    }
+  }
+}

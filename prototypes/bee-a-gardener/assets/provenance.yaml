@@ -809,3 +809,8 @@
   licence: {id: Apache-2.0}
   date: 2026-12-19
   ships: true
+- path: assets/login-garden.js
+  origin: you
+  tool: "built by the person in the game's own editor (?edit=login on localhost) and written by tools/dev-server.mjs: the garden and camera shown behind the login screen; null until saved"
+  date: 2026-12-19
+  ships: true

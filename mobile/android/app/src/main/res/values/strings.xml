@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Bee a Gardener</string>
+    <string name="title_activity_main">Bee a Gardener</string>
+    <string name="package_name">com.beeagardener.game</string>
+    <string name="custom_url_scheme">com.beeagardener.game</string>
+    <!-- AdMob app ID. This one is Google's test app: swap in the real one (AdMob > Apps > App settings) before publishing -->
+    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
+</resources>

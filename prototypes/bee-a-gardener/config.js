@@ -6,6 +6,7 @@
 // The first flowers started from the Unity FlowerDefinition values. Iteration 15 rebalanced the
 // flowers, the hive batch and lab flower research with a bot playing the real rules for 4 game
 // hours: a new flower every 5-15 minutes in the first hour, the lab's flowers through hour 3.
+// Iteration 166 made every research time and the Hidromel 4x longer, so a rewarded ad (Android app) is worth watching.
 window.CONFIG = {
   seed: 1, // every gameplay random call reads rng(), seeded from this (or ?seed= in the address)
   volume: { value: 0.5, min: 0, max: 1, step: 0.05 },
@@ -356,47 +357,47 @@ window.CONFIG = {
   labTimeGrowth: { value: 1.5, min: 1, max: 4, step: 0.05 },      // each level's time is this many times the last
   resChamomileHoney: { value: 60, min: 0, max: 100000, step: 10 },
   resChamomilePollen: { value: 40, min: 0, max: 100000, step: 10 },
-  resChamomileTime: { value: 60, min: 1, max: 86400, step: 5 },
+  resChamomileTime: { value: 240, min: 1, max: 86400, step: 5 },
   resTulipHoney: { value: 800, min: 0, max: 100000, step: 10 },
   resTulipPollen: { value: 200, min: 0, max: 100000, step: 10 },
-  resTulipTime: { value: 240, min: 1, max: 86400, step: 5 },
+  resTulipTime: { value: 960, min: 1, max: 86400, step: 5 },
   resCloverHoney: { value: 1500, min: 0, max: 1000000, step: 10 },
   resCloverPollen: { value: 400, min: 0, max: 1000000, step: 10 },
-  resCloverTime: { value: 300, min: 1, max: 86400, step: 5 },
+  resCloverTime: { value: 1200, min: 1, max: 86400, step: 5 },
   resLilyHoney: { value: 5000, min: 0, max: 1000000, step: 10 },
   resLilyPollen: { value: 1200, min: 0, max: 1000000, step: 10 },
-  resLilyTime: { value: 600, min: 1, max: 86400, step: 5 },
+  resLilyTime: { value: 2400, min: 1, max: 86400, step: 5 },
   resFoxgloveHoney: { value: 15000, min: 0, max: 1000000, step: 10 },
   resFoxglovePollen: { value: 3000, min: 0, max: 1000000, step: 10 },
-  resFoxgloveTime: { value: 900, min: 1, max: 86400, step: 5 },
+  resFoxgloveTime: { value: 3600, min: 1, max: 86400, step: 5 },
   resOrchidHoney: { value: 30000, min: 0, max: 1000000, step: 10 },
   resOrchidPollen: { value: 5000, min: 0, max: 1000000, step: 10 },
-  resOrchidTime: { value: 1200, min: 1, max: 86400, step: 5 },
+  resOrchidTime: { value: 4800, min: 1, max: 86400, step: 5 },
   // Fertilizers
   resNectarHoney: { value: 150, min: 0, max: 100000, step: 10 },
   resNectarPollen: { value: 60, min: 0, max: 100000, step: 10 },
-  resNectarTime: { value: 45, min: 1, max: 86400, step: 5 },
+  resNectarTime: { value: 180, min: 1, max: 86400, step: 5 },
   fertNectar: { value: 0.10, min: 0, max: 1, step: 0.01 },        // +nectar per visit, every flower, per level
   resRechargeHoney: { value: 200, min: 0, max: 100000, step: 10 },
   resRechargePollen: { value: 80, min: 0, max: 100000, step: 10 },
-  resRechargeTime: { value: 60, min: 1, max: 86400, step: 5 },
+  resRechargeTime: { value: 240, min: 1, max: 86400, step: 5 },
   fertRecharge: { value: 0.06, min: 0, max: 0.2, step: 0.01 },    // recharge time multiplier is (1 - this) per level
   resPollenHoney: { value: 120, min: 0, max: 100000, step: 10 },
   resPollenPollen: { value: 40, min: 0, max: 100000, step: 10 },
-  resPollenTime: { value: 45, min: 1, max: 86400, step: 5 },
+  resPollenTime: { value: 180, min: 1, max: 86400, step: 5 },
   fertPollen: { value: 0.12, min: 0, max: 1, step: 0.01 },        // +pollen per visit, every flower, per level
   // Bee techniques
   resWingsHoney: { value: 180, min: 0, max: 100000, step: 10 },
   resWingsPollen: { value: 70, min: 0, max: 100000, step: 10 },
-  resWingsTime: { value: 50, min: 1, max: 86400, step: 5 },
+  resWingsTime: { value: 200, min: 1, max: 86400, step: 5 },
   techWings: { value: 0.08, min: 0, max: 1, step: 0.01 },         // +flight speed per level
   resBasketHoney: { value: 250, min: 0, max: 100000, step: 10 },
   resBasketPollen: { value: 100, min: 0, max: 100000, step: 10 },
-  resBasketTime: { value: 70, min: 1, max: 86400, step: 5 },
+  resBasketTime: { value: 280, min: 1, max: 86400, step: 5 },
   techBasket: { value: 0.10, min: 0, max: 1, step: 0.01 },        // +cargo (nectar and pollen) per level
   resGatherHoney: { value: 160, min: 0, max: 100000, step: 10 },
   resGatherPollen: { value: 60, min: 0, max: 100000, step: 10 },
-  resGatherTime: { value: 50, min: 1, max: 86400, step: 5 },
+  resGatherTime: { value: 200, min: 1, max: 86400, step: 5 },
   techGather: { value: 0.07, min: 0, max: 0.2, step: 0.01 },      // time on a flower multiplier is (1 - this) per level
 
   // ---- Missions: ten per chapter; closing a chapter needs them all claimed and resets nothing ----
@@ -513,7 +514,7 @@ window.CONFIG = {
   cellarCombs: { value: 2, min: 1, max: 20, step: 1 },         // Favos one Hidromel takes
   cellarHoney: { value: 10000, min: 10, max: 1e8, step: 10 },  // honey one Hidromel takes in chapter 1
   cellarHoneyGrowth: { value: 3, min: 1, max: 10, step: 0.1 }, // ...x this for every chapter closed (as the Favo's price grows)
-  cellarTime: { value: 1800, min: 5, max: 86400, step: 5 },    // seconds one Hidromel ferments at Nv 1 (also while away)
+  cellarTime: { value: 7200, min: 5, max: 86400, step: 5 },    // seconds one Hidromel ferments at Nv 1 (also while away)
   cellarTimeLevel: { value: 0.88, min: 0.3, max: 1, step: 0.01 }, // ...x this for every level past 1
   cellarWidth: { value: 200, min: 40, max: 400, step: 1 },     // its art's drawn width (assets/struct-cellar.png)
   cellarCells: { value: 2, min: 1, max: 3, step: 1 },          // ...the square of cells it takes on the ground (2: 2x2)
@@ -548,15 +549,25 @@ window.CONFIG = {
   offlineMinSeconds: { value: 60, min: 0, max: 3600, step: 10 }, // shorter absences show nothing
   adAwayMult: { value: 2, min: 1, max: 5, step: 0.25 },          // watching an ad on the return screen multiplies that return's honey and pollen
   adAwayMinMinutes: { value: 10, min: 0, max: 240, step: 1 },    // ...the button shows only after an absence this long
-  adFakeSeconds: { value: 3, min: 0.5, max: 30, step: 0.5 },     // ...the stand-in ad lasts this long (no real ads in the prototype)
+  adFakeSeconds: { value: 3, min: 0.5, max: 30, step: 0.5 },     // ...the stand-in ad (localhost, ?ads=fake) lasts this long; real ads only play in the Android app
+  // An ad speeds up a running research of the Estufa or the Ninho: it takes off adResearchMinutes, or adResearchShare
+  // of the time left if that is more; then that house waits adResearchWaitSeconds (real time) before the next ad.
+  adResearchMinutes: { value: 30, min: 1, max: 240, step: 1 },
+  adResearchShare: { value: 0.5, min: 0, max: 1, step: 0.05 },
+  adResearchWaitSeconds: { value: 300, min: 0, max: 3600, step: 30 },
+  // The same for one barrel of Hidromel in the Adega (one barrel per ad; then the Adega waits adMeadWaitSeconds)
+  adMeadMinutes: { value: 30, min: 1, max: 240, step: 1 },
+  adMeadShare: { value: 0.5, min: 0, max: 1, step: 0.05 },
+  adMeadWaitSeconds: { value: 300, min: 0, max: 3600, step: 30 },
+  adDailyMax: { value: 20, min: 1, max: 100, step: 1 },          // ads that pay a reward per day on one device (all places together), counted by the player's calendar day
   saveEvery: { value: 5, min: 1, max: 60, step: 1 },             // game seconds between autosaves
   cloudSyncSeconds: { value: 30, min: 5, max: 300, step: 5 },    // seconds between pushes of the save to the Google account (Firestore); also on closing
 
   // ---- Scenery layout: where each building and tree stands (tile i, tile j) and its drawn width
   // in px. Move them in the tweak panel (` key, or ?tune): "Mover objetos" drags them on the island.
   // hiveI/J and labI/J are where the hive and the greenhouse start: once the player moves one (Mover), the save keeps its place.
-  hiveI: { value: 1.01, min: -1, max: 7, step: 0.01 },
-  hiveJ: { value: 0.99, min: -1, max: 5.5, step: 0.01 },
+  hiveI: { value: 1.44, min: -1, max: 7, step: 0.01 },
+  hiveJ: { value: 1.26, min: -1, max: 5.5, step: 0.01 },
   hiveWidth: { value: 230, min: 40, max: 400, step: 1 },
   hiveChimneyX: { value: 0.23, min: 0, max: 1, step: 0.005 },    // where the chimney's mouth is in the hive's sprite (share of its width, from the left)
   hiveChimneyY: { value: 0.07, min: 0, max: 1, step: 0.005 },    // ...and of its height, from the top
@@ -566,11 +577,11 @@ window.CONFIG = {
   smokeDrift: { value: 18, min: -80, max: 80, step: 1 },          // how far the wind carries it to the right, in px
   smokeSize: { value: 11, min: 2, max: 30, step: 0.5 },            // its size, in px, when it leaves the chimney (it grows as it rises)
   smokeAlpha: { value: 0.8, min: 0, max: 1, step: 0.05 },
-  labI: { value: 0.43, min: -1, max: 7, step: 0.01 },          // the Research Lab greenhouse
-  labJ: { value: 5.5, min: -1, max: 7, step: 0.01 },
+  labI: { value: 0.79, min: -1, max: 7, step: 0.01 },          // the Research Lab greenhouse
+  labJ: { value: 4.31, min: -1, max: 7, step: 0.01 },
   labWidth: { value: 215, min: 40, max: 400, step: 1 },
-  nestI: { value: 2.5, min: -1, max: 7, step: 0.01 },            // the Ninho de Operárias (bee research)
-  nestJ: { value: 0.5, min: -1, max: 5.5, step: 0.01 },
+  nestI: { value: 3.51, min: -1, max: 7, step: 0.01 },            // the Ninho de Operárias (bee research)
+  nestJ: { value: 0.45, min: -1, max: 5.5, step: 0.01 },
   nestWidth: { value: 96, min: 40, max: 300, step: 1 },          // ...its art's drawn width
   nestGround: { value: 0.86, min: 0.5, max: 1, step: 0.01 },        // ...the height in its frame where it touches the ground (0 top, 1 bottom)
   hiveCells: { value: 2, min: 1, max: 4, step: 1 },              // the hive's square of whole cells on the grid, on a side
