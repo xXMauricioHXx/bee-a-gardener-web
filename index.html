@@ -36,7 +36,7 @@ const tune = new Proxy({}, { get: (_, k) => CONFIG[k] && CONFIG[k].value }); // 
 // (an undefined alpha makes a colour the canvas refuses, and the frame stops half drawn). Same values as config.js.
 const CONFIG_FALLBACK = { shadowAlpha: 0.25, shadowBlur: 5, shadowShear: 0.7, shadowSquash: 0.45, loadMinSeconds: 0.8, breathAmp: 0.012, breathSpeed: 1.6, dripSeconds: 3.5, dripFall: 5, glintSeconds: 7, glintAlpha: 0.55, doorBeeSeconds: 2.6,
   butterflies: 4, butterflySeconds: 6, petals: 7, petalSeconds: 7, petalDrift: 260, petalFall: 90,
-  treeFx: 1, treeFxSeconds: 4.5, treeFxDrift: 40, treeFxMax: 40, treeFxSize: 1.7, poolAlpha: 0.9, poolRippleSeconds: 2.4, decoTotalGrowth: 1.1, ants: 7, antSpeed: 14, antSize: 1, antReach: 4, antMax: 60, legendGlow: 0.75 };
+  treeFx: 1, treeFxSeconds: 4.5, treeFxDrift: 40, treeFxMax: 40, treeFxSize: 1.7, poolAlpha: 0.9, poolRippleSeconds: 2.4, decoTotalGrowth: 1.1, ants: 7, antSpeed: 14, antSize: 1, antReach: 4, antMax: 60, legendGlow: 0.75, lotusSparks: 9, lotusSparkSeconds: 2.6, lotusSparkSize: 1, crystalShards: 8, crystalShardSeconds: 3.4, crystalShardSize: 1, moonBits: 6, moonBitSeconds: 4, moonBitSize: 1.3 };
 for (const [k, v] of Object.entries(CONFIG_FALLBACK)) if (!CONFIG[k]) CONFIG[k] = { value: v, min: 0, max: Math.max(1, v * 4), step: v >= 10 ? 1 : 0.01 };
 const STEP = 1 / 60;            // simulation step in seconds; motion is per second, never per frame
 const W = 1280, H = 720;        // logical size
@@ -129,7 +129,8 @@ const IMG = {};
   'tree-oak', 'tree-apple', 'tree-cherry', 'tree-autumn', 'tree-lemon', 'tree-orange', 'tree-pine', 'tree-willow', 'tree-jacaranda',
   'rock-heap', 'rock-stack', 'rock-moss', 'rock-mushroom', 'rock-ivy', 'rock-flowers', 'rock-mossslab', 'rock-crystal', 'rock-pool', 'rock-dolmen',
   'deco-tulips', 'deco-lavender', 'deco-sunflowers', 'deco-bluebells', 'deco-poppies', 'deco-marigolds',
-  'deco-oxeye', 'deco-clover', 'deco-violet', 'deco-forgetmenot', 'deco-buttercup', 'deco-primrose'].forEach(n => {
+  'deco-oxeye', 'deco-clover', 'deco-violet', 'deco-forgetmenot', 'deco-buttercup', 'deco-primrose',
+  'icon-mead', 'icon-fert-nectar', 'icon-fert-recharge', 'icon-fert-pollen', 'flower-lotus', 'flower-crystal', 'flower-moon', 'anthill'].forEach(n => {
   const im = new Image(); im.src = (window.SPRITES && SPRITES[n]) || `assets/${n}.png`; IMG[n] = im;
 });
 /** Draws an icon in code once (128x128) and keeps it as an image, so icon() and buttons use it like the others. */
@@ -138,54 +139,84 @@ function codeIcon(n, draw, w = 128, h = 128) {
   const im = new Image(); im.src = c.toDataURL(); IMG[n] = im;
 }
 const hexPath = (g, cx, cy, r) => { g.beginPath(); for (let n = 0; n < 6; n++) { const a = Math.PI / 6 + n * Math.PI / 3; g[n ? 'lineTo' : 'moveTo'](cx + r * Math.cos(a), cy + r * Math.sin(a)); } g.closePath(); };
-// icon-mead (the Hidromel): an amber bottle with a cork and a honeycomb label, drawn in code
-codeIcon('icon-mead', g => {
-  g.lineJoin = 'round'; g.lineWidth = 6; g.strokeStyle = '#6a3a0a';
-  g.beginPath(); g.moveTo(52, 22); g.lineTo(76, 22); g.lineTo(76, 44); g.quadraticCurveTo(102, 56, 102, 82); g.lineTo(102, 108); g.quadraticCurveTo(102, 122, 88, 122);
-  g.lineTo(40, 122); g.quadraticCurveTo(26, 122, 26, 108); g.lineTo(26, 82); g.quadraticCurveTo(26, 56, 52, 44); g.closePath();
-  const gr = g.createLinearGradient(26, 0, 102, 0); gr.addColorStop(0, '#f7a93a'); gr.addColorStop(1, '#c4620e'); g.fillStyle = gr; g.fill(); g.stroke();
-  g.fillStyle = 'rgba(255,244,200,0.6)'; g.beginPath(); g.moveTo(36, 74); g.quadraticCurveTo(40, 62, 50, 56); g.lineTo(52, 62); g.quadraticCurveTo(44, 68, 42, 78); g.lineTo(42, 110); g.lineTo(36, 110); g.closePath(); g.fill();
-  g.fillStyle = '#c08a58'; g.beginPath(); g.roundRect(48, 6, 32, 20, 5); g.fill(); g.lineWidth = 5; g.stroke();
-  g.fillStyle = '#fff1c9'; g.beginPath(); g.roundRect(42, 80, 44, 30, 7); g.fill(); g.lineWidth = 4; g.stroke();
-  hexPath(g, 64, 95, 9); g.fillStyle = '#f5b52a'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#b8690a'; g.stroke();
-});
-// ---- Legendary flowers: placeholder art drawn in code, until your images come (then: add flower-<id> to the list above, drop its codeFlower line) ----
-/** A flower drawn in code: a stem, two leaves and `petals` petals of `col` around a `mid` heart; `extra` adds its own touch. */
-function codeFlower(n, { petals, col, edge, mid, len = 26, wide = 13, extra }) {
-  codeIcon(n, g => {
-    g.lineCap = 'round'; g.strokeStyle = '#3f8a1e'; g.lineWidth = 7; g.beginPath(); g.moveTo(64, 124); g.quadraticCurveTo(60, 96, 64, 66); g.stroke();
-    g.fillStyle = '#5cbf2a'; g.strokeStyle = '#2f6a10'; g.lineWidth = 3;
-    [[-1, 100], [1, 88]].forEach(([d, y]) => { g.beginPath(); g.ellipse(64 + d * 16, y, 16, 7, d * -0.5, 0, Math.PI * 2); g.fill(); g.stroke(); });
-    for (let k = 0; k < petals; k++) {
-      g.save(); g.translate(64, 50); g.rotate(k * Math.PI * 2 / petals); g.beginPath(); g.ellipse(0, -len * 0.75, wide, len, 0, 0, Math.PI * 2);
-      g.fillStyle = col; g.fill(); g.lineWidth = 3; g.strokeStyle = edge; g.stroke(); g.restore();
-    }
-    g.beginPath(); g.arc(64, 50, 12, 0, Math.PI * 2); g.fillStyle = mid; g.fill(); g.lineWidth = 3; g.strokeStyle = edge; g.stroke();
-    if (extra) extra(g);
-  });
+/** The Lótus Dourada's golden sparks: little four-point stars that rise out of its blooms, twinkle and fade (looks only). */
+function lotusSparks(cx, by, fw, fh, seed) {
+  const N = Math.round(tune.lotusSparks), L = tune.lotusSparkSeconds; if (N < 1 || !(L > 0)) return;
+  ctx.save();
+  for (let n = 0; n < N; n++) {
+    const u = (state.t / L + hf(seed, n)) % 1, lap = Math.floor(state.t / L + hf(seed, n)); // each spark starts again from a new place every lap
+    const x = cx + (hf(seed * 7 + lap, n) - 0.5) * fw * 0.85 + Math.sin(state.t * 1.7 + n * 2.3) * 5;
+    const y = by - fh * (0.35 + hf(seed * 11 + lap, n + 40) * 0.35) - u * fh * 0.7;
+    const r = (3.6 + hf(seed, n + 80) * 2.6) * tune.lotusSparkSize * (0.75 + 0.25 * Math.sin(state.t * 9 + n * 1.3)), a = Math.sin(u * Math.PI);
+    ctx.globalAlpha = a; ctx.translate(x, y); ctx.rotate(u * 1.5);
+    ctx.fillStyle = 'rgba(255,214,60,0.35)'; ctx.beginPath(); ctx.arc(0, 0, r * 1.9, 0, Math.PI * 2); ctx.fill(); // a soft glow around it
+    ctx.fillStyle = '#ffd23a'; ctx.strokeStyle = 'rgba(140,90,6,0.9)'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); // a four-point star: long points, narrow waist
+    for (let k = 0; k < 8; k++) { const ang = k * Math.PI / 4, rr2 = k % 2 ? r * 0.35 : r * 1.6; ctx[k ? 'lineTo' : 'moveTo'](Math.cos(ang) * rr2, Math.sin(ang) * rr2); }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff8d0'; ctx.beginPath(); ctx.arc(0, 0, r * 0.35, 0, Math.PI * 2); ctx.fill();
+    ctx.rotate(-u * 1.5); ctx.translate(-x, -y);
+  }
+  ctx.restore();
 }
-codeFlower('flower-lotus', { petals: 8, col: '#ffd34a', edge: '#b8780a', mid: '#fff3b0', len: 24, wide: 11 });
-codeFlower('flower-crystal', { petals: 6, col: 'rgba(170,225,255,0.92)', edge: '#3a8ab8', mid: '#ffffff', len: 25, wide: 12,
-  extra: g => { g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 3; [[44, 22], [86, 30], [92, 64]].forEach(([x, y]) => { g.beginPath(); g.moveTo(x - 6, y); g.lineTo(x + 6, y); g.moveTo(x, y - 6); g.lineTo(x, y + 6); g.stroke(); }); } });
-codeFlower('flower-moon', { petals: 7, col: '#e8e4ff', edge: '#5a4a9a', mid: '#9a8ae0', len: 24, wide: 11,
-  extra: g => { g.fillStyle = '#ffe680'; g.beginPath(); g.arc(98, 20, 13, 0, Math.PI * 2); g.fill(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.arc(104, 15, 11, 0, Math.PI * 2); g.fillStyle = '#000'; g.fill(); g.globalCompositeOperation = 'source-over'; } });
+/** The Rosa-de-Cristal's shards: little ice-blue crystal diamonds that float up out of its roses, turning so their faces catch the light, with a white glint now and then (looks only). */
+function crystalShards(cx, by, fw, fh, seed) {
+  const N = Math.round(tune.crystalShards), L = tune.crystalShardSeconds; if (N < 1 || !(L > 0)) return;
+  ctx.save();
+  for (let n = 0; n < N; n++) {
+    const v = state.t / L + hf(seed + 500, n), u = v % 1, lap = Math.floor(v);
+    const x = cx + (hf(seed * 13 + lap, n) - 0.5) * fw * 0.9 + Math.sin(state.t * 1.1 + n * 1.9) * 7;
+    const y = by - fh * (0.45 + hf(seed * 17 + lap, n + 40) * 0.35) - u * fh * 0.55;
+    const r = (3.4 + hf(seed + 500, n + 80) * 2.4) * tune.crystalShardSize, a = Math.sin(u * Math.PI);
+    const turn = Math.cos(state.t * 2.4 + n * 2.1); // turning: the diamond narrows and widens, its face goes light and dark
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y);
+    ctx.fillStyle = 'rgba(170,220,255,0.3)'; ctx.beginPath(); ctx.arc(0, 0, r * 1.7, 0, Math.PI * 2); ctx.fill(); // a cold glow
+    ctx.scale(0.35 + 0.65 * Math.abs(turn), 1);
+    ctx.beginPath(); ctx.moveTo(0, -r * 1.5); ctx.lineTo(r * 0.8, 0); ctx.lineTo(0, r * 1.5); ctx.lineTo(-r * 0.8, 0); ctx.closePath();
+    ctx.fillStyle = turn > 0 ? '#c8ecff' : '#8cc8f0'; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(40,100,160,0.85)'; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -r * 1.5); ctx.lineTo(r * 0.8, 0); ctx.lineTo(0, 0); ctx.closePath(); ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fill(); // the lit facet
+    ctx.restore();
+    const g = Math.max(0, Math.sin(state.t * 3 + n * 4.7) - 0.85) / 0.15; // a glint: a white cross that flashes now and then
+    if (g > 0) {
+      ctx.save(); ctx.globalAlpha = a * g; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6; ctx.lineCap = 'round'; const k2 = r * 1.6;
+      ctx.beginPath(); ctx.moveTo(x - k2, y); ctx.lineTo(x + k2, y); ctx.moveTo(x, y - k2); ctx.lineTo(x, y + k2); ctx.stroke(); ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+/** A crescent moon of radius r at (x, y): the disc minus a second disc shifted up and to the right, as one closed path (fill and stroke it). */
+function crescentPath(x, y, r) {
+  const d = r * 0.62, r2 = r * 0.84, ang = -0.6, ix = (d * d + r * r - r2 * r2) / (2 * d), ih = Math.sqrt(Math.max(0, r * r - ix * ix));
+  const th = Math.atan2(ih, ix), ph = Math.atan2(ih, ix - d), cx = x + Math.cos(ang) * d, cy = y + Math.sin(ang) * d;
+  ctx.beginPath(); ctx.arc(x, y, r, ang + th, ang - th + Math.PI * 2); // the outer edge, the long way round
+  ctx.arc(cx, cy, r2, ang - ph, ang + ph, true); ctx.closePath(); // the inner edge, through the cut disc's side facing the middle
+}
+/** The Flor-da-Lua's little moons: pale crescents that float up out of its blooms, rocking gently, brighter at night when it pays double (looks only). */
+function moonBits(cx, by, fw, fh, seed) {
+  const N = Math.round(tune.moonBits), L = tune.moonBitSeconds; if (N < 1 || !(L > 0)) return;
+  const night = legendMult('moon') > 1;
+  ctx.save();
+  for (let n = 0; n < N; n++) {
+    const v = state.t / L + hf(seed + 900, n), u = v % 1, lap = Math.floor(v);
+    const x = cx + (hf(seed * 19 + lap, n) - 0.5) * fw * 0.9 + Math.sin(state.t * 0.9 + n * 2.7) * 8;
+    const y = by - fh * (0.4 + hf(seed * 23 + lap, n + 40) * 0.35) - u * fh * 0.6;
+    const r = (4 + hf(seed + 900, n + 80) * 2.5) * tune.moonBitSize, a = Math.sin(u * Math.PI) * (night ? 1 : 0.8);
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.rotate(-0.5 + Math.sin(state.t * 1.6 + n) * 0.35); // rocking like a little boat
+    ctx.fillStyle = night ? 'rgba(255,240,170,0.4)' : 'rgba(220,225,255,0.3)'; ctx.beginPath(); ctx.arc(0, 0, r * 1.8, 0, Math.PI * 2); ctx.fill(); // its soft light
+    crescentPath(0, 0, r);
+    ctx.fillStyle = night ? '#ffe680' : '#eef0ff'; ctx.fill(); ctx.lineWidth = 1.3; ctx.strokeStyle = night ? 'rgba(154,106,8,0.85)' : 'rgba(90,90,150,0.8)'; ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+}
 /** A soft golden halo behind a legendary flower, breathing slowly. */
 function legendGlow(cx, cy, r) {
   const a = tune.legendGlow * (0.8 + 0.2 * Math.sin(state.t * 2.5)), gr = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
   gr.addColorStop(0, `rgba(255,214,60,${a})`); gr.addColorStop(0.55, `rgba(255,214,60,${a * 0.55})`); gr.addColorStop(1, 'rgba(255,214,60,0)');
   ctx.save(); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
 }
-// anthill (the Formigueiro decoration): a little mound of earth with a dark hole in front, drawn in code (128x72)
-codeIcon('anthill', g => {
-  const gr = g.createLinearGradient(30, 12, 100, 68); gr.addColorStop(0, '#d9a066'); gr.addColorStop(1, '#8f5d2e'); g.fillStyle = gr;
-  g.beginPath(); g.moveTo(6, 64); g.bezierCurveTo(22, 40, 40, 10, 64, 10); g.bezierCurveTo(88, 10, 106, 40, 122, 64); g.ellipse(64, 64, 58, 7, 0, 0, Math.PI); g.closePath(); g.fill();
-  g.fillStyle = 'rgba(255,230,190,0.35)'; g.beginPath(); g.ellipse(50, 26, 16, 8, -0.4, 0, Math.PI * 2); g.fill(); // the sunny side
-  g.fillStyle = '#7a4a20'; [[30, 50], [44, 38], [80, 30], [96, 48], [58, 44], [72, 52], [20, 60], [108, 60]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 2.2, 0, Math.PI * 2); g.fill(); }); // grains
-  g.fillStyle = '#c48a52'; [[14, 68], [114, 67], [36, 70], [92, 70]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 3, 0, Math.PI * 2); g.fill(); }); // crumbs around it
-  g.fillStyle = '#2a1608'; g.beginPath(); g.ellipse(64, 56, 11, 6, 0, 0, Math.PI * 2); g.fill();
-  g.strokeStyle = '#b37a44'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(64, 55, 13, 7, 0, Math.PI * 1.05, Math.PI * 1.95); g.stroke(); // the hole's rim
-}, 128, 72);
-const ANT_HOLE = { x: 0.5, y: 0.78 }; // where the ants come out, as a share of the anthill sprite's box
+// icon-mead (the Hidromel), flower-lotus, flower-crystal, flower-moon and anthill (the Formigueiro) are your art: assets/*.png
+const ANT_HOLE = { x: 0.37, y: 0.7 }; // where the ants come out, as a share of the anthill sprite's box: the floor of its dark hole
 // icon-comb (the Favo) is your art: assets/icon-comb.png
 // icon-seal (the Selo) is your art too: assets/icon-seal.png
 const ok = im => im && im.complete && im.naturalWidth > 0;
@@ -301,7 +332,7 @@ const DECOS = [ // sprite, name, category, drawn width
   { id: 'wild-pink', name: 'Florzinhas rosa', cat: 'flowers', w: 34, old: true },
   // rocks are priced by size: key names the price they share (a flower patch, a bush or a tree)
   // your art: references/pedras-2.png (transparent) and references/pedras-1.jpeg (white paper, cut in code)
-  { id: 'anthill', name: 'Formigueiro', cat: 'rocks', w: 46, key: 'Flower' },   // drawn in code; its ants walk to the nearest bed
+  { id: 'anthill', name: 'Formigueiro', cat: 'rocks', w: 52, key: 'Flower' },   // its ants walk to the nearest bed
   { id: 'rock-heap', name: 'Monte de pedras', cat: 'rocks', w: 60, key: 'Flower' },
   { id: 'rock-stack', name: 'Pedras empilhadas', cat: 'rocks', w: 52, key: 'Bush' },
   { id: 'rock-moss', name: 'Pedra com musgo', cat: 'rocks', w: 64, key: 'Bush' },
@@ -729,9 +760,9 @@ const RES = [
   { id: 'lily', cat: 'flowers', key: 'Lily', name: 'Lírio', flower: 'lily', desc: () => 'Flor nova · néctar e pólen' },
   { id: 'foxglove', cat: 'flowers', key: 'Foxglove', name: 'Dedaleira', flower: 'foxglove', desc: () => 'Flor nova · néctar de sobra' },
   { id: 'orchid', cat: 'flowers', key: 'Orchid', name: 'Orquídea', flower: 'orchid', desc: () => 'Flor nova · a mais rica de todas' },
-  { id: 'nectar', cat: 'fert', key: 'Nectar', name: 'Adubo de néctar', icon: 'icon-nectar', desc: l => `+${pct(l * tune.fertNectar)}% néctar` },
-  { id: 'recharge', cat: 'fert', key: 'Recharge', name: 'Adubo de recarga', icon: 'icon-clock', desc: l => `recarga −${pct(1 - Math.pow(1 - tune.fertRecharge, l))}%` },
-  { id: 'pollen', cat: 'fert', key: 'Pollen', name: 'Adubo de pólen', icon: 'icon-pollen', desc: l => `+${pct(l * tune.fertPollen)}% pólen` },
+  { id: 'nectar', cat: 'fert', key: 'Nectar', name: 'Adubo de néctar', icon: 'icon-fert-nectar', desc: l => `+${pct(l * tune.fertNectar)}% néctar` },
+  { id: 'recharge', cat: 'fert', key: 'Recharge', name: 'Adubo de recarga', icon: 'icon-fert-recharge', desc: l => `recarga −${pct(1 - Math.pow(1 - tune.fertRecharge, l))}%` },
+  { id: 'pollen', cat: 'fert', key: 'Pollen', name: 'Adubo de pólen', icon: 'icon-fert-pollen', desc: l => `+${pct(l * tune.fertPollen)}% pólen` },
   { id: 'wings', cat: 'bees', key: 'Wings', name: 'Asas ligeiras', icon: 'icon-bee', desc: l => `+${pct(l * tune.techWings)}% velocidade` },
   { id: 'basket', cat: 'bees', key: 'Basket', name: 'Cestinha maior', icon: 'icon-basket', desc: l => `+${pct(l * tune.techBasket)}% carga` },
   { id: 'gather', cat: 'bees', key: 'Gather', name: 'Coleta ágil', icon: 'icon-gather', desc: l => `coleta −${pct(1 - Math.pow(1 - tune.techGather, l))}%` },
@@ -2325,12 +2356,15 @@ function drawPlot(p, k) { // the bed, its selection, price and flower
       if (legendMult(p.flower) > 1) { // a little crescent above it: a gold disc with a second one cut out
         const mx = c.x + fw * 0.4, my = c.y - fh * 0.9;
         ctx.save(); ctx.globalAlpha = 0.8 + 0.2 * Math.sin(state.t * 3); ctx.fillStyle = '#ffe680'; ctx.strokeStyle = '#9a6a08'; ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.arc(mx, my, 13, 0, Math.PI * 2); ctx.arc(mx + 7, my - 5, 11, 0, Math.PI * 2, true); ctx.fill('evenodd'); ctx.stroke(); ctx.restore();
+        crescentPath(mx, my, 13); ctx.fill(); ctx.stroke(); ctx.restore();
       }
     }
     ctx.save(); ctx.translate(c.x, c.y + 12); ctx.rotate(sway); ctx.scale(grow, grow);
     if (rech) ctx.globalAlpha = 0.6;
     img(f, -fw / 2, -fh, fw, fh); ctx.restore();
+    if (p.flower === 'lotus') lotusSparks(c.x, c.y + 12, fw, fh * grow, k);
+    if (p.flower === 'crystal') crystalShards(c.x, c.y + 12, fw, fh * grow, k);
+    if (p.flower === 'moon') moonBits(c.x, c.y + 12, fw, fh * grow, k);
     if (rech) { // a small clock ring while the flower refills
       const r = Math.max(0, 1 - p.recharge / rechargeOf(p.flower)), x = c.x + 30, y = c.y - 58;
       ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,247,230,0.95)'; ctx.fill();
@@ -2749,10 +2783,10 @@ function shadowAt(s, g = ctx) {
   g.transform(1, 0, -tune.shadowShear, -tune.shadowSquash, 0, 0); // flipped onto the ground in front: the light comes from behind, high up
 }
 /** Lays one shadow (from shadowList) on the ground: the sprite's blurred silhouette, kept. */
-function castShadow(s) {
+function castShadow(s, g = ctx) {
   const c = shadowSprite(s.n, s.w); if (!c) return;
-  ctx.save(); ctx.globalAlpha = tune.shadowAlpha; shadowAt(s); if (s.f) ctx.scale(-1, 1);
-  ctx.drawImage(c, -s.w * s.ax - c.pad, -c.sh * s.ay - c.pad); ctx.restore();
+  g.save(); g.globalAlpha = tune.shadowAlpha; shadowAt(s, g); if (s.f) g.scale(-1, 1);
+  g.drawImage(c, -s.w * s.ax - c.pad, -c.sh * s.ay - c.pad); g.restore();
 }
 /** A shadow's box on screen (logical pixels): its middle and half sizes, for the tweak panel. */
 function shadowScreenBox(s) {
@@ -2763,11 +2797,32 @@ function shadowScreenBox(s) {
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, rx: (x1 - x0) / 2, ry: (y1 - y0) / 2 };
 }
+// The shadows never move on their own: they are drawn once into one canvas (the shadow layer) and that canvas is laid
+// down each frame with a single drawImage. The layer is drawn again only when what it shows changes: something placed,
+// moved, turned or sold, a lot bought, a sprite loaded, a shadow slider moved, or the zoom needing a sharper layer.
+let SHADOW_LAYER = null;
+function shadowLayerKey(L, rects, res) {
+  const r1 = v => Math.round(v * 10) / 10, kinds = Object.keys(SHADOW_KINDS).map(k => ['X', 'Y', 'W', 'H'].map(a => shV(k, a, '')).join());
+  return JSON.stringify([res, tune.shadowAlpha, tune.shadowBlur, tune.shadowShear, tune.shadowSquash, kinds, rects, L.map(s => [s.n, ok(IMG[s.n]), r1(s.gx), r1(s.gy), r1(s.w), r1(s.ay), r1(s.ax), s.f])]);
+}
 function drawShadows() { // every building, structure and decoration on the map
   if (!(tune.shadowAlpha > 0)) return;
-  ctx.save(); ctx.beginPath(); for (const r of landRects()) rectPath(r); ctx.clip(); // only on the land: never over the sky past the island's edge
-  for (const s of shadowList()) castShadow(s);
-  ctx.restore();
+  const L = shadowList(), rects = landRects(), m = ctx.getTransform();
+  const res = Math.min(2, Math.max(0.5, Math.ceil(Math.hypot(m.a, m.b) * 2) / 2)); // pixels per world point, in steps of a half: a new layer only when the zoom changes a lot
+  const key = shadowLayerKey(L, rects, res);
+  if (!SHADOW_LAYER || SHADOW_LAYER.key !== key) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; // the land's box, in world points: shadows are clipped to it
+    for (const r of rects) for (const [i, j] of [[r.i0, r.j0], [r.i1, r.j0], [r.i1, r.j1], [r.i0, r.j1]]) { const q = iso(i, j); x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); }
+    if (!isFinite(x0)) return;
+    const c = SHADOW_LAYER && SHADOW_LAYER.c || document.createElement('canvas');
+    c.width = Math.ceil((x1 - x0) * res) + 2; c.height = Math.ceil((y1 - y0) * res) + 2;
+    const g = c.getContext('2d'); g.setTransform(res, 0, 0, res, (1 - x0 * res), (1 - y0 * res)); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.beginPath(); for (const r of rects) { const a = iso(r.i0, r.j0), b = iso(r.i1, r.j0), cc = iso(r.i1, r.j1), d = iso(r.i0, r.j1); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.lineTo(cc.x, cc.y); g.lineTo(d.x, d.y); g.closePath(); }
+    g.clip(); // only on the land: never over the sky past the island's edge
+    for (const s of L) castShadow(s, g);
+    SHADOW_LAYER = { c, key, x: x0 - 1 / res, y: y0 - 1 / res, res };
+  }
+  const S = SHADOW_LAYER; ctx.drawImage(S.c, S.x, S.y, S.c.width / S.res, S.c.height / S.res);
 }
 function drawWorld() {
   drawBackground();
