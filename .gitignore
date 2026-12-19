@@ -178,3 +178,6 @@ $RECYCLE.BIN/
 dist-single/
 .vitest/
 /playwright-report/
+
+# Firebase config built from .env by prototypes/bee-a-gardener/tools/firebase-config.mjs
+prototypes/bee-a-gardener/firebase-config.js

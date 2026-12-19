@@ -1,0 +1,47 @@
+{
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "hosting": {
+    "public": "prototypes/bee-a-gardener",
+    "ignore": [
+      "**/.*",
+      "evidence/**",
+      "tools/**",
+      "dist/**",
+      "brief.md",
+      "feel-log.md",
+      "firebase-config.js",
+      "assets/provenance.yaml"
+    ],
+    "headers": [
+      {
+        "source": "**/*.@(js|css|png|webp|mp3|woff2)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=86400"
+          }
+        ]
+      },
+      {
+        "source": "**/*.html",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "config.js",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      }
+    ]
+  }
+}

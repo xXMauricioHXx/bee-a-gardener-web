@@ -550,6 +550,7 @@ window.CONFIG = {
   adAwayMinMinutes: { value: 10, min: 0, max: 240, step: 1 },    // ...the button shows only after an absence this long
   adFakeSeconds: { value: 3, min: 0.5, max: 30, step: 0.5 },     // ...the stand-in ad lasts this long (no real ads in the prototype)
   saveEvery: { value: 5, min: 1, max: 60, step: 1 },             // game seconds between autosaves
+  cloudSyncSeconds: { value: 30, min: 5, max: 300, step: 5 },    // seconds between pushes of the save to the Google account (Firestore); also on closing
 
   // ---- Scenery layout: where each building and tree stands (tile i, tile j) and its drawn width
   // in px. Move them in the tweak panel (` key, or ?tune): "Mover objetos" drags them on the island.

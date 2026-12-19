@@ -795,3 +795,17 @@
   source: {vendor: "the person", product: "adubo-polen.jpeg", url: "references/adubo-polen.jpeg"}
   date: 2026-12-19
   ships: true
+- path: vendor/firebase-app-compat.js
+  origin: licensed
+  tool: "npm pack firebase@13.5.1, the package's browser build (global firebase), sourceMappingURL line removed (Claude Code)"
+  source: {vendor: "Google", product: "Firebase JS SDK 13.5.1 (app, compat)", url: "https://www.npmjs.com/package/firebase"}
+  licence: {id: Apache-2.0}
+  date: 2026-12-19
+  ships: true
+- path: vendor/firebase-auth-compat.js
+  origin: licensed
+  tool: "npm pack firebase@13.5.1, the package's browser build (global firebase), sourceMappingURL line removed (Claude Code)"
+  source: {vendor: "Google", product: "Firebase JS SDK 13.5.1 (auth, compat)", url: "https://www.npmjs.com/package/firebase"}
+  licence: {id: Apache-2.0}
+  date: 2026-12-19
+  ships: true

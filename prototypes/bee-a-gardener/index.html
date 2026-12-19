@@ -22,6 +22,8 @@
 <script src="tune.js"></script>
 <script src="assets/sprites.js"></script>
 <script src="assets/sounds.js"></script>
+<script src="vendor/firebase-app-compat.js"></script>
+<script src="vendor/firebase-auth-compat.js"></script>
 <script>
 'use strict';
 // Bee a Gardener: a cozy idle garden. Plant flowers in isometric beds; worker bees fly out,
@@ -34,7 +36,7 @@ const params = new URLSearchParams(location.search);
 const tune = new Proxy({}, { get: (_, k) => CONFIG[k] && CONFIG[k].value }); // live: tune.speed is CONFIG.speed.value (undefined, not a crash, if an old cached config.js lacks it)
 // What a value newer than an old cached config.js falls back to, so an undefined one never reaches the canvas
 // (an undefined alpha makes a colour the canvas refuses, and the frame stops half drawn). Same values as config.js.
-const CONFIG_FALLBACK = { shadowAlpha: 0.25, shadowBlur: 5, shadowShear: 0.7, shadowSquash: 0.45, loadMinSeconds: 0.8, breathAmp: 0.012, breathSpeed: 1.6, dripSeconds: 3.5, dripFall: 5, glintSeconds: 7, glintAlpha: 0.55, doorBeeSeconds: 2.6,
+const CONFIG_FALLBACK = { cloudSyncSeconds: 30, shadowAlpha: 0.25, shadowBlur: 5, shadowShear: 0.7, shadowSquash: 0.45, loadMinSeconds: 0.8, breathAmp: 0.012, breathSpeed: 1.6, dripSeconds: 3.5, dripFall: 5, glintSeconds: 7, glintAlpha: 0.55, doorBeeSeconds: 2.6,
   butterflies: 4, butterflySeconds: 6, petals: 7, petalSeconds: 7, petalDrift: 260, petalFall: 90,
   treeFx: 1, treeFxSeconds: 4.5, treeFxDrift: 40, treeFxMax: 40, treeFxSize: 1.7, poolAlpha: 0.9, poolRippleSeconds: 2.4, decoTotalGrowth: 1.1, ants: 7, antSpeed: 14, antSize: 1, antReach: 4, antMax: 60, legendGlow: 0.75, lotusSparks: 9, lotusSparkSeconds: 2.6, lotusSparkSize: 1, crystalShards: 8, crystalShardSeconds: 3.4, crystalShardSize: 1, moonBits: 6, moonBitSeconds: 4, moonBitSize: 1.3 };
 for (const [k, v] of Object.entries(CONFIG_FALLBACK)) if (!CONFIG[k]) CONFIG[k] = { value: v, min: 0, max: Math.max(1, v * 4), step: v >= 10 ? 1 : 0.01 };
@@ -1729,8 +1731,151 @@ function load() {
   s.disp.honey = s.honey; s.disp.nectar = s.nectar; s.disp.pollen = s.pollen; s.disp.xp = s.xp;
   camHome();
 }
-addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && scene !== 'title' && scene !== 'figures') save(); });
-addEventListener('pagehide', () => { if (scene !== 'title' && scene !== 'figures') save(); });
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && scene !== 'title' && scene !== 'figures') { save(); cloudPush(true); } });
+addEventListener('pagehide', () => { if (scene !== 'title' && scene !== 'figures') { save(); cloudPush(true); } });
+
+// ---- Cloud save: Google login (Firebase Auth) and the garden in Firestore (saves/<uid>, over REST) ----
+// Login is required to play: after loading, the 'login' scene waits for the account and the cloud garden.
+// The game still reads and writes only the local save; the cloud copy is pulled before the garden starts and
+// pushed every cloudSyncSeconds and when the page hides. Signed in once, the account stays on the device, so
+// the game plays offline and pushes later. The project's config comes from Firebase Hosting's reserved
+// /__/firebase/init.json (kept on the device for offline starts); on a local test server, from
+// firebase-config.js (built by tools/firebase-config.mjs from .env). Off (local only) with ?fresh=1, on file://,
+// or with no config found.
+const SYNC_KEY = 'bee-a-gardner-sync-v1'; // { uid, at }: whose garden is on this device, and the save `at` last matched with the cloud
+const FB_CFG_KEY = 'bee-a-gardner-fbcfg'; // the config last served, for a start without internet
+const cloud = { on: false, cfg: null, user: null, token: null, state: 'off', err: '', pushT: 0, busy: false, choice: null, warn: false, warned: false }; // warn: the cloud refused (not just offline)
+const readSync = () => { try { return JSON.parse(localStorage.getItem(SYNC_KEY) || '{}') || {}; } catch (e) { return {}; } };
+const writeSync = (uid, at) => { try { localStorage.setItem(SYNC_KEY, JSON.stringify({ uid, at })); } catch (e) {} };
+const readLocal = () => { try { return JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { return null; } };
+const docUrl = () => `https://firestore.googleapis.com/v1/projects/${cloud.cfg.projectId}/databases/(default)/documents/saves/${cloud.user.uid}`;
+// A garden brought from the old address (GitHub Pages) in the link: #import=<base64url of the save>. It is kept only
+// when this device has no garden here yet, so a link can never replace one; the hash is removed either way.
+function importFromLink() {
+  const m = /^#import=([A-Za-z0-9_-]+)$/.exec(location.hash); if (!m) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  try {
+    const b = m[1].replace(/-/g, '+').replace(/_/g, '/'), txt = decodeURIComponent(escape(atob(b + '='.repeat((4 - b.length % 4) % 4))));
+    const d = JSON.parse(txt);
+    if (!d || typeof d !== 'object' || !Number.isFinite(d.at) || localStorage.getItem(SAVE_KEY)) return;
+    localStorage.setItem(SAVE_KEY, txt); console.info('garden imported from the old address');
+  } catch (e) { console.warn('import:', e); }
+}
+const loadScript = src => new Promise(ok => { const el = document.createElement('script'); el.src = src; el.onload = el.onerror = ok; document.head.appendChild(el); });
+async function cloudConfig() {
+  try { const r = await fetch('/__/firebase/init.json', { cache: 'no-cache' }); if (r.ok) { const c = await r.json(); try { localStorage.setItem(FB_CFG_KEY, JSON.stringify(c)); } catch (e) {} return c; } } catch (e) {}
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) { await loadScript('firebase-config.js'); if (window.FIREBASE_CONFIG) return FIREBASE_CONFIG; }
+  try { return JSON.parse(localStorage.getItem(FB_CFG_KEY) || 'null'); } catch (e) { return null; }
+}
+async function cloudInit() {
+  if (params.get('fresh') === '1' || location.protocol === 'file:' || !window.firebase) return;
+  cloud.on = true; cloud.state = 'checking'; // the garden waits while the config comes
+  const cfg = await cloudConfig();
+  if (!cfg || !cfg.apiKey || !cfg.projectId) { console.warn('Firebase: no config, playing on this device only'); cloud.on = false; return; }
+  try { firebase.initializeApp(cfg); } catch (e) { console.warn('Firebase:', e); cloud.on = false; return; }
+  cloud.cfg = cfg;
+  const auth = firebase.auth();
+  auth.onIdTokenChanged(async u => { cloud.token = u ? await u.getIdToken().catch(() => null) : null; }); // kept for the push as the page closes, when there is no time to wait for one
+  auth.onAuthStateChanged(u => { cloud.user = u; if (u) cloudPull(); else { cloud.state = 'out'; } });
+  auth.getRedirectResult().catch(e => { cloud.err = 'Não deu para entrar. Tente de novo.'; console.warn(e); }); // when the popup was blocked and the login went by redirect
+}
+function cloudSignIn() { // called straight from the pointer event, so the browser lets the Google popup open
+  if (!cloud.on || cloud.state !== 'out') return;
+  cloud.state = 'signing'; cloud.err = '';
+  const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+  firebase.auth().signInWithPopup(p).catch(e => {
+    if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') return firebase.auth().signInWithRedirect(p);
+    cloud.state = 'out'; console.warn(e);
+    cloud.err = e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request' ? '' : e.code === 'auth/network-request-failed' ? 'Sem conexão. Entre quando estiver online.' : 'Não deu para entrar. Tente de novo.';
+  });
+}
+async function cloudPull() {
+  cloud.state = 'pulling';
+  let remote = null;
+  try {
+    const ac = new AbortController(), to = setTimeout(() => ac.abort(), 8000);
+    const r = await fetch(docUrl(), { headers: { Authorization: 'Bearer ' + await cloud.user.getIdToken() }, signal: ac.signal }); clearTimeout(to);
+    if (r.ok) remote = JSON.parse((await r.json()).fields.data.stringValue);
+    else if (r.status !== 404) { cloud.warn = true; throw new Error('HTTP ' + r.status); }
+    else { const j = await r.json().catch(() => null), msg = (j && j.error && j.error.message) || ''; if (/database/i.test(msg)) { cloud.warn = true; throw new Error(msg); } } // no garden yet is fine; no database is not
+  } catch (e) { console.warn('cloud pull:', e); cloud.state = 'ready'; return; } // offline, slow or refused: play the garden on this device, push it later
+  cloudDecide(readLocal(), remote);
+}
+// Which garden to play: the one on this device, the one in the account, or the player's choice when both moved on.
+function cloudDecide(local, remote) {
+  const uid = cloud.user.uid, sync = readSync();
+  if (local && sync.uid && sync.uid !== uid) local = null; // a garden left by another account is never offered to this one
+  const useRemote = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(remote)); } catch (e) {} writeSync(uid, remote.at); cloud.state = 'ready'; };
+  if (!remote) { if (!local) { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} } cloud.state = 'ready'; cloud.pushT = 1e9; return; } // a new account: this garden goes up (or a new one starts)
+  if (!local || local.at === remote.at || local.at === sync.at && sync.uid === uid) return useRemote(); // nothing here, or nothing new here
+  if (remote.at === sync.at && sync.uid === uid) { cloud.state = 'ready'; cloud.pushT = 1e9; return; } // the account has what this device last sent: this device moved on
+  cloud.choice = { local, remote }; cloud.state = 'choose'; // both moved on since they last matched
+}
+function cloudChoose(which) {
+  const { local, remote } = cloud.choice; cloud.choice = null; sfx.tap();
+  if (which === 'remote') { try { localStorage.setItem(SAVE_KEY, JSON.stringify(remote)); } catch (e) {} writeSync(cloud.user.uid, remote.at); }
+  else { writeSync(cloud.user.uid, 0); cloud.pushT = 1e9; } // this device's garden goes up on the first push
+  cloud.state = 'ready';
+}
+async function cloudPush(leaving = false) { // true when it went up, or there was nothing new
+  if (!cloud.on || !cloud.user || cloud.state !== 'ready' || !saveReady || cloud.busy && !leaving) return false;
+  const raw = localStorage.getItem(SAVE_KEY); if (!raw) return true;
+  let d; try { d = JSON.parse(raw); } catch (e) { return false; }
+  const sync = readSync(); if (sync.uid === cloud.user.uid && sync.at === d.at) return true;
+  const n = v => ({ integerValue: String(Math.floor(+v || 0)) });
+  const body = JSON.stringify({ fields: { data: { stringValue: raw }, at: n(d.at), level: n(d.level), chapter: n((d.swarms || 0) + 1) } });
+  cloud.busy = true;
+  try {
+    const tok = leaving && cloud.token ? cloud.token : await cloud.user.getIdToken();
+    const r = await fetch(docUrl(), { method: 'PATCH', keepalive: leaving && body.length < 60000, headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body });
+    if (!r.ok) { cloud.warn = true; throw new Error('HTTP ' + r.status + ' ' + (await r.text().catch(() => '')).slice(0, 200)); }
+    writeSync(cloud.user.uid, d.at); cloud.warn = false; return true;
+  } catch (e) { console.warn('cloud push:', e); return false; } finally { cloud.busy = false; }
+}
+async function cloudSignOut() { // the garden goes up first; only then is it taken off this device
+  if (cloud.state !== 'ready') return;
+  save(); state.modal = null; toast('Salvando na sua conta...');
+  if (!await cloudPush()) { toast('Sem conexão: não deu para salvar. Tente sair de novo quando estiver online.', '#b0442a'); return; }
+  saveReady = false; cloud.state = 'leaving';
+  try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(SYNC_KEY); } catch (e) {}
+  await firebase.auth().signOut().catch(() => {}); location.reload();
+}
+const cloudGate = () => !cloud.on || cloud.state === 'ready'; // may the garden start?
+// The login screen: the Google button, the wait, or the two gardens to choose from.
+const LOGIN = { btn: null, t: 0 };
+addEventListener('pointerup', e => { const p = logical(e), b = LOGIN.btn; if (scene === 'login' && b && p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) cloudSignIn(); });
+function gardenCard(d, x, y, title, which) {
+  card(x, y, 300, 272, 22);
+  text(title, x + 150, y + 38, 22, '#4a2f14');
+  text(`Nível ${d.level || 1} · Capítulo ${(d.swarms || 0) + 1}`, x + 150, y + 76, 17, '#5a3a1a', 'center', 600);
+  icon('icon-honey', x + 96, y + 112, 26); text(fmt(d.honey || 0), x + 114, y + 113, 20, '#b86a00', 'left');
+  text(`${(d.plots || []).filter(p => p && p[1]).length} flores · ${d.bees || 0} abelhas`, x + 150, y + 146, 15, '#7a5a35', 'center', 600);
+  text(`salvo há ${fmtTime(Math.max(0, (Date.now() - (d.at || 0)) / 1000))}`, x + 150, y + 172, 15, '#7a5a35', 'center', 600);
+  btn(x + 40, y + 200, 220, 50, { label: 'Manter este', fn: () => cloudChoose(which), size: 20 });
+}
+function drawLogin() {
+  drawBackground(); ui = []; LOGIN.btn = null;
+  const cx = W / 2;
+  text(TITLE, cx, 200, 58, '#4a2f14');
+  if (cloud.state === 'choose') {
+    text('Você tem dois jardins diferentes', cx, 262, 24, '#8a5a00', 'center', 600);
+    text('Escolha qual continuar. O outro será substituído.', cx, 292, 16, '#7a5a35', 'center', 600);
+    gardenCard(cloud.choice.local, cx - 320, 320, 'Neste aparelho', 'local');
+    gardenCard(cloud.choice.remote, cx + 20, 320, 'Na sua conta', 'remote');
+    return;
+  }
+  if (cloud.state === 'out') {
+    text('Entre com sua conta Google para cuidar do seu jardim', cx, 300, 20, '#8a5a00', 'center', 600);
+    text('O jardim fica salvo na sua conta e continua em qualquer aparelho.', cx, 328, 16, '#7a5a35', 'center', 600);
+    const b = { x: cx - 160, y: 380, w: 320, h: 62 }; LOGIN.btn = b;
+    btn(b.x, b.y, b.w, b.h, { label: 'Entrar com Google', fn: () => {}, size: 24, color: '#ffffff', mid: '#f1f1f1', dark: '#c9c9c9', fg: '#3c4043' });
+    if (cloud.err) text(cloud.err, cx, 486, 16, '#b0442a', 'center', 600);
+    return;
+  }
+  const dots = '.'.repeat(1 + Math.floor(LOGIN.t * 2) % 3);
+  text((cloud.state === 'signing' ? 'Entrando com o Google' : 'Buscando seu jardim') + dots, cx, 330, 21, '#8a5a00', 'center', 600);
+  drawBee(cx, 410 + Math.sin(LOGIN.t * 5) * 6, 62, Math.floor(LOGIN.t * 30), false);
+}
 
 // ---- The step -----------------------------------------------------------------------------
 function update(dt) {
@@ -1769,6 +1914,8 @@ function update(dt) {
   for (const f of s.floats) f.t += dt; s.floats = s.floats.filter(f => f.t < 1.3);
   for (const t of s.toasts) t.t += dt; s.toasts = s.toasts.filter(t => t.t < 3);
   if (scene === 'play') { s.saveT += dt; if (s.saveT >= tune.saveEvery) { s.saveT = 0; save(); } }
+  if (scene === 'play' && cloud.warn && !cloud.warned) { cloud.warned = true; toast('Não deu para salvar na sua conta agora. O jardim continua salvo neste aparelho.', '#b0442a'); } // once a session: no nagging
+  if (scene === 'play' && cloud.on) { cloud.pushT += dt; if (cloud.pushT >= tune.cloudSyncSeconds) { cloud.pushT = 0; save(); cloudPush(); } }
 }
 
 // ---- Taps on the world ------------------------------------------------------------------
@@ -3560,11 +3707,15 @@ function drawModal() {
     btn(x + 40, 426, 210, 56, { label: 'Agora não', fn: () => { state.modal = null; }, size: 21, color: '#efe5d2', mid: '#e2d6bf', dark: '#c4b59a', fg: '#5a3a1a' });
     btn(x + w - 250, 426, 210, 56, { parts: [['icon-honey', fmt(c.honey)], ['icon-pollen', fmt(c.pollen)]], on: can, fn: () => buyHouse(h), size: 19 });
   } else if (m.kind === 'settings') {
-    card(x, 190, w, 320, 26);
-    text('Ajustes', cx, 236, 28, '#4a2f14');
-    btn(cx - 140, 276, 280, 54, { label: muted ? 'Som: desligado' : 'Som: ligado', fn: () => setMuted(!muted), size: 21 });
-    btn(cx - 140, 346, 280, 54, { label: 'Recomeçar o jardim', fn: () => { state.modal = { kind: 'restart' }; }, size: 21, color: '#efe5d2', mid: '#e2d6bf', dark: '#c4b59a', fg: '#5a3a1a' });
-    btn(cx - 140, 416, 280, 54, { label: 'Fechar', fn: () => { state.modal = null; }, size: 21 });
+    const acc = cloud.on && cloud.user, y0 = acc ? 150 : 190; // signed in: the account and Sair da conta too
+    card(x, y0, w, acc ? 396 : 320, 26);
+    text('Ajustes', cx, y0 + 46, 28, '#4a2f14');
+    if (acc) text(cloud.user.email || 'Conta Google', cx, y0 + 76, 15, '#7a5a35', 'center', 600);
+    let by = y0 + (acc ? 100 : 86);
+    btn(cx - 140, by, 280, 54, { label: muted ? 'Som: desligado' : 'Som: ligado', fn: () => setMuted(!muted), size: 21 }); by += 70;
+    btn(cx - 140, by, 280, 54, { label: 'Recomeçar o jardim', fn: () => { state.modal = { kind: 'restart' }; }, size: 21, color: '#efe5d2', mid: '#e2d6bf', dark: '#c4b59a', fg: '#5a3a1a' }); by += 70;
+    if (acc) { btn(cx - 140, by, 280, 54, { label: 'Sair da conta', fn: cloudSignOut, size: 21, color: '#efe5d2', mid: '#e2d6bf', dark: '#c4b59a', fg: '#5a3a1a' }); by += 70; }
+    btn(cx - 140, by, 280, 54, { label: 'Fechar', fn: () => { state.modal = null; }, size: 21 });
   } else if (m.kind === 'remove') {
     const p = state.plots[m.plot];
     if (!p || !p.flower) { state.modal = null; return; }
@@ -3638,6 +3789,7 @@ const scenes = {
       taps.length = 0; LOAD.t += dt;
       LOAD.shown = Math.min(LOAD.done / LOAD.total, LOAD.shown + dt * 1.6); // never faster than the files, never a jump
       const ready = LOAD.shown >= 1 && LOAD.t >= tune.loadMinSeconds;
+      if ((ready || LOAD.t >= LOAD_GIVE_UP) && LOAD.out === 0 && !cloudGate()) { scene = 'login'; return; } // the account and its garden first
       if (ready || LOAD.t >= LOAD_GIVE_UP) LOAD.out += dt;
       if (LOAD.out > 0 && !LOAD.began) { LOAD.began = true; reset(); load(); fitStructs(); saveReady = true; events.push({ type: 'start' }); } // straight into the saved garden, no title card
       if (LOAD.out >= LOAD_FADE) { scene = 'play'; startAudio(); return; } // sound waits for the first tap or key if the browser asks for one
@@ -3647,6 +3799,14 @@ const scenes = {
       if (LOAD.out > 0) scenes.play.draw(); // the garden shows through as the loading screen fades
       ctx.save(); ctx.globalAlpha = 1 - Math.min(1, LOAD.out / LOAD_FADE); drawLoading(); ctx.restore();
     },
+  },
+  login: {
+    update(dt) {
+      LOGIN.t += dt;
+      while (taps.length) { const t = taps.shift(), b = [...ui].reverse().find(u => t.x >= u.x && t.x <= u.x + u.w && t.y >= u.y && t.y <= u.y + u.h + 4); if (b) b.fn(); }
+      if (cloudGate()) scene = 'loading'; // the bar is already full: it fades straight into the garden
+    },
+    draw() { drawLogin(); },
   },
   figures: {
     update(dt) { state.t += dt; },
@@ -3788,6 +3948,8 @@ reset();
 // the title screen shows a garden already growing, so it reads as the game
 state.plots[0].flower = 'daisy'; state.plots[1].flower = 'lavender'; state.bees.push(newBee(), newBee());
 preload();
+importFromLink();
+cloudInit();
 scene = params.get('scene') || 'loading';
 last = clock.now();
 if (document.fonts && document.fonts.load) document.fonts.load(font(20)).then(() => { if (params.get('manual') === '1') drawFrame(); });
