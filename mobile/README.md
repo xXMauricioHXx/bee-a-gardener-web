@@ -30,11 +30,16 @@ Toda mudança no jogo precisa de `npm run sync` de novo.
 
 ## Anúncios
 
-Hoje o app usa os **anúncios de teste do Google** (seguros de clicar). Para publicar:
+O app já usa os IDs reais do AdMob (conta pub-2380188202259082):
+- app: `ca-app-pub-2380188202259082~6940795246`, em `android/app/src/main/res/values/strings.xml` (`admob_app_id`);
+- bloco premiado "Recompensa": `ca-app-pub-2380188202259082/8127406912`, em `prototypes/bee-a-gardener/index.html` (`const ADS`).
 
-1. Crie a conta no **AdMob**, adicione o app Android e um bloco de anúncios **Premiado**.
-2. Troque o ID do app em `android/app/src/main/res/values/strings.xml` (`admob_app_id`, o que tem `~`).
-3. Troque o bloco em `prototypes/bee-a-gardener/index.html` (`const ADS`: `rewarded`, o que tem `/`) e ponha `testing: false`.
+Enquanto `testing: true` (em `const ADS`), o AdMob manda anúncios de teste nesse bloco real: seguro tocar durante o desenvolvimento.
+Nunca toque nos seus próprios anúncios reais: o AdMob pode suspender a conta.
+
+1. No build de publicação, ponha `testing: false` em `const ADS`, rode `npm run sync` e gere o .aab. Depois, volte a `true` para continuar testando.
+2. `app-ads.txt` fica na raiz do site (`prototypes/bee-a-gardener/app-ads.txt`, servido em bee-a-gardner.web.app/app-ads.txt); o site do desenvolvedor na ficha da Play Store precisa ser https://bee-a-gardner.web.app.
+3. O AdMob revisa o app só depois de publicado e vinculado à loja (AdMob > Apps > Vincular à loja); até lá, poucos anúncios reais.
 4. Na mensagem de privacidade (AdMob > Privacidade e mensagens), crie a mensagem do GDPR: o jogo já mostra quando o Google pede.
 5. Publique um `app-ads.txt` no site do desenvolvedor informado na Play Store.
 
