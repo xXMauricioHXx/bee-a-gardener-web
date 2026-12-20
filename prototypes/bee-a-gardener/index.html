@@ -1960,7 +1960,7 @@ const cloudGate = () => !PREVIEW_LOGIN && (!cloud.on || cloud.state === 'ready')
 // ADS holds the game's own rewarded unit (AdMob > Bee a Gardener > Recompensa). testing: true asks AdMob for test ads on
 // this real unit, safe to tap while building; the release build sets it false (mobile/README.md, Publicar).
 const ADS = { rewarded: 'ca-app-pub-2380188202259082/8127406912', testing: true };
-const ads = { on: false, ready: false, loading: false, busy: false, fake: LOCAL_DEV && params.get('ads') === 'fake', fakeEnd: 0, fakeFn: null };
+const ads = { on: false, ready: false, loading: false, busy: false, privacy: false, fake: LOCAL_DEV && params.get('ads') === 'fake', fakeEnd: 0, fakeFn: null };
 const AdMob = () => window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.AdMob;
 async function adsInit() {
   if (ads.fake) { ads.on = ads.ready = true; return; }
@@ -1968,10 +1968,22 @@ async function adsInit() {
   try {
     let c = await AdMob().requestConsentInfo(); // the privacy question Google asks where the law needs it (Europe, some US states)
     if (c.isConsentFormAvailable && c.status === 'REQUIRED') c = await AdMob().showConsentForm();
+    ads.privacy = c.privacyOptionsRequirementStatus === 'REQUIRED'; // then Ajustes shows Privacidade dos anúncios, even after a no
     if (!c.canRequestAds) return;
     await AdMob().initialize({});
     ads.on = true; adsLoad();
   } catch (e) { console.warn('ads:', e); }
+}
+/** Ajustes > Privacidade dos anúncios: Google's own form, where the player changes or withdraws the ads consent. */
+async function adsPrivacy() {
+  if (!NATIVE || !AdMob()) return;
+  state.modal = null;
+  try {
+    await AdMob().showPrivacyOptionsForm();
+    const c = await AdMob().requestConsentInfo();
+    ads.privacy = c.privacyOptionsRequirementStatus === 'REQUIRED';
+    if (c.canRequestAds && !ads.on) { await AdMob().initialize({}); ads.on = true; adsLoad(); } // a yes given now turns ads on
+  } catch (e) { console.warn('ads privacy:', e); toast('Não deu para abrir agora. Tente de novo.', '#b0442a'); }
 }
 async function adsLoad() { // one ad is kept loaded, so a tap shows it at once
   if (!ads.on || ads.fake || ads.ready || ads.loading) return;
@@ -3939,12 +3951,14 @@ function drawModal() {
     btn(x + 40, 426, 210, 56, { label: 'Agora não', fn: () => { state.modal = null; }, size: 21, color: '#efe5d2', mid: '#e2d6bf', dark: '#c4b59a', fg: '#5a3a1a' });
     btn(x + w - 250, 426, 210, 56, { parts: [['icon-honey', fmt(c.honey)], ['icon-pollen', fmt(c.pollen)]], on: can, fn: () => buyHouse(h), size: 19 });
   } else if (m.kind === 'settings') {
-    const acc = cloud.on && cloud.user, y0 = acc ? 118 : 190; // signed in: the account, Sair da conta and Excluir conta too
-    card(x, y0, w, acc ? 466 : 320, 26);
+    const acc = cloud.on && cloud.user; // signed in: the account, Sair da conta and Excluir conta too
+    const n = 3 + (acc ? 2 : 0) + (ads.privacy ? 1 : 0), ch = (acc ? 100 : 86) + n * 70 + 20, y0 = Math.round((H - ch) / 2);
+    card(x, y0, w, ch, 26);
     text('Ajustes', cx, y0 + 46, 28, '#4a2f14');
     if (acc) text(cloud.user.email || 'Conta Google', cx, y0 + 76, 15, '#7a5a35', 'center', 600);
     let by = y0 + (acc ? 100 : 86);
     btn(cx - 140, by, 280, 54, { label: muted ? 'Som: desligado' : 'Som: ligado', fn: () => setMuted(!muted), size: 21 }); by += 70;
+    if (ads.privacy) { btn(cx - 140, by, 280, 54, { label: 'Privacidade dos anúncios', fn: adsPrivacy, size: 20, color: '#efe5d2', mid: '#e2d6bf', dark: '#c4b59a', fg: '#5a3a1a' }); by += 70; }
     btn(cx - 140, by, 280, 54, { label: 'Recomeçar o jardim', fn: () => { state.modal = { kind: 'restart' }; }, size: 21, color: '#efe5d2', mid: '#e2d6bf', dark: '#c4b59a', fg: '#5a3a1a' }); by += 70;
     if (acc) { btn(cx - 140, by, 280, 54, { label: 'Sair da conta', fn: cloudSignOut, size: 21, color: '#efe5d2', mid: '#e2d6bf', dark: '#c4b59a', fg: '#5a3a1a' }); by += 70; }
     if (acc) { btn(cx - 140, by, 280, 54, { label: 'Excluir conta', fn: () => { state.modal = { kind: 'deleteAccount' }; }, size: 21, color: '#efe5d2', mid: '#e2d6bf', dark: '#c4b59a', fg: '#b0442a' }); by += 70; }

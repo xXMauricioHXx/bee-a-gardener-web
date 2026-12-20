@@ -52,3 +52,12 @@ No localhost, `?ads=fake` mostra um anúncio falso de 3 s para testar os botões
 3. Depois de subir o primeiro `.aab`, copie o SHA-1 da **assinatura de apps do Google Play** (Play Console > Integridade do app) e adicione no app Android do Firebase, senão o login falha no app baixado da loja.
 4. A cada versão nova, aumente `versionCode` (e `versionName`) em `android/app/build.gradle`.
 5. Play Console pede: política de privacidade (URL), segurança dos dados (login Google, save na nuvem, ID de publicidade), classificação etária, declaração de anúncios, ícone 512 px, imagem de destaque 1024×500 e capturas de tela.
+
+## Build de publicação (.aab)
+
+- A chave de upload é `android/upload-keystore.jks` (alias `upload`) e as senhas ficam em `android/keystore.properties`. Os dois ficam **fora do Git**: guarde uma cópia dos dois num lugar seguro (pendrive, Google Drive). Sem eles não dá para enviar atualizações; se perder, dá para pedir ao Google a troca da chave de upload na Play Console (Play App Signing).
+- Impressões da chave de upload: SHA-1 `F6:93:2B:AD:D5:E5:F8:CA:77:4D:07:F8:BF:00:83:88:CB:EB:00:4A`.
+- `npm run release` (com `JAVA_HOME` no JBR do Android Studio) copia o jogo com **anúncios reais** (`testing: false` só na cópia), sincroniza e gera `android/app/build/outputs/bundle/release/app-release.aab`, já assinado.
+- Depois do release, rode `npm run sync` antes de testar no emulador: ele volta os anúncios de teste. Nunca toque nos anúncios reais.
+- A cada nova versão enviada, aumente `versionCode` (e `versionName`) em `android/app/build.gradle`.
+- Login Google no app da loja: adicione no Firebase (Configurações do projeto > Apps > Android) a SHA-1 da **chave de assinatura do app** que a Play Console mostra em Integridade do app > Assinatura de apps. A SHA-1 de upload acima serve para testar um build de release instalado direto.

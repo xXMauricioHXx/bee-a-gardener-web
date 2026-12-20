@@ -7,7 +7,8 @@
   "scripts": {
     "www": "node build-www.mjs",
     "sync": "node build-www.mjs && cap sync android",
-    "open": "cap open android"
+    "open": "cap open android",
+    "release": "node build-www.mjs --release && cap sync android && android\\gradlew.bat -p android bundleRelease"
   },
   "dependencies": {
     "@capacitor-community/admob": "9.1.0",
