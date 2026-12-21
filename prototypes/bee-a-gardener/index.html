@@ -289,6 +289,16 @@ const LOTS1 = [
   { i0: 9.25, i1: 12.25, j0: -3.25, j1: -0.25, beds: [[10, -2], [11, -2], [10, -3], [11, -3]] },
   { i0: -3.25, i1: -0.25, j0: 7.45, j1: 10.45, beds: [[-2, 8], [-3, 8], [-2, 9], [-3, 9]] },
   { i0: 9.25, i1: 12.25, j0: 7.45, j1: 10.45, beds: [[10, 8], [11, 8], [10, 9], [11, 9]] },
+  // a third ring (iteration 183), right and front again: the middles first, then the outer ones, then the corner
+  { i0: 12.25, i1: 15.25, j0: -0.25, j1: 4.45, beds: [[13, 1], [13, 2], [14, 1], [14, 2]] },
+  { i0: -0.25, i1: 6.25, j0: 10.45, j1: 13.45, beds: [[2, 11], [3, 11], [2, 12], [3, 12]] },
+  { i0: 12.25, i1: 15.25, j0: 4.45, j1: 7.45, beds: [[13, 5], [13, 6], [14, 5], [14, 6]] },
+  { i0: 6.25, i1: 9.25, j0: 10.45, j1: 13.45, beds: [[7, 11], [7, 12], [8, 11], [8, 12]] },
+  { i0: 12.25, i1: 15.25, j0: 7.45, j1: 10.45, beds: [[13, 8], [13, 9], [14, 8], [14, 9]] },
+  { i0: 9.25, i1: 12.25, j0: 10.45, j1: 13.45, beds: [[10, 11], [11, 11], [10, 12], [11, 12]] },
+  { i0: 12.25, i1: 15.25, j0: -3.25, j1: -0.25, beds: [[13, -2], [14, -2], [13, -3], [14, -3]] },
+  { i0: -3.25, i1: -0.25, j0: 10.45, j1: 13.45, beds: [[-2, 11], [-3, 11], [-2, 12], [-3, 12]] },
+  { i0: 12.25, i1: 15.25, j0: 10.45, j1: 13.45, beds: [[13, 11], [14, 11], [13, 12], [14, 12]] },
 ];
 // Map 2: the 5 by 5 island; lots to the right and front move 1 cell in (i) and 0.8 out (j), so they stay against its sides.
 const ISL2 = { i0: -0.25, i1: 5.25, j0: -0.25, j1: 5.25, thick: 44 };
@@ -461,11 +471,18 @@ function rectsBox(rs) { // the world box around some land, its dirt sides includ
 }
 let VIEW = null; // where the island sits in the starting view: the home view fits all the land in this box
 setLayout(1); // until a garden is made or loaded
-function homeView() { // the view that shows all the land owned, never closer than the start
+function fitView() { // the view that shows all the land owned, never closer than the start
   const b = rectsBox(landRects()), z = Math.min(1, VIEW.w / b.w, VIEW.h / b.h);
   return { x: b.x + b.w / 2 - (VIEW.x + VIEW.w / 2 - W / 2) / z, y: b.y + b.h / 2 - (VIEW.y + VIEW.h / 2 - H / 2) / z, z };
 }
-const zLimit = z => Math.min(tune.camMaxZoom, Math.max(homeView().z * tune.camMinZoom, z));
+/** The home view (start, Centralizar, H): all the land while it fits at camHomeZoom or closer; past that, the hive in the middle at camHomeZoom. */
+function homeView() {
+  const f = fitView(); if (f.z >= tune.camHomeZoom) return f;
+  const z = tune.camHomeZoom, h = hiveBox(), lb = rectsBox(landRects(true));
+  const x = Math.min(lb.x + lb.w, Math.max(lb.x, h.x + h.w / 2)), y = Math.min(lb.y + lb.h, Math.max(lb.y, h.y + h.h * 0.6));
+  return { x, y: y - (VIEW.y + VIEW.h / 2 - H / 2) / z, z }; // the hive in the middle of the screen across, at the island's height
+}
+const zLimit = z => Math.min(tune.camMaxZoom, Math.max(fitView().z * tune.camMinZoom, z));
 function clampCam() { // the screen centre stays over the land (and the lot on sale)
   cam.z = zLimit(cam.z);
   const b = rectsBox(landRects(true));
@@ -1117,13 +1134,39 @@ function levelStruct(t) {
   sfx.level(); events.push({ type: 'struct', id, lv: t.lv }); save(); return true;
 }
 const structCell = (i, j, skip = -1) => state.structs.some((t, k) => k !== skip && i >= t.i && i < t.i + SZ(t.id) && j >= t.j && j < t.j + SZ(t.id)); // a cell under any structure's square; skip: the index of the one being moved
-function structAt(x, y) { // the structure under a world point
-  for (let k = state.structs.length - 1; k >= 0; k--) { const b = structBox(state.structs[k]); if (x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h) return k; } // its index; front-most first
-  return -1;
+function structAt(x, y) { // the structure under a world point: its art's visible pixels or its own cells on the ground; front-most first, as drawn
+  let best = -1, bd = -Infinity;
+  state.structs.forEach((t, k) => {
+    const d = t.i + t.j + SZ(t.id); if (d <= bd) return;
+    const ij = toIJ(x, y), n = SZ(t.id), onCells = ij.i >= t.i && ij.i < t.i + n && ij.j >= t.j && ij.j < t.j + n;
+    if (onCells || structPixel(t, x, y)) { best = k; bd = d; }
+  });
+  return best;
 }
-function structBox(t) { // a built structure's tap box in world points, from its art's ground point
-  const g = stC(t), n = SZ(t.id), hw = t.id === 'comb' || t.id === 'cellar' ? tune[t.id + 'Width'] * 0.42 : t.id === 'fountain' ? tune.fountainWidth * 0.385 : 60, ht = t.id === 'comb' || t.id === 'cellar' ? tune[t.id + 'Width'] * 0.85 : t.id === 'fountain' ? tune.fountainWidth * 0.64 : 100;
-  return { x: g.x - hw, y: g.y - ht, w: hw * 2, h: ht + TH * n / 2 };
+/** A structure's art box in world points (where drawStruct puts its sprite on the map), or its old tap box while the art is still loading. */
+function structBox(t) {
+  const g = stC(t), SPR = structArt(t.id), im = SPR && IMG['struct-' + t.id];
+  if (!im || !ok(im)) { const n = SZ(t.id); return { x: g.x - 60, y: g.y - 100, w: 120, h: 100 + TH * n / 2 }; }
+  const w = SPR.w, h = w * im.naturalHeight / im.naturalWidth, x0 = -w * SPR.ax, y0 = -h * SPR.ay;
+  return { x: g.x + (t.f ? -(x0 + w) : x0), y: g.y + y0, w, h };
+}
+const artMasks = {}; // an image's alpha, small, read once: { w, h, a }
+/** True when the world point (x, y) falls on a visible pixel of structure t's art. */
+function structPixel(t, x, y) {
+  const b = structBox(t); if (x < b.x || x > b.x + b.w || y < b.y || y > b.y + b.h) return false;
+  const im = IMG['struct-' + t.id]; if (!im || !ok(im)) return true; // no art yet: the box is the target
+  let m = artMasks[t.id];
+  if (!m) try { const s = Math.min(1, 160 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(im.naturalWidth * s)); c.height = Math.max(1, Math.round(im.naturalHeight * s));
+    const cx = c.getContext('2d'); cx.drawImage(im, 0, 0, c.width, c.height); m = artMasks[t.id] = { w: c.width, h: c.height, a: cx.getImageData(0, 0, c.width, c.height).data };
+  } catch (e) { m = artMasks[t.id] = { none: true }; }
+  if (m.none) return true; // a canvas that cannot be read: the box is the target
+  let u = (x - b.x) / b.w; if (t.f) u = 1 - u; // a turned structure is drawn mirrored
+  const px = Math.min(m.w - 1, Math.floor(u * m.w)), py = Math.min(m.h - 1, Math.floor((y - b.y) / b.h * m.h));
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { // a pixel of slack, for a finger
+    const qx = px + dx, qy = py + dy; if (qx >= 0 && qy >= 0 && qx < m.w && qy < m.h && m.a[(qy * m.w + qx) * 4 + 3] > 60) return true;
+  }
+  return false;
 }
 function freeCellNear(id = null) { // the free cell nearest the middle of the screen; with a structure's id, the free square it needs (returned as its middle)
   const w = toWorld(W / 2, H / 2 + 60), ij = toIJ(w.x, w.y), n = id ? SZ(id) : 1;
@@ -3313,9 +3356,10 @@ function drawHUD() {
   anchored(-OX, -OY, () => drawHUDLeft(s));
   anchored(0, -OY, () => drawHUDTop(s));
   anchored(-OX, OY, () => { // centre the camera on the whole garden
-    card(30, 646, 58, 58, 16); fitIcon(59, 675);
+    const toHive = fitView().z < tune.camHomeZoom; // a garden too big to show whole: the button goes back to the hive
+    card(30, 646, 58, 58, 16); if (toHive) icon('hive', 59, 673, 44); else fitIcon(59, 675);
     ui.push({ x: 30, y: 646, w: 58, h: 58, fn: () => { centerCam(); sfx.tap(); }, label: 'Centralizar' });
-    tip('center', 30, 646, 58, 58, 'Centralizar', 'Mostra o jardim inteiro. Arraste para mover; pinça ou roda do mouse para zoom.');
+    tip('center', 30, 646, 58, 58, toHive ? 'Voltar à colmeia' : 'Centralizar', toHive ? 'Mira de novo na colmeia. Arraste para mover; pinça ou roda do mouse para afastar e ver o jardim todo.' : 'Mostra o jardim inteiro. Arraste para mover; pinça ou roda do mouse para zoom.');
   });
   anchored(OX, -OY, () => { // settings
     card(1196, 24, 54, 54, 16); icon('icon-gear', 1223, 51, 32);
@@ -3478,8 +3522,658 @@ function pager(key, total, per, y) { // ◀ 1/3 ▶ under a list; returns the pa
   });
   return k;
 }
+/** The right-hand control of mission k in a box (x, y, w, h): a tick once claimed, else claim, deliver, go build, or the reward. sz: its text size. */
+function missionAction(k, x, y, w, h, sz) {
+  const s = state, m = mDef(k), r = missionReward(k), ric = m.reward === 'honey' ? 'icon-honey' : 'icon-pollen', cx = x + w / 2, cy = y + h / 2;
+  if (s.missions[k]) { const R = h * 0.38, u = R / 15; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fillStyle = '#5cbf2a'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3 * u; ctx.beginPath(); ctx.moveTo(cx - 7 * u, cy); ctx.lineTo(cx - 2 * u, cy + 6 * u); ctx.lineTo(cx + 7 * u, cy - 6 * u); ctx.stroke(); }
+  else if (missionReady(k)) btn(x, y, w, h, { parts: [[ric, fmt(r)]], fn: () => claimMission(k), size: sz + 1 });
+  else if (m.deliver) btn(x, y, w, h, { label: 'Entregar', on: s[m.deliver] >= 1, fn: () => deliver(k), size: sz });
+  else if (m.build) { const id = m.build.id, hc = isHouse(id) && houseCost(id), sc = !hc && structCost(id); // a building to get: the button goes to it, with its price
+    btn(x, y, w, h, { parts: [[hc ? 'icon-honey' : 'icon-jelly', fmt(hc ? hc.honey : sc)]], on: hc ? s.honey >= hc.honey && s.pollen >= hc.pollen && s.level >= HOUSES[id].level() : s.jelly >= sc,
+      fn: () => { if (hc) openHouse(id); else startBuildStruct(id); }, size: sz }); }
+  else { rr(x, y, w, h, h * 0.375); ctx.fillStyle = '#efe5d2'; ctx.fill(); const isz = sz * 1.45; icon(ric, x + 4 + isz / 2 + (w - 8 - isz - 4 - textW(fmt(r), sz)) / 2, cy, isz); text(fmt(r), x + w - 4 - (w - 8 - isz - 4 - textW(fmt(r), sz)) / 2, cy + 1, sz, '#7a5a35', 'right'); }
+}
+// ---- Sheets: on a short screen (a phone) the side panel would shrink too far to read, so the tabs listed in SHEETS
+// open as a wide sheet over the garden instead, laid out for that room. Each takes the box under the header.
+/** True when the side panel would show at less than tune.panelSheetBelow of its size: the screen is a phone's. */
+const sheetMode = () => viewScale * panelScale() < (tune.panelSheetBelow ?? 0.8);
+/** The tabs that open as a sheet on a phone: title, subtitle, widest it gets, and what draws its body. */
+const SHEETS = {
+  missions: { title: () => 'MISSÕES', sub: () => `Capítulo ${state.swarms + 1} · complete todas para avançar`, body: sheetMissions },
+  flowers: { title: () => 'FLORES', sub: flowersSub, res: () => [['icon-honey', state.honey]], body: sheetFlowers },
+  flower: { title: () => FL(state.flowerSel).name.toUpperCase(), sub: () => `Nível ${state.flowerLv[state.flowerSel]}`, maxW: 820, res: () => [['icon-honey', state.honey]], body: sheetFlower },
+  struct: { when: () => !!sheetStruct(), title: () => sheetStruct().d.name.toUpperCase(), sub: () => { const { t, d } = sheetStruct(); return d.multi ? d.what : `Nível ${t.lv} de ${structMax(d.id)}` + (d.noTank ? '' : ` · ${d.what}`); },
+    res: () => { const d = sheetStruct().d; return d.id === 'cellar' ? [['icon-honey', state.honey], ['icon-comb', state.goods.comb], ['icon-mead', state.goods.mead]] : d.prod ? [['icon-honey', state.honey], ['icon-comb', state.goods.comb]] : d.multi || d.noTank ? [['icon-jelly', state.jelly]] : [['icon-pollen', state.pollen], ['icon-jelly', state.jelly]]; },
+    body: b => { const d = sheetStruct().d; (d.prod ? sheetProd : d.multi ? sheetApiary : d.noTank ? sheetSundial : sheetTank)(b); } },
+  bees: { title: () => 'ABELHAS', sub: () => 'Crie abelhas e veja o que elas fazem', res: () => [['icon-honey', state.honey], ['icon-pollen', state.pollen]], body: sheetBees },
+  deco: { title: () => 'DECORAÇÕES', sub: () => `Néctar +${Math.round(decoBonus() * 100)}% · ${state.decos.length} no jardim`, res: () => [['icon-pollen', state.pollen]], body: sheetDeco },
+  garden: { title: () => 'JARDIM', sub: () => 'O que dá para construir', res: () => [['icon-honey', state.honey], ['icon-jelly', state.jelly]], body: sheetGarden },
+  seals: { title: () => 'LOJA DE SELOS', sub: () => 'O que as Encomendas compram', res: () => [['icon-seal', state.seals]], body: sheetSeals },
+  legends: { title: () => 'FLORES LENDÁRIAS', sub: () => 'Compradas uma vez, para sempre', res: () => [['icon-honey', state.honey], ['icon-seal', state.seals]], body: sheetLegends },
+  plot: { title: () => 'NOVO CANTEIRO', sub: () => 'Mais lugar para flores', maxW: 860, res: () => [['icon-honey', state.honey]], body: sheetPlot },
+  land: { title: () => 'NOVO TERRENO', sub: () => 'Mais chão para o jardim', maxW: 860, res: () => [['icon-honey', state.honey]], body: sheetLand },
+  orders: { title: () => 'ENCOMENDAS', sub: () => 'Favos e Hidromel por Geleia Real e Selos',
+    res: () => [['icon-comb', state.goods.comb], ...(structOf('cellar') ? [['icon-mead', state.goods.mead]] : []), ['icon-seal', state.seals]], body: sheetOrders },
+  upgrades: { title: () => 'COLMEIA', sub: () => 'Melhorias que fazem mais mel', res: () => [['icon-honey', state.honey]], body: sheetHive },
+  lab: { title: () => HOUSES.lab.title, sub: houseSub('lab'), res: () => [['icon-honey', state.honey], ['icon-pollen', state.pollen]], body: sheetHouse },
+  nest: { title: () => HOUSES.nest.title, sub: houseSub('nest'), res: () => [['icon-honey', state.honey], ['icon-pollen', state.pollen]], body: sheetHouse },
+};
+const sheetOpen = () => { const t = state.tab || state.lastTab, S = SHEETS[t]; return !!S && (!S.when || S.when()) && sheetMode() && t; };
+/** The sheet of the open tab, if it has one and the screen is short: backdrop, card, header and close, then its body. */
+function drawSheet() {
+  const s = state, k = s.panelK, tab = sheetOpen(); if (k < 0.01 || !tab) return;
+  const S = SHEETS[tab], vw = W + 2 * OX, vh = H + 2 * OY, sw = Math.min(vw - 24, S.maxW || 1000), sh = Math.min(vh - 24, 640);
+  const x = -OX + (vw - sw) / 2, y = -OY + (vh - sh) / 2 + (1 - k) * 40, n0 = ui.length;
+  const close = () => { s.tab = null; s.sel = -1; sfx.tap(); };
+  ctx.save(); ctx.globalAlpha = Math.min(1, k * 1.5);
+  ctx.fillStyle = 'rgba(40,60,80,0.35)'; fillScreen();
+  ui.push({ x: -OX, y: -OY, w: vw, h: vh, fn: () => {}, label: '' }); // the garden behind takes no taps or drags
+  ui.push({ x: -OX, y: -OY, w: vw, h: y + OY, fn: close, label: 'Fechar' }); ui.push({ x: -OX, y: y + sh, w: vw, h: vh, fn: close, label: 'Fechar' }); // a tap above or below it closes it
+  if (sw < vw - 30) { ui.push({ x: -OX, y, w: x + OX, h: sh, fn: close, label: 'Fechar' }); ui.push({ x: x + sw, y, w: vw, h: sh, fn: close, label: 'Fechar' }); } // ...and beside it
+  card(x, y, sw, sh, 26);
+  const title = S.title(); let ts = 28; while (ts > 20 && textW(title, ts) > sw * 0.4) ts--;
+  text(title, x + 26, y + 34, ts, '#5a3a1a', 'left');
+  text(S.sub(), x + 40 + textW(title, ts), y + 36, 17, '#7a5a35', 'left', 600);
+  const xc = x + sw - 34, yc = y + 35;
+  ctx.beginPath(); ctx.arc(xc, yc, 20, 0, Math.PI * 2); ctx.fillStyle = '#efe5d2'; ctx.fill();
+  ctx.strokeStyle = '#7a5a35'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(xc - 7, yc - 7); ctx.lineTo(xc + 7, yc + 7); ctx.moveTo(xc + 7, yc - 7); ctx.lineTo(xc - 7, yc + 7); ctx.stroke();
+  ui.push({ x: xc - 26, y: yc - 26, w: 52, h: 52, fn: close, label: 'Fechar' });
+  let right = x + sw - 70; // where the header's own controls end
+  (S.res ? S.res() : []).reverse().forEach(([ic, n]) => { // what the sheet spends, since it covers the top bar: [icon, amount], drawn right to left
+    const v = fmt(n), pw = textW(v, 20) + 56; right -= pw; card(right, y + 15, pw, 42, 21, '#fff7e6', '#efd9ad');
+    icon(ic, right + 22, y + 36, 28); text(v, right + 40, y + 37, 20, '#4a2f14', 'left'); right -= 10;
+  });
+  S.body({ x, y, w: sw, h: sh, top: y + 70, right });
+  ctx.restore();
+  if (k < 0.95) ui.length = n0 + 1; // only the shield until it has come in
+}
+/** A sheet's grid: n cells in cols columns, filling the box (x, y, w, h) across, each at most maxH tall. */
+function sheetGrid(n, cols, b, maxH, fn, gap = 10) {
+  const rows = Math.ceil(n / cols), cw = (b.w - gap * (cols - 1)) / cols, ch = Math.min(maxH, (b.h - gap * (rows - 1)) / rows);
+  for (let i = 0; i < n; i++) fn(i, b.x + (i % cols) * (cw + gap), b.y + Math.floor(i / cols) * (ch + gap), cw, ch);
+}
+/** The largest text size, from big down to small, at which s fits in w. */
+const fitSize = (s, w, big, small = 13) => { let z = big; while (z > small && textW(s, z) > w) z--; return z; };
+/** Missões: every mission of the chapter in two columns, no pages; the chapter button in the header. */
+function sheetMissions(b) {
+  const s = state, jg = chapterJelly(), can = s.goalDone, bw = 250;
+  btn(b.right - bw, b.y + 12, bw, 46, { parts: [['icon-jelly', can ? `Avançar +${jg}` : `Missões ${missionsDone()}/${mCount()}`]], on: can, fn: () => { if (can) s.modal = { kind: 'swarm' }; else { toast('Complete todas as missões primeiro'); sfx.no(); } }, size: 19, color: '#ffc43a', mid: '#f5a512', dark: '#c97a00' });
+  sheetGrid(mCount(), 2, { x: b.x + 18, y: b.top, w: b.w - 36, h: b.y + b.h - 18 - b.top }, 100, (kk, rx, ry, colW, rowH) => {
+    const m = mDef(kk), goal = missionGoal(kk), got = Math.min(goal, missionProg(kk)), done = s.missions[kk], ready = missionReady(kk);
+    rr(rx, ry, colW, rowH, 14); ctx.fillStyle = done ? '#f3f8ec' : ready ? '#fff4c9' : '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = ready ? '#f0c040' : '#efd9ad'; ctx.stroke();
+    const aw = 124, ah = Math.min(50, rowH - 16), tw = colW - 28 - aw - 12, label = m.label(goal);
+    text(label, rx + 14, ry + rowH * 0.34, fitSize(label, tw, 20, 14), done ? '#6a8a55' : '#4a2f14', 'left');
+    const cnt = done ? 'Resgatada' : `${fmt(got)} / ${fmt(goal)}`, cw = textW(cnt, 16) + 10, bwid = tw - cw, by = ry + rowH * 0.7 - 7, f = done ? 1 : got / goal;
+    rr(rx + 14, by, bwid, 14, 7); ctx.fillStyle = '#ece2cf'; ctx.fill();
+    if (f > 0.02) { rr(rx + 14, by, bwid * f, 14, 7); ctx.fillStyle = done || ready ? '#5cbf2a' : '#f5a512'; ctx.fill(); }
+    text(cnt, rx + 14 + tw, by + 8, 16, '#7a5a35', 'right', 600);
+    missionAction(kk, rx + colW - 12 - aw, ry + (rowH - ah) / 2, aw, ah, 18);
+  });
+}
+/** The Flores tab's line under the title: where the flower goes. */
+function flowersSub() { const s = state; return s.sel >= 0 && s.plots[s.sel] && !s.plots[s.sel].flower ? 'Escolha a flor do canteiro' : s.plots.some(p => p.open && !p.flower) ? 'Planta no próximo canteiro vazio' : 'Abra um canteiro no Jardim'; }
+/** Flores: every flower at once, four columns; a whole card is its button. */
+function sheetFlowers(b) {
+  const s = state, empty = s.plots.some(p => p.open && !p.flower), planted = {};
+  s.plots.forEach(p => { if (p.flower) planted[p.flower] = (planted[p.flower] || 0) + 1; });
+  sheetGrid(FLOWERS.length, 4, { x: b.x + 18, y: b.top, w: b.w - 36, h: b.y + b.h - 18 - b.top }, 96, (i, x, y, w, h) => {
+    const f = FLOWERS[i], unlocked = flowerOpen(f.id), cost = fv(f.id, 'Cost'), needRes = f.res && rl(f.id) < 1, needSeal = f.legend && !s.legend[f.id];
+    const can = unlocked && s.honey >= cost && empty, isz = Math.min(h - 12, 60), ix = x + 8 + isz / 2, cy = y + h / 2, tx = x + 16 + isz, tw = x + w - 10 - tx;
+    rr(x, y, w, h, 14); ctx.fillStyle = unlocked ? (f.legend ? '#fff4cc' : '#fffdf6') : '#f1ebe0'; ctx.fill(); ctx.lineWidth = f.legend ? 3 : 2; ctx.strokeStyle = f.legend ? '#e8b020' : '#efd9ad'; ctx.stroke();
+    if (!unlocked) {
+      mystery('flower-' + f.id, ix, cy, isz);
+      text('???', tx, y + h * 0.32, 19, '#8a7a65', 'left');
+      const why = needSeal ? 'Loja de Selos' : needRes ? 'Laboratório' : `Nível ${fv(f.id, 'Level')}`, ch = Math.min(30, h * 0.36), cyy = y + h * 0.7 - ch / 2;
+      rr(tx, cyy, tw, ch, ch / 2); ctx.fillStyle = needSeal ? '#ffe7a8' : needRes ? '#dff1fa' : '#e2d9ca'; ctx.fill();
+      if (needSeal) icon('icon-seal', tx + 15, cyy + ch / 2, 20); else if (needRes) flask(tx + 15, cyy + ch / 2, 20); else icon('icon-lock', tx + 15, cyy + ch / 2, 18);
+      text(needSeal ? `${fv(f.id, 'Seals')} · Selos` : why, tx + 30, cyy + ch / 2 + 1, fitSize(why, tw - 36, 15, 11), needSeal ? '#8a5a00' : needRes ? '#2a6f8a' : '#6a5a45', 'left');
+      ui.push({ x, y, w, h, fn: needSeal ? () => { s.tab = 'legends'; sfx.tap(); } : needRes ? () => openLab('flowers') : () => { toast(`Essa flor abre no nível ${fv(f.id, 'Level')}`); sfx.no(); }, label: f.name });
+      return;
+    }
+    if (f.legend) legendGlow(ix, cy, isz * 0.6);
+    icon('flower-' + f.id, ix, cy, isz);
+    const n = planted[f.id] || 0;
+    if (n) { const label = n > 99 ? '99+' : String(n), bw = Math.max(24, textW(label, 14) + 10); rr(x + 6, y + 5, bw, 22, 11); ctx.fillStyle = '#5cbf2a'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fffdf6'; ctx.stroke(); text(label, x + 6 + bw / 2, y + 16, 14, '#fff'); }
+    text(f.name, tx, y + h * 0.27, fitSize(f.name, tw, 19, 13), '#4a2f14', 'left');
+    const yy = y + h * 0.52, nv = fmt(yieldOf(f.id, 'Nectar'));
+    icon('icon-nectar', tx + 8, yy, 17); text(nv, tx + 19, yy + 1, 15, '#7a3a9a', 'left');
+    const px = tx + 30 + textW(nv, 15); icon('icon-pollen', px + 8, yy, 17); text(fmt(yieldOf(f.id, 'Pollen')), px + 19, yy + 1, 15, '#8a6000', 'left');
+    const ch = Math.min(28, h * 0.3), cyy = y + h - ch - 6, price = fmt(cost);
+    rr(tx, cyy, tw, ch, ch / 2); ctx.fillStyle = can ? '#5cbf2a' : '#e2d9ca'; ctx.fill();
+    icon('icon-honey', tx + 15, cyy + ch / 2, 19); text(price, tx + 28, cyy + ch / 2 + 1, 15, can ? '#fff' : '#6a5a45', 'left');
+    ui.push({ x, y, w, h, fn: () => plant(f.id), label: f.name });
+  });
+}
+/** A flower's upgrade: the flower large on the left; its yields, the +1/+10/MAX switch and the buy button on the right. */
+function sheetFlower(b) {
+  const s = state, id = s.flowerSel, f = FL(id), lv = s.flowerLv[id], q = flowerQuote(id), maxed = lv >= tune.flowerMaxLevel, capped = !maxed && lv >= flowerCap();
+  const lw = Math.min(300, b.w * 0.38), lx = b.x + 18, cx = lx + lw / 2, top = b.top, bot = b.y + b.h - 18, cy = (top + bot) / 2 - 14;
+  rr(lx, top, lw, bot - top, 18); ctx.fillStyle = '#fff4d6'; ctx.fill();
+  const g = ctx.createRadialGradient(cx, cy, 10, cx, cy, lw * 0.45); g.addColorStop(0, 'rgba(255,214,90,0.7)'); g.addColorStop(1, 'rgba(255,214,90,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, lw * 0.45, 0, Math.PI * 2); ctx.fill();
+  const im = IMG['flower-' + id], fh = Math.min(lw * 0.62, bot - top - 80), fw = ok(im) ? fh * im.naturalWidth / im.naturalHeight : fh;
+  img('flower-' + id, cx - fw / 2, cy - fh / 2, fw, fh);
+  const planted = s.plots.filter(p => p.flower === id).length;
+  text(planted === 1 ? 'Vale para 1 canteiro' : `Vale para ${planted} canteiros`, cx, bot - 22, 16, '#5a3a1a', 'center', 600);
+  const rx = lx + lw + 20, rw = b.x + b.w - 18 - rx, nextMult = 1 + tune.flowerYieldPerLevel * (lv - 1 + Math.max(1, q.n)), now = flowerMult(id);
+  const rh = Math.min(48, (bot - top) * 0.13), gap = 8;
+  const row = (y, ic, label, a, nb, col) => {
+    rr(rx, y, rw, rh, 14); ctx.fillStyle = '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#efd9ad'; ctx.stroke();
+    icon(ic, rx + 24, y + rh / 2, 28); text(label, rx + 46, y + rh / 2 + 1, 18, '#5a3a1a', 'left', 600);
+    text(nb == null ? a : `${a} → ${nb}`, rx + rw - 16, y + rh / 2 + 1, 21, col, 'right');
+  };
+  row(top, 'icon-nectar', 'Néctar por visita', fmt(yieldOf(id, 'Nectar')), maxed ? null : fmt(yieldOf(id, 'Nectar') * nextMult / now), '#7a3a9a');
+  row(top + rh + gap, 'icon-pollen', 'Pólen por visita', fmt(yieldOf(id, 'Pollen')), maxed ? null : fmt(yieldOf(id, 'Pollen') * nextMult / now), '#8a6000');
+  row(top + 2 * (rh + gap), 'icon-clock', 'Recarga', `${+rechargeOf(id).toFixed(1)}s`, null, '#5a3a1a');
+  const fp = s.plots[s.flowerPlot], canRemove = fp && fp.flower === id;
+  const bh = Math.min(60, (bot - top) * 0.16), rmH = canRemove ? Math.min(44, bh * 0.75) : 0, by = bot - rmH - (canRemove ? 10 : 0) - bh, my = by - 12 - 42;
+  sheetBuyModes(rx, my, rw, 42);
+  if (maxed) btn(rx, by, rw, bh, { label: 'Nível máximo', on: false, fn: () => {}, size: 22 });
+  else if (capped) btn(rx, by, rw, bh, { label: `Precisa Estufa Nv ${bLv('lab') + 1}`, on: false, fn: () => buyFlowerUp(id), size: 21 });
+  else btn(rx, by, rw, bh, { parts: [[null, `Melhorar +${q.n}`], ['icon-honey', fmt(q.cost)]], on: s.honey >= q.cost, fn: () => buyFlowerUp(id), size: 24 });
+  if (canRemove) btn(rx, bot - rmH, rw, rmH, { label: 'Remover deste canteiro', fn: () => { s.modal = { kind: 'remove', plot: s.flowerPlot }; sfx.tap(); }, size: 18, color: '#efe5d2', mid: '#e2d6bf', dark: '#c4b59a', fg: '#5a3a1a' });
+}
+/** The selected structure, when it is one the sheet draws (the Adega or the Casa do Favo). */
+function sheetStruct() { const t = selStruct(), d = t && STRUCT_BY[t.id]; return d ? { t, d } : null; }
+/** A research house's sheet line under the title: the house and its level. */
+function houseSub(h) { return () => h === 'lab' ? 'Pesquisas de flores e adubos' : 'Pesquisas que melhoram as abelhas'; }
+/** A sheet's two-column split under the header: a left column lw wide (at most), the right one taking the rest. */
+function sheetCols(b, lw) {
+  const top = b.top, bot = b.y + b.h - 18, lx = b.x + 18, w = Math.min(lw, b.w * 0.36), rx = lx + w + 20;
+  return { top, bot, lx, lw: w, rx, rw: b.x + b.w - 18 - rx };
+}
+/** A production building's left column: its art, then what the next level brings and the button that buys it. */
+function sheetBuilding(c, t, d, nextLine, opt = {}) { // opt.lit: drawn lit (default yes); opt.bottom(x, y, w, h): draws the button instead of the level one
+  const s = state, cx = c.lx + c.lw / 2, bh = 52;
+  rr(c.lx, c.top, c.lw, c.bot - c.top, 18); ctx.fillStyle = '#fff4d6'; ctx.fill();
+  const artBot = c.bot - bh - 40, artCy = (c.top + artBot) / 2 + 20;
+  const g = ctx.createRadialGradient(cx, artCy - 20, 10, cx, artCy - 20, c.lw * 0.45); g.addColorStop(0, 'rgba(255,214,90,0.6)'); g.addColorStop(1, 'rgba(255,214,90,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, artCy - 20, c.lw * 0.45, 0, Math.PI * 2); ctx.fill();
+  drawStruct(d.id, cx, artCy + 40, structArtK(d) * Math.min({ apiary: 1.35, sundial: 3.2 }[d.id] || 2.3, (artBot - c.top) / 125), opt.lit !== false, null, 0); // a tall or a small sprite gets its own most
+  text(nextLine, cx, c.bot - bh - 18, fitSize(nextLine, c.lw - 20, 15, 11), '#7a5a35', 'center', 600);
+  if (opt.bottom) opt.bottom(c.lx + 12, c.bot - bh - 6, c.lw - 24, bh);
+  else if (t.lv >= structMax(d.id)) btn(c.lx + 12, c.bot - bh - 6, c.lw - 24, bh, { label: 'Nível máximo', on: false, fn: () => {}, size: 19 });
+  else { const lc = structCost(d.id, t.lv); btn(c.lx + 12, c.bot - bh - 6, c.lw - 24, bh, { parts: [[null, `Nível ${t.lv + 1}`], ['icon-jelly', fmt(lc)]], on: s.jelly >= lc, fn: () => levelStruct(t), size: 20 }); }
+}
+/** One work row (a barrel or a slot): its bar filling while it runs, its words, and an optional ad chip on the right. */
+function sheetJobRow(x, y, w, h, j, col, busyText, freeText, ad) {
+  rr(x, y, w, h, h / 2); ctx.fillStyle = '#efe5d2'; ctx.fill();
+  if (!j) { text(freeText, x + w / 2, y + h / 2 + 1, 17, '#9a8a70', 'center', 600); return; }
+  const k = Math.min(1, 1 - j.left / j.total); if (k > 0.03) { rr(x, y, w * k, h, h / 2); ctx.fillStyle = col; ctx.fill(); }
+  text(busyText, ad ? x + 18 : x + w / 2, y + h / 2 + 1, 17, '#5a3a1a', ad ? 'left' : 'center');
+  if (ad) { const aw = textW(ad.label, 15) + 24; rr(x + w - aw - 6, y + 6, aw, h - 12, (h - 12) / 2); ctx.fillStyle = ads.busy ? '#b9d8a6' : '#5cbf2a'; ctx.fill(); text(ad.label, x + w - 6 - aw / 2, y + h / 2 + 1, 15, '#fff'); ui.push({ x, y, w, h, fn: ad.fn, label: 'Anúncio' }); }
+}
+/** The orders button with its red count of orders ready to deliver. */
+function sheetOrdersBtn(x, y, w, h) {
+  const s = state, ready = s.orders.filter(orderReady).length;
+  btn(x, y, w, h, { parts: [['icon-seal', `Encomendas (${s.orders.length})`]], fn: () => { s.tab = 'orders'; sfx.tap(); }, size: 18, color: '#ffc43a', mid: '#f5a512', dark: '#c97a00' });
+  if (ready) { ctx.beginPath(); ctx.arc(x + w - 8, y + 4, 14, 0, Math.PI * 2); ctx.fillStyle = '#e8452e'; ctx.fill(); text(String(ready), x + w - 8, y + 5, 16, '#fff'); }
+}
+/** The Adega or the Casa do Favo: the building on the left, its barrels or slots and its actions on the right. */
+function sheetProd(b) {
+  const s = state, { t, d } = sheetStruct(), cellar = d.id === 'cellar', c = sheetCols(b, 300);
+  const slots = cellar ? cellarSlots(t) : combSlots(t), nl = t.lv + 1;
+  sheetBuilding(c, t, d, t.lv >= structMax(d.id) ? `Geleia Real: ${s.jelly}` : cellar ? `Nv ${nl}: ${cellarSlots({ lv: nl })} barril(s), ${fmtTime(cellarTime({ lv: nl }))} cada` : `Nv ${nl}: ${combSlots({ lv: nl })} vaga(s), ${fmtTime(combTime({ lv: nl }))} por favo`);
+  const actH = 54, noteH = cellar ? 26 : 46, lastH = 52, gap = 10;
+  const rowsH = c.bot - c.top - actH - noteH - lastH - gap * 2, rh = Math.min(60, (rowsH - gap * (slots - 1)) / slots);
+  for (let n = 0; n < slots; n++) {
+    const y = c.top + n * (rh + gap), j = t.jobs[n];
+    if (cellar) {
+      const ad = j && ads.on && adsLeftToday() > 0 && adWaitLeft('cellar', tune.adMeadWaitSeconds) <= 0 ? { label: `▶ −${fmtTime(adMeadSkip(j))}`, fn: () => adMead(n) } : null;
+      sheetJobRow(c.rx, y, c.rw, rh, j, '#e0a050', j ? `Barril ${n + 1} · fermentando · ${fmtClock(j.left)}` : '', `Barril ${n + 1} vazio`, ad);
+    } else {
+      sheetJobRow(c.rx, y, c.rw, rh, j, '#f5b52a', j ? `${j.bees} abelhas · ${fmtClock(j.left)}` : '', 'Vaga livre', null);
+      if (j) icon('icon-bee', c.rx + 26, y + rh / 2, Math.min(30, rh - 10));
+    }
+  }
+  const listBot = c.top + slots * (rh + gap) - gap; let y = c.top + rowsH + gap;
+  const about = cellar ? ['Favos e mel viram Hidromel nos barris.', `Um brinde dá uma festa: +${pct(tune.partyBoost)}% em tudo.`] : ['Abelhas e mel fazem Favos.', 'Os Favos pagam Encomendas e viram Hidromel.'];
+  if (y - listBot > 70) about.forEach((l, i) => text(l, c.rx + c.rw / 2, (listBot + y) / 2 - 12 + i * 26, 17, '#8a6a45', 'center', 600)); // the room left over says what it is for
+  if (cellar) {
+    const hc = cellarHoney(), can = t.jobs.length < slots && s.honey >= hc && s.goods.comb >= tune.cellarCombs;
+    btn(c.rx, y, c.rw, actH, { parts: [[null, 'Fazer hidromel'], ['icon-comb', `${tune.cellarCombs}`], ['icon-honey', fmt(hc)]], on: can, fn: startMead, size: 21 });
+    text(`${fmtTime(cellarTime(t))} por garrafa · sem abelhas`, c.rx + c.rw / 2, y + actH + 18, 15, '#7a5a35', 'center', 600);
+    y += actH + noteH + gap;
+    const party = s.party > 0, hw = (c.rw - gap) / 2;
+    btn(c.rx, y, hw, lastH, { parts: [['icon-mead', party ? `Festa ${fmtClock(s.party)}` : `Brindar +${pct(tune.partyBoost)}%`]], on: s.goods.mead >= 1 && s.party < tune.partyMaxSeconds - 1, fn: toastMead, size: 18, color: '#ff9e6a', mid: '#f07a3a', dark: '#c0521a' });
+    sheetOrdersBtn(c.rx + hw + gap, y, hw, lastH);
+  } else {
+    const free = s.bees.length - beesWorking(), hc = combHoney(), can = t.jobs.length < slots && s.honey >= hc && free - tune.combBees >= 1;
+    btn(c.rx, y, c.rw, actH, { parts: [[null, 'Fazer favo'], ['icon-honey', fmt(hc)], ['icon-bee', `${tune.combBees}`]], on: can, fn: startComb, size: 21 });
+    text(`${fmtTime(combTime(t))} · abelhas livres ${free} de ${s.bees.length}`, c.rx + c.rw / 2, y + actH + 17, 15, '#7a5a35', 'center', 600);
+    text('As abelhas saem das flores enquanto trabalham', c.rx + c.rw / 2, y + actH + 37, 14, '#b86a00', 'center', 600);
+    y += actH + noteH + gap;
+    sheetOrdersBtn(c.rx, y, c.rw, lastH);
+  }
+}
+/** The Estufa (Laboratório) or the Ninho: what is running and the house's level on top, the kinds as tabs, every research in a 3x2 grid. */
+function sheetHouse(b) {
+  const s = state, h = s.tab || s.lastTab, H = HOUSES[h], run = runOf(h);
+  if (!houseOpen(h)) { s.tab = null; return; }
+  const x0 = b.x + 18, w0 = b.w - 36, top = b.top, bot = b.y + b.h - 18, gap = 10, topH = 64;
+  // what is running now (the whole card is the ad button when one is ready, in the Android app)
+  const bw = Math.min(330, w0 * 0.38), nw = w0 - bw - gap;
+  rr(x0, top, nw, topH, 16); ctx.fillStyle = run ? '#eaf7ee' : '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = run ? '#9fd27a' : '#efd9ad'; ctx.stroke();
+  if (h === 'lab') flask(x0 + 30, top + topH / 2, 34, run ? '#7fd14a' : '#cfe8f2'); else icon('icon-bee', x0 + 30, top + topH / 2, 36);
+  const tx = x0 + 58;
+  if (run) {
+    const r = RES_BY[run.id], k = Math.min(1, 1 - run.left / run.total), wait = ads.on ? adWaitLeft(h) : 0, today = ads.on ? adsLeftToday() : 0, adOk = ads.on && wait <= 0 && today > 0;
+    const aw = adOk ? textW(`▶ Anúncio −${fmtTime(adResearchSkip(run))}`, 16) + 28 : 0, bx = x0 + nw - 14 - aw - (aw ? 12 : 0);
+    text(r.name, tx, top + 17, fitSize(r.name, bx - tx - 80, 18, 13), '#4a2f14', 'left'); text(fmtClock(run.left), bx, top + 17, 17, '#2f7a12', 'right');
+    rr(tx, top + 30, bx - tx, 10, 5); ctx.fillStyle = '#d8e6cc'; ctx.fill();
+    if (k > 0.02) { rr(tx, top + 30, (bx - tx) * k, 10, 5); ctx.fillStyle = '#5cbf2a'; ctx.fill(); }
+    if (adOk) btn(x0 + nw - 14 - aw, top + 12, aw, topH - 26, { label: `▶ Anúncio −${fmtTime(adResearchSkip(run))}`, on: !ads.busy, fn: () => adResearch(h), size: 16, color: '#67c832', mid: '#52b026', dark: '#3e9418' });
+    else text(ads.on ? (today <= 0 ? 'Anúncios de hoje: volte amanhã' : `Próximo anúncio em ${fmtClock(wait)}`) : h === 'lab' ? 'Toque na estufa para adiantar' : 'Toque no ninho para adiantar', tx, top + 52, 14, '#5a7a45', 'left', 600);
+  } else { text('Nada pesquisando agora.', tx, top + 24, 18, '#5a3a1a', 'left', 600); text('Escolha uma pesquisa abaixo', tx, top + 46, 15, '#7a5a35', 'left', 600); }
+  sheetBldStrip(h, x0 + nw + gap, top, bw, topH); // the house's level and the button that raises it
+  // the kinds, as tabs, and a pager on the right when a kind has more than six
+  const cat = H.cats.some(([id]) => id === s.labCat) ? s.labCat : H.cats[0][0], ty = top + topH + gap, tabH = 40;
+  if (H.cats.length > 1) H.cats.forEach(([id, label], k) => {
+    const x = x0 + k * 140, on = cat === id;
+    rr(x, ty, 130, tabH, tabH / 2); ctx.fillStyle = on ? '#ffcb3d' : '#efe5d2'; ctx.fill(); text(label, x + 65, ty + tabH / 2 + 1, 19, on ? '#5a3300' : '#7a5a35');
+    ui.push({ x, y: ty, w: 130, h: tabH, fn: () => { s.labCat = id; sfx.tap(); }, label });
+  });
+  else text('Pesquisas das abelhas', x0 + 4, ty + tabH / 2 + 1, 19, '#7a5a35', 'left', 600);
+  const list = RES.filter(r => r.cat === cat), per = 6, np = Math.ceil(list.length / per), key = 'sheet-' + cat;
+  const pg = pages[key] = Math.max(0, Math.min(np - 1, pages[key] || 0));
+  if (np > 1) {
+    text(`${pg + 1}/${np}`, x0 + w0 - 86, ty + tabH / 2 + 1, 18, '#7a5a35');
+    [[-1, x0 + w0 - 160], [1, x0 + w0 - 52]].forEach(([dd, x]) => { const on = pg + dd >= 0 && pg + dd < np;
+      rr(x, ty, 52, tabH, tabH / 2); ctx.fillStyle = on ? '#ffcb3d' : '#efe5d2'; ctx.fill(); text(dd < 0 ? '◀' : '▶', x + 26, ty + tabH / 2 + 1, 18, on ? '#5a3300' : '#c4b59a');
+      if (on) ui.push({ x, y: ty, w: 52, h: tabH, fn: () => { pages[key] = pg + dd; sfx.tap(); }, label: dd < 0 ? 'Página anterior' : 'Próxima página' }); });
+  }
+  // the research cards
+  const items = list.slice(pg * per, pg * per + per), gy = ty + tabH + gap;
+  const rows = items.length <= 3; // a short kind: one wide row each, the button on the right
+  sheetGrid(rows ? items.length : per, rows ? 1 : 3, { x: x0, y: gy, w: w0, h: bot - gy }, rows ? 110 : 170, (i, x, y, w, ch) => {
+    const r = items[i]; if (!r) return;
+    const lv = rl(r.id), max = resMax(r), done = lv >= max, running = run && run.id === r.id;
+    const need = resLabNeed(r), locked = !done && bLv('lab') < need, capped = !done && !locked && lv >= resCap(r);
+    rr(x, y, w, ch, 16); ctx.fillStyle = done ? '#f3f8ec' : running ? '#eaf7ee' : '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = running ? '#9fd27a' : '#efd9ad'; ctx.stroke();
+    const bh = rows ? Math.min(54, ch - 28) : Math.min(46, ch * 0.32), bwid = rows ? Math.min(340, w * 0.36) : w - 20, by = rows ? y + (ch - bh) / 2 : y + ch - bh - 10, bx = rows ? x + w - 14 - bwid : x + 10;
+    const isz = rows ? 56 : 40, ix = x + 14 + isz / 2, iy = rows ? y + ch / 2 : y + 26, re = rows ? bx - 16 : x + w - 12; // re: where the text stops
+    if (r.flower && !done) mystery('flower-' + r.flower, ix, iy, isz); else if (r.flower) icon('flower-' + r.flower, ix, iy, isz); else icon(r.icon, ix, iy, isz * 0.85);
+    const title = r.flower && !done ? 'Flor misteriosa' : r.name, ttx = x + 24 + isz, lvTxt = r.flower ? '' : `${lv}/${max}`;
+    const ts = fitSize(title, re - ttx - 30 - textW(lvTxt, 15), rows ? 21 : 18, 13), ly = rows ? [y + ch * 0.27, y + ch * 0.53, y + ch * 0.77] : [y + 19, y + 41, y + 66];
+    text(title, ttx, ly[0], ts, '#4a2f14', 'left'); qmark(ttx + textW(title, ts) + 12, ly[0]);
+    if (lvTxt) text(lvTxt, re, ly[0], rows ? 17 : 15, '#8a6a45', 'right');
+    const now = r.flower && done ? 'Pronta: plante num canteiro' : lv === 0 && !r.flower ? 'ainda sem efeito' : r.desc(lv);
+    text(now, ttx, ly[1], fitSize(now, re - ttx, rows ? 17 : 15, 11), '#5a3a1a', 'left', 600);
+    if (!r.flower && !done) { const nx = `próximo: ${r.desc(lv + 1)}`, nxx = rows ? ttx : x + 12; text(nx, nxx, ly[2], fitSize(nx, re - nxx, rows ? 17 : 15, 11), '#2f7a12', 'left', 600); }
+    tip('res-' + r.id, x, y, rows ? bx - x - 8 : w, rows ? ch : by - y - 4, title, resTip(r));
+    ui.push({ x, y, w: rows ? bx - x - 8 : w, h: rows ? ch : by - y - 4, fn: () => { s.pinTip = { id: 'res-' + r.id, t: 4 }; sfx.tap(); }, label: title }); // a tap on the card shows what it does
+    if (done) btn(bx, by, bwid, bh, { label: r.flower ? 'Descoberta' : 'Completa', on: false, fn: () => {}, size: 18 });
+    else if (running && ads.on && adsLeftToday() > 0) { const wait = adWaitLeft(h);
+      btn(bx, by, bwid, bh, wait > 0 ? { label: `Anúncio em ${fmtClock(wait)}`, on: false, fn: () => {}, size: 17 }
+        : { parts: [[null, 'Anúncio'], ['icon-clock', `-${fmtTime(adResearchSkip(run))}`]], on: !ads.busy, fn: () => adResearch(h), size: 17, color: '#67c832', mid: '#52b026', dark: '#3e9418', fg: '#fff' }); }
+    else if (running) btn(bx, by, bwid, bh, { label: `Pesquisando · ${fmtClock(run.left)}`, on: false, fn: () => {}, size: 17 });
+    else if (locked) btn(bx, by, bwid, bh, { label: `Precisa Estufa Nv ${need}`, on: false, fn: () => startResearch(r.id), size: 17 });
+    else if (capped) btn(bx, by, bwid, bh, { label: `Precisa ${h === 'lab' ? 'Estufa' : 'Ninho'} Nv ${bLv(h) + 1}`, on: false, fn: () => startResearch(r.id), size: 17 });
+    else { const cst = resCost(r), can = !run && s.honey >= cst.honey && s.pollen >= cst.pollen;
+      btn(bx, by, bwid, bh, { parts: [['icon-honey', fmt(cst.honey)], ['icon-pollen', fmt(cst.pollen)], ['icon-clock', fmtTime(resTime(r))]], on: can, fn: () => startResearch(r.id), size: 17 }); }
+  });
+}
+/** A building's level card in a sheet (the Colmeia, the Estufa or the Ninho): its level, what that allows, and the button that raises it. */
+function sheetBldStrip(b, x, y, w, h) {
+  const s = state, B = BLD_LV[b], lv = bLv(b), run = s.bldRun[b], top = lv >= B.max(), ubw = 132;
+  rr(x, y, w, h, 16); ctx.fillStyle = '#fff4d6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#efd9ad'; ctx.stroke();
+  const allows = b === 'hive' ? `melhorias até Nv ${upCap()}` : b === 'lab' ? `adubos Nv ${resCap(RES_BY.nectar)} · flores Nv ${flowerCap()}` : `pesquisas até Nv ${resCap(RES_BY.wings)}`;
+  text(`${B.name} Nv ${lv}`, x + 14, y + h * 0.34, 18, '#4a2f14', 'left'); text(allows, x + 14, y + h * 0.7, fitSize(allows, w - ubw - 34, 14, 10), '#7a5a35', 'left', 600);
+  const ux = x + w - ubw - 10, uy = y + 10, uh = h - 22;
+  if (run) btn(ux, uy, ubw, uh, { parts: [['icon-clock', fmtClock(run.left)]], on: false, fn: () => {}, size: 16 });
+  else if (top) btn(ux, uy, ubw, uh, { label: 'Nível máx', on: false, fn: () => {}, size: 16 });
+  else { const c = bNext(b); btn(ux, uy, ubw, uh, { parts: [['icon-jelly', `${c.jelly}`], ['icon-clock', shortTime(c.time)]], on: s.jelly >= c.jelly, fn: () => upgradeBld(b), size: 16 }); }
+}
+/** The +1 / +10 / MAX switch in a sheet, filling (x, y, w, h). */
+function sheetBuyModes(x, y, w, h) {
+  const s = state, mw = (w - 20) / 3;
+  [[1, '+1'], [10, '+10'], ['max', 'MAX']].forEach(([m, l], k) => {
+    const bx = x + k * (mw + 10), on = s.buyMode === m;
+    rr(bx, y, mw, h, h / 2); ctx.fillStyle = on ? '#ffcb3d' : '#efe5d2'; ctx.fill(); text(l, bx + mw / 2, y + h / 2 + 1, 20, on ? '#5a3300' : '#7a5a35');
+    ui.push({ x: bx, y, w: mw, h, fn: () => { s.buyMode = m; sfx.tap(); }, label: l });
+  });
+}
+/** A card's body is a button that shows its explanation balloon (fingers have no hover). */
+function sheetTipArea(id, x, y, w, h, title, body) { tip(id, x, y, w, h, title, body); ui.push({ x, y, w, h, fn: () => { state.pinTip = { id, t: 4 }; sfx.tap(); }, label: title }); }
+/** The Colmeia: its level and the +1/+10/MAX switch on top, its three upgrades side by side. */
+function sheetHive(b) {
+  const s = state, x0 = b.x + 18, w0 = b.w - 36, top = b.top, bot = b.y + b.h - 18, gap = 12, topH = 64;
+  const sw = Math.min(420, w0 * 0.5);
+  sheetBldStrip('hive', x0, top, sw, topH);
+  text('Comprar:', x0 + sw + 24, top + topH / 2 + 1, 17, '#7a5a35', 'left', 600);
+  const mx = x0 + sw + 34 + textW('Comprar:', 17); sheetBuyModes(mx, top + 10, x0 + w0 - mx, topH - 20);
+  const desc = {
+    speed: [`converte ${fmt(convertRate())} néctar/s`, () => { s.up.speed++; const v = convertRate(); s.up.speed--; return `próximo: ${fmt(v)}/s`; }],
+    eff: [`1 néctar = ${ratio().toFixed(2)} mel`, () => { s.up.eff++; const v = ratio(); s.up.eff--; return `próximo: ${v.toFixed(2)} mel`; }],
+    store: [`guarda ${fmt(cap())} néctar`, () => { s.up.store++; const v = cap(); s.up.store--; return `próximo: ${fmt(v)} néctar`; }],
+  };
+  const keys = ['speed', 'eff', 'store'], gy = top + topH + gap;
+  sheetGrid(3, 3, { x: x0, y: gy, w: w0, h: bot - gy }, 400, (n, x, y, w, h) => {
+    const k = keys[n], U = UPG[k], q = upQuote(k), maxed = s.up[k] >= tune.upgradeMaxLevel, capped = !maxed && s.up[k] >= upCap();
+    rr(x, y, w, h, 18); ctx.fillStyle = '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#efd9ad'; ctx.stroke();
+    const bh = Math.min(58, h * 0.24), by = y + h - bh - 14, isz = Math.min(64, h * 0.26), cx = x + w / 2;
+    icon(U.icon, cx, y + 16 + isz / 2, isz);
+    const ny = y + 30 + isz, nm = U.name; text(nm, cx - 12, ny, 22, '#4a2f14'); qmark(cx + textW(nm, 22) / 2 + 4, ny);
+    text(`Nível ${s.up[k]}`, x + w - 14, y + 20, 16, '#8a6a45', 'right');
+    const room = by - ny, l1 = ny + room * 0.36, l2 = ny + room * 0.66;
+    text(desc[k][0], cx, l1, fitSize(desc[k][0], w - 24, 18, 12), '#5a3a1a', 'center', 600);
+    const nx = maxed ? 'nível máximo' : capped ? 'evolua a Colmeia para subir' : desc[k][1]();
+    text(nx, cx, l2, fitSize(nx, w - 24, 18, 12), capped ? '#b86a00' : '#2f7a12', 'center', 600);
+    sheetTipArea('up-' + k, x, y, w, by - y - 6, U.name, UPG_TIP[k]());
+    if (maxed) btn(x + 14, by, w - 28, bh, { label: 'Nível máximo', on: false, fn: () => {}, size: 20 });
+    else if (capped) btn(x + 14, by, w - 28, bh, { label: `Precisa Colmeia Nv ${bLv('hive') + 1}`, on: false, fn: () => buyUp(k), size: fitSize(`Precisa Colmeia Nv ${bLv('hive') + 1}`, w - 60, 19, 12) });
+    else btn(x + 14, by, w - 28, bh, { parts: [[null, `+${q.n}`], ['icon-honey', fmt(q.cost)]], on: s.honey >= q.cost, fn: () => buyUp(k), size: 22 });
+  });
+}
+/** Encomendas: the orders side by side, each with what it asks, what it pays and its buttons; the shop and the workshops below. */
+function sheetOrders(b) {
+  const s = state, x0 = b.x + 18, w0 = b.w - 36, top = b.top, bot = b.y + b.h - 18, barH = 52, gap = 12, gBot = bot - barH - gap;
+  if (!s.orders.length) {
+    const left = ((orderPeriod() + 1) * tune.orderHours * 3600000 - (Date.now() - new Date().getTimezoneOffset() * 60000)) / 1000, cy = (top + gBot) / 2;
+    icon('icon-seal', x0 + w0 / 2, cy - 50, 60);
+    text('Tudo entregue!', x0 + w0 / 2, cy + 10, 28, '#2f7a12'); text(`Novas encomendas em ${fmtTime(left)}`, x0 + w0 / 2, cy + 46, 19, '#7a5a35', 'center', 600);
+  }
+  const n = s.orders.length;
+  sheetGrid(n, 3, { x: x0, y: top, w: w0, h: gBot - top }, 300, (k, x, y, w, h) => {
+    const o = s.orders[k], ok2 = orderReady(o), g = orderGood(o), have = s.goods[g], cx = x + w / 2;
+    rr(x, y, w, h, 18); ctx.fillStyle = ok2 ? '#fff4c9' : '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = ok2 ? '#f0c040' : '#efd9ad'; ctx.stroke();
+    const swap = canSwap(), bh = Math.min(54, h * 0.22), by = y + h - bh - 12;
+    // what it asks: one icon a piece
+    const isz = Math.min(46, h * 0.19), iw = o.n * (isz + 6) - 6, iy = y + 18 + isz / 2;
+    for (let i = 0; i < o.n; i++) icon(goodIcon(g), cx - iw / 2 + isz / 2 + i * (isz + 6), iy, isz);
+    const askTxt = `${o.n} ${g === 'mead' ? (o.n > 1 ? 'Hidroméis' : 'Hidromel') : (o.n > 1 ? 'Favos' : 'Favo')} · você tem ${have}`;
+    text(askTxt, cx, iy + isz / 2 + 18, fitSize(askTxt, w - 24, 17, 12), have >= o.n ? '#2f7a12' : '#7a5a35', 'center', 600);
+    // what it pays
+    const py = (iy + isz / 2 + 30 + by) / 2, jt = `+${o.jelly}`, st = `+${o.seals}`, pw = 30 + textW(jt, 22) + 24 + 30 + textW(st, 22);
+    let px = cx - pw / 2;
+    icon('icon-jelly', px + 13, py, 28); text(jt, px + 30, py + 1, 22, '#8a5a00', 'left'); px += 30 + textW(jt, 22) + 24;
+    icon('icon-seal', px + 13, py, 28); text(st, px + 30, py + 1, 22, '#c42a1c', 'left');
+    if (swap) { const tw = Math.min(110, (w - 34) * 0.4);
+      btn(x + 12, by, tw, bh, { label: 'Trocar', fn: () => swapOrder(k), size: 17, color: '#efe5d2', mid: '#e2d6bf', dark: '#c4b59a', fg: '#5a3a1a' });
+      btn(x + 22 + tw, by, w - 34 - tw, bh, { label: 'Entregar', on: ok2, fn: () => deliverOrder(k), size: 20 }); }
+    else btn(x + 12, by, w - 24, bh, { label: 'Entregar', on: ok2, fn: () => deliverOrder(k), size: 20 });
+  });
+  // below: the rules in a line, the shop, and the way back to the workshops
+  const t = structOf('comb'), tc = structOf('cellar'), go = u => () => { s.structSel = s.structs.indexOf(u); s.tab = 'struct'; sfx.tap(); };
+  const by = bot - barH, ws = (t ? 1 : 0) + (tc ? 1 : 0), wbw = 150, shopW = 230, rx = x0 + w0 - ws * (wbw + 10) - shopW;
+  const rule = `Até ${tune.ordersPerDay} por dia · as não entregues ficam · 1 troca por dia`;
+  text(rule, x0 + 4, by + barH / 2 + 1, fitSize(rule, rx - x0 - 20, 16, 11), '#7a5a35', 'left', 600);
+  btn(rx, by, shopW, barH, { parts: [['icon-seal', 'Loja de Selos']], fn: () => { s.tab = 'seals'; sfx.tap(); }, size: 19, color: '#ffc43a', mid: '#f5a512', dark: '#c97a00' });
+  let wx = rx + shopW + 10;
+  if (t) { btn(wx, by, wbw, barH, { parts: [['icon-comb', 'Favo']], fn: go(t), size: 18 }); wx += wbw + 10; }
+  if (tc) btn(wx, by, wbw, barH, { parts: [['icon-mead', 'Adega']], fn: go(tc), size: 18 });
+}
+/** The art scale a structure takes in the side panel; the sheet's left column draws it larger from this. */
+const structArtK = d => d.id === 'cellar' ? uiK(d.id, 0.58) : d.prod ? uiK(d.id, 0.62) : d.multi ? 0.78 : d.noTank ? 0.72 : uiK(d.id, { throne: 0.48, fountain: 0.62 }[d.id] || 0.78);
+/** The words, size and colour of one line in a sheet's info column. */
+const sheetLines = (x, w, y0, y1, lines) => { // spreads [text, size, colour, weight] lines evenly between y0 and y1
+  const step = (y1 - y0) / lines.length;
+  lines.forEach(([t, sz, col, wt = 700], i) => text(t, x + w / 2, y0 + step * (i + 0.5), fitSize(t, w - 20, sz, 11), col, 'center', wt));
+};
+/** A structure with a pollen tank (the Trono, the Fonte): what it does now, its tank, how hard it burns, and refuelling. */
+function sheetTank(b) {
+  const s = state, { t, d } = sheetStruct(), c = sheetCols(b, 300), nl = Math.min(t.lv + 1, tune.structMaxLevel), gap = 12;
+  sheetBuilding(c, t, d, t.lv >= tune.structMaxLevel ? `Geleia Real: ${s.jelly}` : `Nível ${nl}: até ${d.eff(nl * tune[d.id + 'Eff'])} na Alta`, { lit: t.fuel > 0 });
+  let y = c.top;
+  const on = t.fuel > 0, now = on ? `Agora: ${d.eff(structFull(t))}` : 'Desligada: sem pólen no tanque';
+  rr(c.rx, y, c.rw, 56, 16); ctx.fillStyle = on ? '#eaf7ee' : '#fde8e2'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = on ? '#9fd27a' : '#f0a08a'; ctx.stroke();
+  text(now, c.rx + c.rw / 2, y + 29, fitSize(now, c.rw - 30, 24, 14), on ? '#2f7a12' : '#d2452e');
+  y += 56 + gap;
+  // the tank
+  const f = Math.min(1, t.fuel / structCap(t)), th = 44;
+  rr(c.rx, y, c.rw, th, th / 2); ctx.fillStyle = '#efe5d2'; ctx.fill();
+  if (f > 0) { rr(c.rx, y, Math.max(th, c.rw * f), th, th / 2); ctx.fillStyle = '#f2b51d'; ctx.fill(); }
+  icon('icon-pollen', c.rx + 26, y + th / 2, 30); text(`Tanque: ${fmt(t.fuel)} / ${fmt(structCap(t))}`, c.rx + c.rw / 2, y + th / 2 + 1, 19, '#5a3a1a');
+  y += th + 8;
+  text(`Gasta ${fmt(structBurn(t) * 60)} pólen por minuto`, c.rx + c.rw / 2, y + 12, 16, '#7a5a35', 'center', 600);
+  y += 30;
+  // how hard it burns: Baixa / Média / Alta
+  const mh = 48, mw = (c.rw - 2 * 10) / 3;
+  MODES.forEach((m, k) => {
+    const x = c.rx + k * (mw + 10), sel = t.mode === k;
+    rr(x, y, mw, mh, mh / 2); ctx.fillStyle = sel ? '#ffcb3d' : '#efe5d2'; ctx.fill(); text(m, x + mw / 2, y + mh / 2 + 1, 20, sel ? '#5a3300' : '#7a5a35');
+    ui.push({ x, y, w: mw, h: mh, fn: () => { t.mode = k; if (t.auto) refuel(t); sfx.tap(); }, label: m });
+  });
+  y += mh + 6;
+  const range = `Baixa ${d.eff(structMaxEff(t) * modeShare(0))} · Alta ${d.eff(structMaxEff(t))}`;
+  text(range, c.rx + c.rw / 2, y + 12, fitSize(range, c.rw, 15, 11), '#7a5a35', 'center', 600);
+  const gapTop = y + 30, gapBot = c.bot - 52 - 6 - 10; // the room left over says what the modes trade
+  if (gapBot - gapTop > 50) sheetLines(c.rx, c.rw, gapTop, gapBot, [['Mais forte gasta mais pólen.', 17, '#8a6a45', 600], ['Sem pólen no tanque, ela desliga.', 17, '#8a6a45', 600]]);
+  // refuelling, at the bottom
+  const bh = 52, by = c.bot - bh - 6, hw = (c.rw - gap) / 2;
+  btn(c.rx, by, hw, bh, { label: t.auto ? 'Abastecer sozinho: sim' : 'Abastecer sozinho: não', fn: () => { t.auto = !t.auto; if (t.auto) refuel(t); sfx.tap(); }, size: fitSize('Abastecer sozinho: não', hw - 24, 18, 12), color: t.auto ? '#67c832' : '#efe5d2', mid: t.auto ? '#52b026' : '#e2d6bf', dark: t.auto ? '#3e9418' : '#c4b59a', fg: t.auto ? '#fff' : '#5a3a1a' });
+  btn(c.rx + hw + gap, by, hw, bh, { parts: [['icon-pollen', 'Encher tanque']], on: s.pollen >= 1 && t.fuel < structCap(t), fn: () => { if (refuel(t) > 0) sfx.buy(); }, size: 19 });
+}
+/** The Apiário: no tank and no levels; each one built makes room for more bees. */
+function sheetApiary(b) {
+  const s = state, { t, d } = sheetStruct(), c = sheetCols(b, 300), max = apiaries() >= tune.apiaryMax;
+  sheetBuilding(c, t, d, `Apiários: ${apiaries()} de ${tune.apiaryMax}`, { bottom: (x, y, w, h) => {
+    if (max) btn(x, y, w, h, { label: 'Máximo de apiários', on: false, fn: () => {}, size: 18 });
+    else { const cst = structCost(d.id); btn(x, y, w, h, { parts: [[null, 'Mais um'], ['icon-jelly', fmt(cst)]], on: s.jelly >= cst, fn: () => startBuildStruct(d.id), size: 20 }); }
+  } });
+  rr(c.rx, c.top, c.rw, c.bot - c.top, 18); ctx.fillStyle = '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#efd9ad'; ctx.stroke();
+  const cy = c.top + (c.bot - c.top) * 0.3;
+  icon('icon-bee', c.rx + c.rw / 2 - textW(`${s.bees.length} / ${beeCap()}`, 40) / 2 - 34, cy, 54);
+  text(`${s.bees.length} / ${beeCap()}`, c.rx + c.rw / 2 + 10, cy + 2, 40, '#4a2f14');
+  text('abelhas na colmeia', c.rx + c.rw / 2, cy + 38, 18, '#7a5a35', 'center', 600);
+  sheetLines(c.rx, c.rw, cy + 60, c.bot - 10, [
+    [`Cada apiário: +${tune.apiaryBees} vagas de abelha`, 21, '#2f7a12'],
+    [`${tune.beeBaseCap} da colmeia + ${apiaries()} apiário${apiaries() === 1 ? '' : 's'} × ${tune.apiaryBees}`, 17, '#7a5a35', 600],
+    ['Não gasta pólen', 17, '#7a5a35', 600],
+  ]);
+}
+/** The Relógio de Sol: levels, no tank; it pays more while the player is away. */
+function sheetSundial(b) {
+  const s = state, { t, d } = sheetStruct(), c = sheetCols(b, 300), T = awayTerms(t.lv), T0 = awayTerms(0), N = awayTerms(Math.min(t.lv + 1, tune.structMaxLevel));
+  sheetBuilding(c, t, d, t.lv >= tune.structMaxLevel ? `Geleia Real: ${s.jelly}` : `Nível ${t.lv + 1}: ${pct(N.rate)}% por até ${N.hours}h`);
+  rr(c.rx, c.top, c.rw, c.bot - c.top, 18); ctx.fillStyle = '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#efd9ad'; ctx.stroke();
+  const cy = c.top + (c.bot - c.top) * 0.3;
+  text('Enquanto você está fora', c.rx + c.rw / 2, cy - 36, 18, '#7a5a35', 'center', 600);
+  text(`${pct(T.rate)}% do ritmo`, c.rx + c.rw / 2, cy + 4, 36, '#2f7a12');
+  text(`por até ${T.hours}h`, c.rx + c.rw / 2, cy + 44, 26, '#2f7a12');
+  sheetLines(c.rx, c.rw, cy + 70, c.bot - 10, [
+    [`Sem relógio: ${pct(T0.rate)}% por até ${T0.hours}h`, 18, '#7a5a35', 600],
+    ['Não gasta pólen · a sombra segue a hora', 17, '#7a5a35', 600],
+  ]);
+}
+/** Abelhas: the bee and the button that makes one on the left; how many there are, what they are doing and the next thing to do on the right. */
+function sheetBees(b) {
+  const s = state, c = sheetCols(b, 320), cx = c.lx + c.lw / 2, bh = 60;
+  rr(c.lx, c.top, c.lw, c.bot - c.top, 18); ctx.fillStyle = '#fff4d6'; ctx.fill();
+  const by = c.bot - bh - 8, art = Math.min(170, by - c.top - 70), ay = c.top + 12 + art / 2;
+  const g = ctx.createRadialGradient(cx, ay, 10, cx, ay, art * 0.75); g.addColorStop(0, 'rgba(255,214,90,0.75)'); g.addColorStop(1, 'rgba(255,214,90,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, ay, art * 0.75, 0, Math.PI * 2); ctx.fill();
+  drawBee(cx, ay + Math.sin(s.t * 3) * 5, art, Math.floor(s.t * 30), false);
+  text('+1 Abelha', cx, ay + art / 2 + 22, 26, '#4a2f14');
+  text('mais néctar e pólen', cx, ay + art / 2 + 48, 16, '#7a5a35', 'center', 600);
+  const cost = beeCost(), room = s.bees.length < beeCap(), can = room && s.honey >= cost.honey && s.pollen >= cost.pollen;
+  btn(c.lx + 12, by, c.lw - 24, bh, room ? { parts: [['icon-honey', fmt(cost.honey)], ['icon-pollen', fmt(cost.pollen)]], on: can, fn: buyBee, size: 23 } : { label: 'Colmeia lotada', on: false, fn: () => {}, size: 22 });
+  // the right: the count, what they do, the hint
+  rr(c.rx, c.top, c.rw, c.bot - c.top, 18); ctx.fillStyle = '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#efd9ad'; ctx.stroke();
+  const mx = c.rx + c.rw / 2, ty = c.top + 50, cnt = `${s.bees.length} / ${beeCap()}`;
+  icon('icon-bee', mx - textW(cnt, 40) / 2 - 36, ty, 54); text(cnt, mx + 8, ty + 2, 40, '#4a2f14');
+  text('abelhas · vagas', mx, ty + 36, 17, '#7a5a35', 'center', 600);
+  const fb = x => !x.job, st = [
+    ['Voando', s.bees.filter(x => fb(x) && ['out', 'back'].includes(x.st)).length, '#4a7ac0'],
+    ['Na flor', s.bees.filter(x => fb(x) && x.st === 'collect').length, '#2f7a12'],
+    ['Em casa', s.bees.filter(x => fb(x) && ['idle', 'unload', 'wait', 'home'].includes(x.st)).length, '#8a6a45'],
+    ...(structOf('comb') ? [['No Favo', s.bees.filter(x => x.job).length, '#b86a00']] : []),
+  ];
+  const sy = ty + 66, sh = 66, sg = 10, sw = (c.rw - 32 - sg * (st.length - 1)) / st.length;
+  st.forEach(([l, n, col], k) => { const x = c.rx + 16 + k * (sw + sg);
+    rr(x, sy, sw, sh, 14); ctx.fillStyle = '#f7f0e2'; ctx.fill(); text(String(n), x + sw / 2, sy + 24, 26, col); text(l, x + sw / 2, sy + 50, 15, '#7a5a35', 'center', 600); });
+  // the hint of the moment, with the way to fix it
+  const room0 = sy + sh + 16, hh = Math.min(110, c.bot - 14 - room0), hy = room0 + (c.bot - 14 - room0 - hh) / 2, hb = hy + hh;
+  const hint = !room ? ['Colmeia lotada: construa um Apiário', `+${tune.apiaryBees} vagas de abelha cada`, 'Ir ao Jardim', () => { s.tab = 'garden'; sfx.tap(); }]
+    : s.bees.some(x => x.st === 'wait') ? ['A colmeia está cheia de néctar!', 'Melhore o Armazém da Colmeia', 'Abrir Colmeia', () => { s.tab = 'upgrades'; sfx.tap(); }]
+    : !s.plots.some(p => p.flower) ? ['Plante uma flor', 'para as abelhas trabalharem', 'Ver flores', () => { s.sel = -1; s.tab = 'flowers'; sfx.tap(); }] : null;
+  if (hint && hh > 60) {
+    rr(c.rx + 16, hy, c.rw - 32, hb - hy, 14); ctx.fillStyle = '#fff1dc'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#f2c27a'; ctx.stroke();
+    const gw = Math.min(200, (c.rw - 32) * 0.36), gh = Math.min(50, hb - hy - 20), tw = c.rw - 32 - gw - 40, tm = (hy + hb) / 2;
+    text(hint[0], c.rx + 32, tm - 12, fitSize(hint[0], tw, 19, 12), '#c25a00', 'left'); text(hint[1], c.rx + 32, tm + 14, fitSize(hint[1], tw, 16, 11), '#8a6a45', 'left', 600);
+    btn(c.rx + c.rw - 28 - gw, tm - gh / 2, gw, gh, { label: hint[2], fn: hint[3], size: 18, color: '#ffc43a', mid: '#f5a512', dark: '#c97a00' });
+  }
+}
+/** Decorações: the kinds as tabs, every decoration of the kind in a 4x3 grid (a whole card places it), the fence below. */
+function sheetDeco(b) {
+  const s = state, x0 = b.x + 18, w0 = b.w - 36, top = b.top, bot = b.y + b.h - 18, gap = 10, tabH = 42, barH = 50;
+  const n = s.decos.length, every = tune.decoBonusEvery, bonus = decoBonus(), up = Math.round((tune.decoTotalGrowth - 1) * 100);
+  DECO_CATS.forEach(([id, name], k) => {
+    const x = x0 + k * 136, on = s.decoCat === id;
+    rr(x, top, 126, tabH, tabH / 2); ctx.fillStyle = on ? '#ffcb3d' : '#efe5d2'; ctx.fill(); text(name, x + 63, top + tabH / 2 + 1, 19, on ? '#5a3300' : '#7a5a35');
+    ui.push({ x, y: top, w: 126, h: tabH, fn: () => { s.decoCat = id; sfx.tap(); }, label: name });
+  });
+  const prog = bonus >= tune.decoBonusMax ? 'Bônus no máximo' : `+1% néctar a cada ${every} · faltam ${every - n % every}`, px = x0 + DECO_CATS.length * 136 + 10;
+  text(prog, x0 + w0, top + (up > 0 ? 13 : tabH / 2), fitSize(prog, x0 + w0 - px, 16, 11), '#2f7a12', 'right', 600);
+  if (up > 0) { const pt = `preço +${up}% a cada uma`; text(pt, x0 + w0 - 26, top + 33, fitSize(pt, x0 + w0 - px - 26, 14, 10), '#7a5a35', 'right', 600); qmark(x0 + w0 - 10, top + 33);
+    sheetTipArea('deco-price', px, top, x0 + w0 - px, tabH, 'Preço das decorações', `Cada decoração no jardim deixa as próximas ${up}% mais caras, de qualquer tipo. Repetir o mesmo tipo encarece mais ${Math.round((tune.decoCostGrowth - 1) * 100)}% por cópia. Vender devolve ${pct(tune.decoRefund)}% do que foi pago e baixa os preços de novo.`); }
+  const list = DECOS.filter(d => d.cat === s.decoCat && !d.old), gy = top + tabH + gap;
+  sheetGrid(list.length, 4, { x: x0, y: gy, w: w0, h: bot - barH - gap - gy }, 130, (i, x, y, w, h) => {
+    const d = list[i]; if (!d) return;
+    const c = decoCost(d.id), cnt = decoCount(d.id), can = s.pollen >= c, isz = Math.min(h - 10, 66), tx = x + 16 + isz;
+    rr(x, y, w, h, 14); ctx.fillStyle = '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#efd9ad'; ctx.stroke();
+    icon(d.id, x + 8 + isz / 2, y + h / 2, isz);
+    const tw = x + w - 10 - tx;
+    text(d.name, tx, y + h * 0.27, fitSize(d.name, tw, 18, 11), '#4a2f14', 'left');
+    text(cnt ? `${cnt} no jardim` : 'nenhuma ainda', tx, y + h * 0.5, fitSize('nenhuma ainda', tw, 14, 10), '#7a5a35', 'left', 600);
+    const ch = Math.min(30, h * 0.3), cy = y + h - ch - 6;
+    rr(tx, cy, tw, ch, ch / 2); ctx.fillStyle = can ? '#5cbf2a' : '#e2d9ca'; ctx.fill();
+    icon('icon-pollen', tx + 15, cy + ch / 2, 20); text(fmt(c), tx + 30, cy + ch / 2 + 1, 16, can ? '#fff' : '#6a5a45', 'left');
+    ui.push({ x, y, w, h, fn: () => startPlace(d.id), label: d.name });
+  });
+  const by = bot - barH;
+  btn(x0, by, 260, barH, { label: 'Construir cerca', fn: openFence, size: 20 });
+  text('Toque numa decoração do jardim para mover ou vender', x0 + 280, by + barH / 2 + 1, fitSize('Toque numa decoração do jardim para mover ou vender', w0 - 290, 16, 11), '#7a5a35', 'left', 600);
+}
+/** Draws structure id's art fitted in a box z wide and tall, centred on (cx, cy); its code-drawn fallback at scale fb. bare: the Ninho as on the map. */
+function structIcon(id, cx, cy, z, fb, bare = false) {
+  const SPR = structArt(id), im = SPR && IMG['struct-' + id];
+  if (!im || !ok(im)) { drawStruct(id, cx, cy + z * 0.4, fb, true, null, 0, bare); return; }
+  const w = SPR.w, h = w * im.naturalHeight / im.naturalWidth, k = z / Math.max(w, h);
+  drawStruct(id, cx + (SPR.ax - 0.5) * w * k, cy + (SPR.ay - 0.5) * h * k, k, true, null, 0, bare);
+}
+/** Jardim: every thing that can be built, 3x3 (the Canteiro, the Estufa, the Ninho, the structures), then Mover and the Pá. */
+function sheetGarden(b) {
+  const s = state, x0 = b.x + 18, w0 = b.w - 36, top = b.top, bot = b.y + b.h - 18, gap = 10, barH = 50;
+  const items = [];
+  BUILDS.forEach(bd => items.push({ art: (x, y, z) => icon(bd.icon, x, y, z), name: bd.name, info: bd.info(),
+    btn: (x, y, w, h, z) => btn(x, y, w, h, { label: bd.room() > 0 || !s.lots ? 'Construir' : 'Máx', on: bd.room() > 0, fn: bd.fn, size: z }) }));
+  ['lab', 'nest'].forEach(h => { const H = HOUSES[h], have = !!s.bought[h], c = houseCost(h), lvl = s.level < H.level(), noMission = !planCame(h), what = h === 'lab' ? 'flores e adubos' : 'pesquisa abelhas';
+    items.push({ art: (x, y, z) => h === 'lab' ? icon('greenhouse', x, y, z) : structIcon('nest', x, y, z, z / 150, true), name: h === 'lab' ? 'Estufa' : 'Ninho', info: have ? `Nível ${bLv(h)} · ${what}` : what,
+      btn: (x, y, w, hh, z) => have ? btn(x, y, w, hh, { label: 'Ver', fn: () => openHouse(h), size: z })
+        : lvl ? btn(x, y, w, hh, { parts: [['icon-lock', `Nível ${H.level()}`]], on: false, fn: () => openHouse(h), size: z - 1 })
+        : noMission ? btn(x, y, w, hh, { parts: [['icon-lock', 'Missão']], on: false, fn: () => openHouse(h), size: z - 1 })
+        : btn(x, y, w, hh, { parts: [['icon-honey', fmt(c.honey)]], on: s.honey >= c.honey && s.pollen >= c.pollen, fn: () => openHouse(h), size: z }) }); });
+  STRUCTS.forEach(d => { const t = d.multi ? null : structOf(d.id), c = structCost(d.id), full = d.multi && apiaries() >= tune.apiaryMax, locked = !t && d.level && s.level < d.level(), noMission = !structUnlocked(d.id);
+    const info = d.multi ? `Abelhas ${s.bees.length}/${beeCap()}` : t && d.prod ? `Nível ${t.lv} · ${t.jobs.length}/${prodSlots(t)} ${t.id === 'cellar' ? 'barris' : 'fazendo'}` : t && d.noTank ? `Nível ${t.lv} · ${pct(awayTerms(t.lv).rate)}% fora` : t ? `Nível ${t.lv} · ${t.fuel > 0 ? d.eff(structFull(t)) : 'sem pólen'}` : d.what;
+    items.push({ art: (x, y, z) => structIcon(d.id, x, y, z, uiK(d.id, 0.36) * z / 46), name: d.name, info, warn: t && !d.noTank && !d.multi && t.fuel <= 0,
+      btn: (x, y, w, h, z) => full ? btn(x, y, w, h, { label: 'Máximo', on: false, fn: () => {}, size: z })
+        : noMission && !t ? btn(x, y, w, h, { parts: [['icon-lock', 'Missão']], on: false, fn: () => startBuildStruct(d.id), size: z - 1 })
+        : locked ? btn(x, y, w, h, { parts: [['icon-lock', `Nível ${d.level()}`]], on: false, fn: () => startBuildStruct(d.id), size: z - 1 })
+        : t ? btn(x, y, w, h, { label: 'Ver', fn: () => { s.structSel = s.structs.indexOf(t); s.tab = 'struct'; sfx.tap(); }, size: z })
+        : btn(x, y, w, h, { parts: [['icon-jelly', fmt(c)]], on: s.jelly >= c, fn: () => startBuildStruct(d.id), size: z }) }); });
+  sheetGrid(items.length, 3, { x: x0, y: top, w: w0, h: bot - barH - gap - top }, 130, (i, x, y, w, h) => {
+    const it = items[i], az = Math.min(h - 16, 72), tx = x + 16 + az, bw = Math.min(108, w * 0.34), bh = Math.min(46, h - 24);
+    rr(x, y, w, h, 14); ctx.fillStyle = '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#efd9ad'; ctx.stroke();
+    it.art(x + 8 + az / 2, y + h / 2, az);
+    const tw = x + w - 14 - bw - 10 - tx;
+    const lines = textW(it.info, 15) > tw && it.info.includes(' · ') ? it.info.split(' · ') : [it.info], col = it.warn ? '#d2452e' : '#7a5a35';
+    text(it.name, tx, y + h * (lines.length > 1 ? 0.27 : 0.36), fitSize(it.name, tw, 19, 13), '#4a2f14', 'left');
+    lines.forEach((l, n) => text(l, tx, y + h * (lines.length > 1 ? 0.55 + n * 0.22 : 0.66), fitSize(l, tw, 15, 11), col, 'left', 600));
+    it.btn(x + w - 12 - bw, y + (h - bh) / 2, bw, bh, 17);
+  });
+  const by = bot - barH, full = s.lots && !BUILDS[0].room();
+  btn(x0, by, 170, barH, { label: 'Mover', fn: () => { s.shovel = false; s.fenceMode = false; s.moveMode = true; s.tab = null; s.sel = -1; s.decoSel = -1; sfx.tap(); }, size: 20 });
+  btn(x0 + 180, by, 170, barH, { parts: [['icon-shovel', 'Pá']], fn: openShovel, size: 20 });
+  const tipTxt = !s.lots ? 'Canteiros pedem um terreno comprado' : !full ? 'Canteiro novo começa trancado' : s.lots < LOTS.length ? 'Compre terreno para mais canteiros' : 'Todos os canteiros já foram feitos';
+  text(tipTxt, x0 + 370, by + barH / 2 + 1, fitSize(tipTxt, w0 - 380, 16, 11), '#7a5a35', 'left', 600);
+}
+/** Three tall cards side by side over a bar; each card: its art on top, name, lines, and a button (opt) at the bottom. */
+function sheetTallCards(b, cards, bar) {
+  const x0 = b.x + 18, w0 = b.w - 36, top = b.top, bot = b.y + b.h - 18, barH = 50, gap = 12;
+  sheetGrid(cards.length, cards.length, { x: x0, y: top, w: w0, h: bot - barH - gap - top }, 400, (i, x, y, w, h) => {
+    const c = cards[i], cx = x + w / 2, bh = Math.min(56, h * 0.2), by = y + h - bh - 14, az = Math.min(h * 0.36, w * 0.5);
+    rr(x, y, w, h, 18); ctx.fillStyle = c.bg || '#fffdf6'; ctx.fill(); ctx.lineWidth = c.edge ? 3 : 2; ctx.strokeStyle = c.edge || '#efd9ad'; ctx.stroke();
+    c.art(cx, y + 14 + az / 2, az);
+    const ny = y + 30 + az; text(c.name, cx, ny, fitSize(c.name, w - 24, 22, 14), '#4a2f14');
+    const room = by - ny - 10, step = room / (c.lines.length + 1);
+    c.lines.forEach(([t, sz, col, wt = 600], n) => text(t, cx, ny + 10 + step * (n + 1), fitSize(t, w - 24, sz, 11), col, 'center', wt));
+    if (c.btn) btn(x + 14, by, w - 28, bh, c.btn); else if (c.chip) { rr(x + 14, by, w - 28, bh, bh / 2); ctx.fillStyle = '#5cbf2a'; ctx.fill(); text(c.chip, cx, by + bh / 2 + 1, 20, '#fff'); }
+  });
+  const by = bot - barH; bar(x0, by, w0, barH);
+}
+/** Loja de Selos: a bee's room, Royal Jelly and the legendary flowers, side by side; the way back to the orders below. */
+function sheetSeals(b) {
+  const s = state, maxB = s.sealBees >= tune.sealBeeMax, cb = sealBeePrice(), owned = LEGENDS().filter(f => s.legend[f.id]).length;
+  sheetTallCards(b, [
+    { art: (x, y, z) => icon('icon-bee', x, y, z), name: 'Vaga de abelha', lines: [['+1 vaga na colmeia', 18, '#2f7a12', 700], [`${s.sealBees} de ${tune.sealBeeMax} compradas`, 16, '#7a5a35']],
+      btn: maxB ? { label: 'Máximo', on: false, fn: () => {}, size: 20 } : { parts: [['icon-seal', `${cb}`]], on: s.seals >= cb, fn: buySealBee, size: 22 } },
+    { art: (x, y, z) => icon('icon-jelly', x, y, z), name: 'Geleia Real', lines: [['+1 Geleia Real', 18, '#2f7a12', 700], ['para construir e evoluir', 16, '#7a5a35']],
+      btn: { parts: [['icon-seal', `${tune.sealJellyCost}`]], on: s.seals >= tune.sealJellyCost, fn: buySealJelly, size: 22 } },
+    { art: (x, y, z) => { legendGlow(x, y, z * 0.55); icon('flower-lotus', x, y, z); }, name: 'Flores Lendárias', bg: '#fff4cc', edge: '#e8b020', lines: [[`${owned} de ${LEGENDS().length} compradas`, 18, '#8a5a00', 700], ['suas para sempre', 16, '#7a5a35']],
+      btn: { label: 'Ver flores', fn: () => { s.tab = 'legends'; sfx.tap(); }, size: 21, color: '#ffc43a', mid: '#f5a512', dark: '#c97a00' } },
+  ], (x, y, w, h) => {
+    text('Selos vêm das Encomendas', x + 4, y + h / 2 + 1, 17, '#7a5a35', 'left', 600);
+    btn(x + w - 240, y, 240, h, { parts: [['icon-seal', 'Encomendas']], fn: () => { s.tab = 'orders'; sfx.tap(); }, size: 20 });
+  });
+}
+/** Flores Lendárias: the three, side by side, each bought once with Selos and then planted with honey. */
+function sheetLegends(b) {
+  const s = state;
+  sheetTallCards(b, LEGENDS().map(f => { const own = !!s.legend[f.id], c = fv(f.id, 'Seals');
+    return { art: (x, y, z) => { legendGlow(x, y, z * 0.6); icon('flower-' + f.id, x, y, z); }, name: f.name, bg: '#fff4cc', edge: '#e8b020',
+      lines: [[f.about(), 17, '#7a5a35'], [`néctar ${fmt(yieldOf(f.id, 'Nectar'))} · pólen ${fmt(yieldOf(f.id, 'Pollen'))} por visita`, 16, '#7a3a9a', 700]],
+      btn: own ? { label: 'Sua · plantar', fn: () => { s.sel = -1; s.tab = 'flowers'; sfx.tap(); }, size: 20 } : { parts: [['icon-seal', `${c}`]], on: s.seals >= c, fn: () => buyLegend(f.id), size: 22 } }; }),
+  (x, y, w, h) => {
+    text('Compre uma vez com Selos; plante com mel como as outras', x + 4, y + h / 2 + 1, fitSize('Compre uma vez com Selos; plante com mel como as outras', w - 260, 17, 11), '#7a5a35', 'left', 600);
+    btn(x + w - 240, y, 240, h, { parts: [['icon-seal', 'Loja de Selos']], fn: () => { s.tab = 'seals'; sfx.tap(); }, size: 20, color: '#ffc43a', mid: '#f5a512', dark: '#c97a00' });
+  });
+}
+/** Novo canteiro / Novo terreno: the big icon and its buy button on the left; the count and what it gives on the right. */
+function sheetExpand(b, ic, sub, btnOpt, big, bigSub, pips, lines) { // pips [done, total]: a row of marks under the count
+  const c = sheetCols(b, 340), cx = c.lx + c.lw / 2, bh = 60, by = c.bot - bh - 10;
+  rr(c.lx, c.top, c.lw, c.bot - c.top, 18); ctx.fillStyle = '#fff4d6'; ctx.fill();
+  const az = Math.min(c.lw - 40, by - c.top - 60), ay = c.top + 14 + az * 0.42;
+  const g = ctx.createRadialGradient(cx, ay, 10, cx, ay, az * 0.6); g.addColorStop(0, 'rgba(255,214,90,0.7)'); g.addColorStop(1, 'rgba(255,214,90,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, ay, az * 0.6, 0, Math.PI * 2); ctx.fill();
+  icon(ic, cx, ay, az);
+  text(sub, cx, by - 22, fitSize(sub, c.lw - 20, 18, 12), '#7a5a35', 'center', 600);
+  btn(c.lx + 12, by, c.lw - 24, bh, { size: 24, ...btnOpt });
+  rr(c.rx, c.top, c.rw, c.bot - c.top, 18); ctx.fillStyle = '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#efd9ad'; ctx.stroke();
+  const mx = c.rx + c.rw / 2, ty = c.top + 56;
+  text(big, mx, ty, 44, '#4a2f14'); text(bigSub, mx, ty + 40, 18, '#7a5a35', 'center', 600);
+  const [k, n] = pips, rows = n > 12 ? 2 : 1, per = Math.ceil(n / rows), pz = Math.min(30, (c.rw - 40) / per - 6), py = ty + 64; // more than 12 marks: two rows
+  for (let i = 0; i < n; i++) { const r = Math.floor(i / per), m = Math.min(per, n - r * per); rr(mx - (m * (pz + 6) - 6) / 2 + (i - r * per) * (pz + 6), py + r * (pz + 6), pz, pz, pz * 0.3); ctx.fillStyle = i < k ? '#7cc744' : '#efe5d2'; ctx.fill(); }
+  const y0 = py + rows * (pz + 6) + 8, y1 = Math.min(c.bot - 10, y0 + lines.length * 52);
+  sheetLines(c.rx, c.rw, y0 + (c.bot - 10 - y1) / 2, y1 + (c.bot - 10 - y1) / 2, lines);
+}
+function sheetPlot(b) {
+  const s = state, room = s.plots.filter(p => p.lot >= 0 && p.lot < s.lots && !p.built).length, open = plotsOpen(), own = bedsOwned();
+  const opt = open < own ? { parts: [['icon-honey', fmt(plotCost())]], on: s.honey >= plotCost(), fn: buyPlot }
+    : room ? { label: 'Construir', fn: startBuild } : { label: 'Todos abertos', on: false, fn: () => {} };
+  sheetExpand(b, 'icon-garden', open < own ? 'Abre o próximo canteiro' : room ? 'Coloque um canteiro no terreno' : 'Compre um terreno para mais', opt,
+    `${open} de ${own}`, 'canteiros abertos', [open, own], [
+      [room ? `${room} canteiro${room > 1 ? 's' : ''} para construir no terreno` : 'Cada terreno tem lugar para até 4', 20, '#2f7a12', 700],
+      ['Um canteiro aberto recebe uma flor', 19, '#7a5a35', 600],
+      ['Mais flores = mais néctar e pólen', 19, '#7a5a35', 600],
+    ]);
+}
+function sheetLand(b) {
+  const s = state, n = s.lots, all = n >= LOTS.length, lock = !all && s.level < lotLevel(n);
+  const opt = all ? { label: 'Todos comprados', on: false, fn: () => {} }
+    : lock ? { parts: [['icon-lock', `Nível ${lotLevel(n)}`]], on: false, fn: () => { toast(`Esse terreno abre no nível ${lotLevel(n)}`); sfx.no(); } }
+    : { parts: [['icon-honey', fmt(lotCost(n))]], on: s.honey >= lotCost(n), fn: buyLot };
+  sheetExpand(b, 'icon-land', all ? 'O jardim está completo' : lock ? `Abre no nível ${lotLevel(n)} · você está no ${s.level}` : 'O próximo terreno', opt,
+    `${n} de ${LOTS.length}`, 'terrenos seus', [n, LOTS.length], [
+      ['Vem vazio: lugar para até 4 canteiros', 20, '#2f7a12', 700],
+      ['É seu para sempre', 19, '#7a5a35', 600],
+      ['Construa os canteiros pelo Jardim', 19, '#7a5a35', 600],
+    ]);
+}
 function drawPanel() { // the side panel: shown only while a tab is open, sliding in from the right
   const k = state.panelK; if (k < 0.01) return;
+  if (sheetOpen()) return; // drawn as a sheet instead (drawSheet)
   const n0 = ui.length, t0 = tips.length; ctx.save(); ctx.translate((1 - k) * 320, 0); ctx.globalAlpha = Math.min(1, k * 1.5);
   const pb = panelBox(); anchored(OX, pb.dy, () => drawPanelBody(state.tab || state.lastTab), pb.sc, pb.px, pb.py);
   ctx.restore();
@@ -3788,13 +4482,7 @@ function drawPanelBody(tab) {
       rr(1016, y + 38, bw, 12, 6); ctx.fillStyle = '#ece2cf'; ctx.fill();
       if (k2 > 0.02) { rr(1016, y + 38, bw * k2, 12, 6); ctx.fillStyle = done || ready ? '#5cbf2a' : '#f5a512'; ctx.fill(); }
       text(done ? 'Resgatada' : `${fmt(got)} / ${fmt(goal)}`, 1016, y + 62, 13, '#7a5a35', 'left', 600);
-      if (done) { ctx.beginPath(); ctx.arc(1204, y + 38, 15, 0, Math.PI * 2); ctx.fillStyle = '#5cbf2a'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(1197, y + 38); ctx.lineTo(1202, y + 44); ctx.lineTo(1211, y + 32); ctx.stroke(); }
-      else if (ready) btn(1164, y + 18, 78, 40, { parts: [[ric, fmt(r)]], fn: () => claimMission(k), size: 15 });
-      else if (m.deliver) btn(1164, y + 18, 78, 40, { label: 'Entregar', on: s[m.deliver] >= 1, fn: () => deliver(k), size: 14 });
-      else if (m.build) { const id = m.build.id, hc = isHouse(id) && houseCost(id), sc = !hc && structCost(id); // a building to get: the button goes to it, with its price
-        btn(1164, y + 18, 78, 40, { parts: [[hc ? 'icon-honey' : 'icon-jelly', fmt(hc ? hc.honey : sc)]], on: hc ? s.honey >= hc.honey && s.pollen >= hc.pollen && s.level >= HOUSES[id].level() : s.jelly >= sc,
-          fn: () => { if (hc) openHouse(id); else startBuildStruct(id); }, size: 14 }); }
-      else { rr(1164, y + 18, 78, 40, 15); ctx.fillStyle = '#efe5d2'; ctx.fill(); icon(ric, 1182, y + 38, 20); text(fmt(r), 1220, y + 39, 14, '#7a5a35'); }
+      missionAction(k, 1164, y + 18, 78, 40, 14);
     });
     const jg = chapterJelly(), can = s.goalDone;
     btn(1012, 554, 228, 52, { parts: [['icon-jelly', can ? `Avançar +${jg}` : `Missões ${missionsDone()}/${mCount()}`]], on: can, fn: () => { if (can) s.modal = { kind: 'swarm' }; else { toast('Complete todas as missões primeiro'); sfx.no(); } }, size: 20, color: '#ffc43a', mid: '#f5a512', dark: '#c97a00' });
@@ -4003,7 +4691,7 @@ function drawModal() {
 }
 function drawPlay() {
   ui = []; tips = [];
-  drawWorld(); drawDecoMenu(); drawHUD(); drawPanel(); drawTabs(); drawTip(); if (EDIT_LOGIN) drawLoginEditBar(); drawModal(); drawFakeAd();
+  drawWorld(); drawDecoMenu(); drawHUD(); drawPanel(); drawTabs(); drawSheet(); drawTip(); if (EDIT_LOGIN) drawLoginEditBar(); drawModal(); drawFakeAd();
 }
 
 // ---- Scenes ---------------------------------------------------------------------------

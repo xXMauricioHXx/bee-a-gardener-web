@@ -66,6 +66,24 @@ window.CONFIG = {
   lot14Cost: { value: 640000000, min: 1, max: 1e12, step: 100 },
   lot15Level: { value: 46, min: 1, max: 80, step: 1 },
   lot15Cost: { value: 1280000000, min: 1, max: 1e12, step: 100 },
+  lot16Level: { value: 48, min: 1, max: 99, step: 1 },            // lots 16 to 24: a third ring, right and front (middles, outer ones, corner)
+  lot16Cost: { value: 2560000000, min: 1, max: 1e13, step: 100 },
+  lot17Level: { value: 50, min: 1, max: 99, step: 1 },
+  lot17Cost: { value: 5120000000, min: 1, max: 1e13, step: 100 },
+  lot18Level: { value: 52, min: 1, max: 99, step: 1 },
+  lot18Cost: { value: 10240000000, min: 1, max: 1e13, step: 100 },
+  lot19Level: { value: 54, min: 1, max: 99, step: 1 },
+  lot19Cost: { value: 20480000000, min: 1, max: 1e13, step: 100 },
+  lot20Level: { value: 56, min: 1, max: 99, step: 1 },
+  lot20Cost: { value: 40960000000, min: 1, max: 1e13, step: 100 },
+  lot21Level: { value: 58, min: 1, max: 99, step: 1 },
+  lot21Cost: { value: 81920000000, min: 1, max: 1e13, step: 100 },
+  lot22Level: { value: 60, min: 1, max: 99, step: 1 },
+  lot22Cost: { value: 163840000000, min: 1, max: 1e13, step: 100 },
+  lot23Level: { value: 62, min: 1, max: 99, step: 1 },
+  lot23Cost: { value: 327680000000, min: 1, max: 1e13, step: 100 },
+  lot24Level: { value: 64, min: 1, max: 99, step: 1 },
+  lot24Cost: { value: 655360000000, min: 1, max: 1e13, step: 100 },
 
   // ---- Wind: trees, plants and flowers lean from their foot (top moves, base stays); rocks stay still ----
   swayTree: { value: 0.035, min: 0, max: 0.2, step: 0.005 },      // how far a tree leans (sideways shift per pixel of height)
@@ -124,8 +142,10 @@ window.CONFIG = {
   // ---- Camera: drag to move, pinch or mouse wheel to zoom ----
   camMaxZoom: { value: 1.8, min: 1, max: 4, step: 0.1 },          // the closest zoom
   camMinZoom: { value: 0.8, min: 0.3, max: 1, step: 0.05 },       // the farthest zoom, as a share of the zoom that shows all the land
+  camHomeZoom: { value: 0.45, min: 0.2, max: 1, step: 0.05 },     // Centralizar shows all the land while it fits this close; a bigger garden centres on the hive at this zoom instead (pinch out to see it all)
   uiMinW: { value: 1040, min: 640, max: 1280, step: 20 },          // on a small screen the layout shows at least this many logical px across, never fewer: smaller means bigger buttons
   uiMinH: { value: 520, min: 360, max: 720, step: 20 },           // the same, top to bottom (the 1280x720 layout's edges are cut; the HUD stays pinned to the screen edges)
+  panelSheetBelow: { value: 0.8, min: 0, max: 2, step: 0.05 }, // when the side panel would show at less than this scale (a phone), Missões, Flores, the flower, the Adega, the Casa do Favo, the Laboratório, the Ninho, Encomendas, the Colmeia, every structure, Abelhas, Decorações, Jardim, the Loja de Selos, the Flores Lendárias, Novo canteiro and Novo terreno open as a wide sheet over the garden instead
   camDragPx: { value: 10, min: 2, max: 40, step: 1 },             // a finger moves this far (screen px) before a tap becomes a drag
   camWheel: { value: 0.0015, min: 0.0002, max: 0.01, step: 0.0001 }, // zoom per wheel unit
   camGlide: { value: 5, min: 1, max: 20, step: 0.5 },             // how fast the camera glides to a lot or to the centre
