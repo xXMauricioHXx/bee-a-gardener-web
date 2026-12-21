@@ -32,7 +32,7 @@ window.CONFIG = {
 
   // ---- Flower beds ----
   plotCost: { value: 40, min: 1, max: 1000, step: 1 },           // honey for the first locked bed
-  plotCostGrowth: { value: 1.6, min: 1.05, max: 3, step: 0.05 }, // each bed costs this many times the last
+  plotCostGrowth: { value: 1.25, min: 1.05, max: 3, step: 0.05 }, // each bed costs this many times the last; 1.25: a lot's 4 beds grow ~2.4x a lot, close to the lots' own 2x (was 1.6: beds past lot 8 cost 10^4-10^11 times their lot)
   removeRefund: { value: 0.5, min: 0, max: 1, step: 0.05 },      // share of the plant price back when a flower is removed
 
   // ---- Land: 6 lots around the island, sold in order; each brings 4 locked beds and stays after swarming ----
@@ -320,30 +320,30 @@ window.CONFIG = {
   foxgloveNectar: { value: 650, min: 1, max: 2000, step: 1 },  // nectar above all
   foxglovePollen: { value: 160, min: 0, max: 2000, step: 1 },
   foxgloveRecharge: { value: 10, min: 0.5, max: 60, step: 0.5 },
-  foxgloveCost: { value: 150000, min: 0, max: 600000, step: 1 },
+  foxgloveCost: { value: 300000, min: 0, max: 2000000, step: 1000 },
   foxgloveLevel: { value: 1, min: 1, max: 40, step: 1 },
   orchidNectar: { value: 1000, min: 1, max: 2000, step: 1 },  // the rare one: the richest flower
   orchidPollen: { value: 450, min: 0, max: 2000, step: 1 },
   orchidRecharge: { value: 10, min: 0.5, max: 60, step: 0.5 },
-  orchidCost: { value: 400000, min: 0, max: 1600000, step: 1 },
+  orchidCost: { value: 1000000, min: 0, max: 10000000, step: 1000 },
   orchidLevel: { value: 1, min: 1, max: 40, step: 1 },
   // Legendary flowers: bought once with Selos in the Loja de Selos (theirs for good), then planted with honey
   lotusNectar: { value: 1800, min: 1, max: 6000, step: 1 },     // Lótus Dourada: the most nectar of all
   lotusPollen: { value: 600, min: 0, max: 6000, step: 1 },
   lotusRecharge: { value: 10, min: 0.5, max: 60, step: 0.5 },
-  lotusCost: { value: 400000, min: 0, max: 1600000, step: 1 },
+  lotusCost: { value: 3000000, min: 0, max: 30000000, step: 1000 },
   lotusLevel: { value: 1, min: 1, max: 40, step: 1 },
   lotusSeals: { value: 150, min: 1, max: 5000, step: 1 },        // Selos to unlock it for good
   crystalNectar: { value: 600, min: 1, max: 6000, step: 1 },    // Rosa-de-Cristal: refills very fast
   crystalPollen: { value: 400, min: 0, max: 6000, step: 1 },
   crystalRecharge: { value: 3, min: 0.5, max: 60, step: 0.5 },
-  crystalCost: { value: 400000, min: 0, max: 1600000, step: 1 },
+  crystalCost: { value: 3000000, min: 0, max: 30000000, step: 1000 },
   crystalLevel: { value: 1, min: 1, max: 40, step: 1 },
   crystalSeals: { value: 300, min: 1, max: 5000, step: 1 },
   moonNectar: { value: 1200, min: 1, max: 6000, step: 1 },      // Flor-da-Lua: yields moonNight times more at night
   moonPollen: { value: 500, min: 0, max: 6000, step: 1 },
   moonRecharge: { value: 10, min: 0.5, max: 60, step: 0.5 },
-  moonCost: { value: 400000, min: 0, max: 1600000, step: 1 },
+  moonCost: { value: 3000000, min: 0, max: 30000000, step: 1000 },
   moonLevel: { value: 1, min: 1, max: 40, step: 1 },
   moonSeals: { value: 600, min: 1, max: 5000, step: 1 },
   moonNight: { value: 2, min: 1, max: 5, step: 0.1 },            // its yield multiplier by night (device clock)
@@ -361,6 +361,7 @@ window.CONFIG = {
   moonBitSize: { value: 1.3, min: 0.4, max: 2.5, step: 0.1 },       // how big the moons are
 
   // ---- Flower upgrades (per flower kind, for every bed of that kind) ----
+  flowerPlantGrowth: { value: 1.15, min: 1, max: 1.5, step: 0.01 }, // planting a bed costs this many times more for every level the flower kind has (stays under flowerUpGrowth, so upgrade-then-remove never pays)
   flowerUpCostMult: { value: 3, min: 0.5, max: 20, step: 0.5 },     // first upgrade costs this many times the plant cost
   flowerUpGrowth: { value: 1.5, min: 1.05, max: 3, step: 0.05 },    // each level costs this many times the last
   flowerYieldPerLevel: { value: 0.25, min: 0.05, max: 2, step: 0.05 }, // share of base nectar and pollen added per level

@@ -811,6 +811,8 @@ const upQuote = k => quote(state.up[k], upCap(), l => upCost(k, l));
 // level adds a share of its base nectar and pollen per visit, for every bed of that kind.
 const flowerMult = id => 1 + tune.flowerYieldPerLevel * (state.flowerLv[id] - 1);
 const yieldOf = (id, k) => fv(id, k) * flowerMult(id) * legendMult(id) * mult() * (k === 'Nectar' ? fertN() * (1 + decoBonus()) : fertP()); // k: 'Nectar' or 'Pollen'
+/** Honey to plant one bed of a flower: its base price (config <id>Cost) x flowerPlantGrowth for every level the kind has. */
+const plantCost = id => Math.ceil(fv(id, 'Cost') * Math.pow(tune.flowerPlantGrowth ?? 1, ((state && state.flowerLv[id]) || 1) - 1));
 const flowerUpCost = (id, lvl) => Math.ceil(Math.max(1, fv(id, 'Cost')) * tune.flowerUpCostMult * Math.pow(tune.flowerUpGrowth, lvl - 1));
 const flowerQuote = id => quote(state.flowerLv[id], flowerCap(), l => flowerUpCost(id, l));
 
@@ -1480,7 +1482,7 @@ function plant(fid, idx = state.sel) {
   if (idx < 0) { toast('Nenhum canteiro vazio: abra um novo no Jardim'); sfx.no(); return false; }
   if (FL(fid).res && rl(fid) < 1) { toast('Descubra essa flor no Laboratório'); sfx.no(); return false; }
   if (state.level < fv(fid, 'Level')) { toast(`Essa flor abre no nível ${fv(fid, 'Level')}`); sfx.no(); return false; }
-  const c = fv(fid, 'Cost');
+  const c = plantCost(fid);
   if (state.honey < c) { toast('Falta mel'); sfx.no(); return false; }
   state.honey -= c; const p = state.plots[idx];
   p.flower = fid; p.recharge = 0; p.pop = 1; state.sel = -1;
@@ -1490,7 +1492,7 @@ function plant(fid, idx = state.sel) {
 }
 function removeFlower(k, quiet = false) { // empties a bed; part of the plant price comes back (quiet: the shovel, which keeps its own mode instead of opening the bed's panel)
   const p = state.plots[k]; if (!p || !p.flower) return false;
-  const fid = p.flower, back = Math.floor(fv(fid, 'Cost') * tune.removeRefund), h = hiveBox();
+  const fid = p.flower, back = Math.floor(plantCost(fid) * tune.removeRefund), h = hiveBox();
   state.bees.forEach(b => { if (b.p === k && (b.st === 'out' || b.st === 'collect')) { b.p = -1; b.cargoN = 0; b.cargoP = 0; fly(b, h.door, 'back'); } });
   p.flower = null; p.recharge = 0; p.reserved = false; p.pop = 1;
   state.honey += back; // a refund, not honey made: no xp
@@ -1499,8 +1501,8 @@ function removeFlower(k, quiet = false) { // empties a bed; part of the plant pr
   sfx.plant(); events.push({ type: 'remove', flower: fid, plot: k, refund: back }); return true;
 }
 function bestFlower() { // the dearest flower the player can plant now
-  const can = FLOWERS.filter(f => flowerOpen(f.id) && state.honey >= fv(f.id, 'Cost'));
-  can.sort((a, b) => fv(a.id, 'Cost') - fv(b.id, 'Cost'));
+  const can = FLOWERS.filter(f => flowerOpen(f.id) && state.honey >= plantCost(f.id));
+  can.sort((a, b) => plantCost(a.id) - plantCost(b.id));
   return can.length ? can[can.length - 1].id : null;
 }
 function buyBee() {
@@ -3626,7 +3628,7 @@ function sheetFlowers(b) {
   const s = state, empty = s.plots.some(p => p.open && !p.flower), planted = {};
   s.plots.forEach(p => { if (p.flower) planted[p.flower] = (planted[p.flower] || 0) + 1; });
   sheetGrid(FLOWERS.length, 4, { x: b.x + 18, y: b.top, w: b.w - 36, h: b.y + b.h - 18 - b.top }, 96, (i, x, y, w, h) => {
-    const f = FLOWERS[i], unlocked = flowerOpen(f.id), cost = fv(f.id, 'Cost'), needRes = f.res && rl(f.id) < 1, needSeal = f.legend && !s.legend[f.id];
+    const f = FLOWERS[i], unlocked = flowerOpen(f.id), cost = plantCost(f.id), needRes = f.res && rl(f.id) < 1, needSeal = f.legend && !s.legend[f.id];
     const can = unlocked && s.honey >= cost && empty, isz = Math.min(h - 12, 60), ix = x + 8 + isz / 2, cy = y + h / 2, tx = x + 16 + isz, tw = x + w - 10 - tx;
     rr(x, y, w, h, 14); ctx.fillStyle = unlocked ? (f.legend ? '#fff4cc' : '#fffdf6') : '#f1ebe0'; ctx.fill(); ctx.lineWidth = f.legend ? 3 : 2; ctx.strokeStyle = f.legend ? '#e8b020' : '#efd9ad'; ctx.stroke();
     if (!unlocked) {
@@ -3676,6 +3678,10 @@ function sheetFlower(b) {
   row(top + 2 * (rh + gap), 'icon-clock', 'Recarga', `${+rechargeOf(id).toFixed(1)}s`, null, '#5a3a1a');
   const fp = s.plots[s.flowerPlot], canRemove = fp && fp.flower === id;
   const bh = Math.min(60, (bot - top) * 0.16), rmH = canRemove ? Math.min(44, bh * 0.75) : 0, by = bot - rmH - (canRemove ? 10 : 0) - bh, my = by - 12 - 42;
+  if (top + 4 * (rh + gap) <= my) { // planting one more of it: the price rises with the kind's level
+    const nextPlant = Math.ceil(fv(id, 'Cost') * Math.pow(tune.flowerPlantGrowth ?? 1, lv - 1 + Math.max(1, q.n)));
+    row(top + 3 * (rh + gap), 'icon-honey', 'Plantar mais uma', fmt(plantCost(id)), maxed ? null : fmt(nextPlant), '#b86a00');
+  }
   sheetBuyModes(rx, my, rw, 42);
   if (maxed) btn(rx, by, rw, bh, { label: 'Nível máximo', on: false, fn: () => {}, size: 22 });
   else if (capped) btn(rx, by, rw, bh, { label: `Precisa Estufa Nv ${bLv('lab') + 1}`, on: false, fn: () => buyFlowerUp(id), size: 21 });
@@ -4220,7 +4226,7 @@ function drawPanelBody(tab) {
     const per = 6, pg = pager('flowers', FLOWERS.length, per, 562), planted = {};
     s.plots.forEach(p => { if (p.flower) planted[p.flower] = (planted[p.flower] || 0) + 1; }); // how many beds hold each kind
     FLOWERS.slice(pg * per, pg * per + per).forEach((f, k) => {
-      const y = 176 + k * 63, unlocked = flowerOpen(f.id), cost = fv(f.id, 'Cost'), needRes = f.res && rl(f.id) < 1, needSeal = f.legend && !s.legend[f.id];
+      const y = 176 + k * 63, unlocked = flowerOpen(f.id), cost = plantCost(f.id), needRes = f.res && rl(f.id) < 1, needSeal = f.legend && !s.legend[f.id];
       rr(1004, y, 244, 58, 12); ctx.fillStyle = unlocked ? (f.legend ? '#fff4cc' : '#fffdf6') : '#f1ebe0'; ctx.fill(); ctx.lineWidth = f.legend ? 3 : 2; ctx.strokeStyle = f.legend ? '#e8b020' : '#efd9ad'; ctx.stroke();
       if (unlocked) {
         if (f.legend) legendGlow(1033, y + 29, 30);
@@ -4685,7 +4691,7 @@ function drawModal() {
   } else if (m.kind === 'remove') {
     const p = state.plots[m.plot];
     if (!p || !p.flower) { state.modal = null; return; }
-    const f = FL(p.flower), back = Math.floor(fv(p.flower, 'Cost') * tune.removeRefund);
+    const f = FL(p.flower), back = Math.floor(plantCost(p.flower) * tune.removeRefund);
     card(x, 200, w, 300, 26);
     icon('flower-' + p.flower, cx, 256, 76);
     text(`Remover a ${f.name} deste canteiro?`, cx, 316, 24, '#4a2f14');
