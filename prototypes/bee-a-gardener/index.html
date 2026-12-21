@@ -581,11 +581,12 @@ document.addEventListener('mouseleave', () => { mouse = null; });
 addEventListener('blur', () => { down.clear(); mouse = null; });
 
 // ---- Audio: soft tones, started on first input, mute on M ---------------------------------
-let audio = null, muted = false;
+let audio = null, muted = false, musicVol = 1, sfxVol = 1; // musicVol, sfxVol: the player's own levels (0..1, the Som menu), saved with the garden
+const sfxLevel = () => muted ? 0 : tune.volume * sfxVol;
 function startAudio() {
   if (!audio) {
     const ac = window.GAME_AUDIO || new (window.AudioContext || window.webkitAudioContext)();
-    const out = ac.createGain(); out.gain.value = muted ? 0 : tune.volume;
+    const out = ac.createGain(); out.gain.value = sfxLevel();
     out.connect(ac.destination); audio = { ac, out, buf: {}, last: {} };
     loadSounds();
   }
@@ -595,15 +596,22 @@ function startAudio() {
 // Background music: a looping <audio> element (works from file:// too), same mute as the tones.
 const music = new Audio('assets/audio/music.mp3');
 music.loop = true; music.preload = 'auto';
-function musicLevel() { return muted ? 0 : tune.volume * tune.musicVolume; }
+function musicLevel() { return muted ? 0 : tune.volume * tune.musicVolume * musicVol; }
 function playMusic() {
   music.volume = musicLevel();
-  if (music.paused && !muted) music.play().catch(() => {}); // blocked until a gesture: retried on the next input
+  if (music.paused && musicLevel() > 0) music.play().catch(() => {}); // blocked until a gesture: retried on the next input
 }
 function setMuted(m) {
-  muted = m; if (audio) audio.out.gain.value = m ? 0 : tune.volume;
+  muted = m; if (audio) audio.out.gain.value = sfxLevel();
   music.volume = musicLevel();
-  if (m) music.pause(); else if (audio) playMusic();
+  if (musicLevel() <= 0) music.pause(); else if (audio) playMusic();
+}
+/** The Som menu: kind 'music' or 'sfx' to v (0..1, in tenths); a change to the effects plays one so you hear it. */
+function setVolume(kind, v) {
+  v = Math.round(Math.max(0, Math.min(1, v)) * 10) / 10;
+  if (kind === 'music') musicVol = v; else sfxVol = v;
+  if (v > 0 && muted) muted = false; // raising a level turns the sound back on
+  setMuted(muted); if (kind === 'sfx') sfx.tap(); save();
 }
 addEventListener('tune', () => setMuted(muted));
 function tone(freq, dur, type = 'sine', vol = 0.18, delay = 0) {
@@ -1707,7 +1715,7 @@ function save() {
       at: Date.now(), honey: s.honey, nectar: s.nectar, pollen: s.pollen, jelly: s.jelly, gardenHoney: s.gardenHoney, gardenNectar: s.gardenNectar,
       swarms: s.swarms, xp: s.xp, level: s.level, beesBought: s.beesBought, bees: s.bees.length, up: s.up, flowerLv: s.flowerLv,
       plots: s.plots.map(p => [p.open ? 1 : 0, p.flower, p.built ? 1 : 0, p.i, p.j]), goalDone: s.goalDone, missions: s.missions, mDel: s.mDel, mList: s.mList, plan: s.plan, bought: s.bought, mv: 3, layout, bldLv: s.bldLv, bldRun: s.bldRun,
-      rateHoney: s.rateHoney, ratePollen: s.ratePollen, muted, res: s.res, lab: s.lab, nestRun: s.nestRun, lots: s.lots, avatar: s.avatar, structs: s.structs.map(t => [t.id, t.lv, t.i, t.j, Math.round(t.fuel), t.mode, t.auto ? 1 : 0, t.f ? 1 : 0, (t.jobs || []).map(j => [+j.left.toFixed(1), j.total, j.bees])]),
+      rateHoney: s.rateHoney, ratePollen: s.ratePollen, muted, musicVol, sfxVol, res: s.res, lab: s.lab, nestRun: s.nestRun, lots: s.lots, avatar: s.avatar, structs: s.structs.map(t => [t.id, t.lv, t.i, t.j, Math.round(t.fuel), t.mode, t.auto ? 1 : 0, t.f ? 1 : 0, (t.jobs || []).map(j => [+j.left.toFixed(1), j.total, j.bees])]),
       goods: s.goods, seals: s.seals, sealBees: s.sealBees, legend: Object.keys(s.legend), orders: s.orders, orderDay: s.orderDay, swapDay: s.swapDay, party: Math.round(s.party), decos: s.decos.map(d => [d.id, +d.i.toFixed(3), +d.j.toFixed(3), d.paid || 0, d.f ? 1 : 0]), fences: s.fences,
       bld: s.bld && Object.fromEntries(Object.entries(s.bld).map(([k, b]) => [k, [+b.i.toFixed(3), +b.j.toFixed(3), b.f ? 1 : 0]])),
     }));
@@ -1790,7 +1798,7 @@ function load(src = null) { // src: a save object to show (the login garden) ins
       if (made) toast(`${made} hidromel ficaram prontos enquanto você estava fora`, '#2f7a12'); }
     if (Number.isFinite(d.party)) s.party = Math.max(0, Math.min(tune.partyMaxSeconds, d.party - away)); // the Festa ran on while you were away
   }
-  if (!src) setMuted(!!d.muted);
+  if (!src) { const vol = v => Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1; musicVol = vol(d.musicVol); sfxVol = vol(d.sfxVol); setMuted(!!d.muted); }
   const away = Math.max(0, (Date.now() - (d.at || Date.now())) / 1000);
   let done = null; // research runs on real time, the whole time away
   for (const v of [d.lab, d.nestRun]) { // a bee research left running in the Estufa by an older save goes on in the Ninho
@@ -1827,7 +1835,7 @@ function showLoginGarden() {
 const LOGIN_EDIT = { msg: '', t: 0 };
 async function saveLoginGarden() { // sends this garden and the camera to tools/dev-server.mjs, which writes assets/login-garden.js
   save(); const d = readLocal(); if (!d) return;
-  delete d.at; delete d.muted;
+  delete d.at; delete d.muted; delete d.musicVol; delete d.sfxVol;
   try {
     const r = await fetch('/__login-garden', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ save: d, cam: { x: Math.round(cam.x), y: Math.round(cam.y), z: +cam.z.toFixed(3) } }) });
     if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -4645,12 +4653,35 @@ function drawModal() {
     text('Ajustes', cx, y0 + 46, 28, '#4a2f14');
     if (acc) text(cloud.user.email || 'Conta Google', cx, y0 + 76, 15, '#7a5a35', 'center', 600);
     let by = y0 + (acc ? 100 : 86);
-    btn(cx - 140, by, 280, 54, { label: muted ? 'Som: desligado' : 'Som: ligado', fn: () => setMuted(!muted), size: 21 }); by += 70;
+    btn(cx - 140, by, 280, 54, { label: 'Som', fn: () => { state.modal = { kind: 'sound' }; }, size: 21 }); by += 70;
     if (ads.privacy) { btn(cx - 140, by, 280, 54, { label: 'Privacidade dos anúncios', fn: adsPrivacy, size: 20, color: '#efe5d2', mid: '#e2d6bf', dark: '#c4b59a', fg: '#5a3a1a' }); by += 70; }
     btn(cx - 140, by, 280, 54, { label: 'Recomeçar o jardim', fn: () => { state.modal = { kind: 'restart' }; }, size: 21, color: '#efe5d2', mid: '#e2d6bf', dark: '#c4b59a', fg: '#5a3a1a' }); by += 70;
     if (acc) { btn(cx - 140, by, 280, 54, { label: 'Sair da conta', fn: cloudSignOut, size: 21, color: '#efe5d2', mid: '#e2d6bf', dark: '#c4b59a', fg: '#5a3a1a' }); by += 70; }
     if (acc) { btn(cx - 140, by, 280, 54, { label: 'Excluir conta', fn: () => { state.modal = { kind: 'deleteAccount' }; }, size: 21, color: '#efe5d2', mid: '#e2d6bf', dark: '#c4b59a', fg: '#b0442a' }); by += 70; }
     btn(cx - 140, by, 280, 54, { label: 'Fechar', fn: () => { state.modal = null; }, size: 21 });
+  } else if (m.kind === 'sound') { // the music and the effects, each with its own level, and one switch for all
+    const ch = 400, y0 = Math.round((H - ch) / 2);
+    card(x, y0, w, ch, 26);
+    text('Som', cx, y0 + 46, 28, '#4a2f14');
+    [['music', 'Música', musicVol], ['sfx', 'Efeitos sonoros', sfxVol]].forEach(([k, label, v], r) => {
+      const ry = y0 + 92 + r * 104, on = !muted;
+      text(label, x + 44, ry + 4, 21, '#4a2f14', 'left');
+      text(on ? `${Math.round(v * 100)}%` : 'Mudo', x + w - 44, ry + 4, 20, '#7a5a35', 'right');
+      const bx = x + 104, bw = w - 208, sy = ry + 30, sh = 44, seg = bw / 10;
+      for (let i = 0; i < 10; i++) { // ten bars: a tap on one sets the level to it
+        const hgt = 14 + i * 3, lit = on && v >= (i + 1) / 10 - 0.001;
+        rr(bx + i * seg + 3, sy + sh - hgt, seg - 6, hgt, 4); ctx.fillStyle = lit ? '#7cc744' : '#efe5d2'; ctx.fill();
+        ui.push({ x: bx + i * seg, y: sy - 6, w: seg, h: sh + 12, fn: () => setVolume(k, (i + 1) / 10), label: `${label} ${(i + 1) * 10}%` });
+      }
+      btn(x + 40, sy, 52, sh, { label: '', fn: () => setVolume(k, v - 0.1), size: 26, color: '#efe5d2', mid: '#e2d6bf', dark: '#c4b59a', fg: '#5a3a1a' });
+      btn(x + w - 92, sy, 52, sh, { label: '', fn: () => setVolume(k, v + 0.1), size: 26 });
+      ctx.lineCap = 'round'; ctx.lineWidth = 5; const my = sy + sh / 2 - 2; // the − and + drawn as strokes: the font's own sit too small
+      ctx.strokeStyle = '#5a3a1a'; ctx.beginPath(); ctx.moveTo(x + 57, my); ctx.lineTo(x + 75, my); ctx.stroke();
+      ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.moveTo(x + w - 75, my); ctx.lineTo(x + w - 57, my); ctx.moveTo(x + w - 66, my - 9); ctx.lineTo(x + w - 66, my + 9); ctx.stroke();
+    });
+    const by = y0 + ch - 86;
+    btn(x + 40, by, 210, 56, { label: muted ? 'Ligar o som' : 'Silenciar tudo', fn: () => setMuted(!muted), size: 20, color: '#efe5d2', mid: '#e2d6bf', dark: '#c4b59a', fg: '#5a3a1a' });
+    btn(x + w - 250, by, 210, 56, { label: 'Voltar', fn: () => { state.modal = { kind: 'settings' }; }, size: 21 });
   } else if (m.kind === 'remove') {
     const p = state.plots[m.plot];
     if (!p || !p.flower) { state.modal = null; return; }
