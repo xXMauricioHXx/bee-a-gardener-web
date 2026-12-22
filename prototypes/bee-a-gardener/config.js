@@ -403,6 +403,9 @@ window.CONFIG = {
   moonBits: { value: 6, min: 0, max: 30, step: 1 },              // little crescent moons floating up from a Flor-da-Lua, golden at night (0: none)
   moonBitSeconds: { value: 4, min: 0.8, max: 8, step: 0.1 },      // how long one moon lives, rising and fading
   moonBitSize: { value: 1.3, min: 0.4, max: 2.5, step: 0.1 },       // how big the moons are
+  irisDew: { value: 7, min: 0, max: 10, step: 1 },                // dewdrops forming, sliding and dripping on an Íris-do-Orvalho (0: none)
+  irisDewSeconds: { value: 4.5, min: 1, max: 12, step: 0.1 },     // how long one drop lives, from forming to dripping
+  irisDewSize: { value: 0.8, min: 0.4, max: 2.5, step: 0.1 },        // how big the drops are
 
   // ---- Flower upgrades (per flower kind, for every bed of that kind) ----
   flowerPlantGrowth: { value: 1.15, min: 1, max: 1.5, step: 0.01 }, // planting a bed costs this many times more for every level the flower kind has (stays under flowerUpGrowth, so upgrade-then-remove never pays)
