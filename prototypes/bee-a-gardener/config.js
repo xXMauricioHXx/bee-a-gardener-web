@@ -488,6 +488,11 @@ window.CONFIG = {
   mission9Reward: { value: 1000, min: 0, max: 100000, step: 10 }, // pollen
   mission10Goal: { value: 3, min: 1, max: 30, step: 1 },          // kinds of flower planted at once (+1 a chapter), never past the kinds you have
   mission10Reward: { value: 500, min: 0, max: 100000, step: 10 }, // pollen
+  mission11Goal: { value: 3, min: 1, max: 30, step: 1 },          // decorations placed in this chapter (+1 a chapter); only in some chapters
+  mission11Max: { value: 8, min: 1, max: 30, step: 1 },           // ...never asks for more than this many
+  mission11Reward: { value: 400, min: 0, max: 100000, step: 10 }, // pollen
+  decoMissionChance: { value: 0.5, min: 0, max: 1, step: 0.05 },  // chance a chapter has the decoration mission, in place of a base mission (it keeps ten)
+  decoMissionFrom: { value: 2, min: 1, max: 20, step: 1 },        // the first chapter that can have it
   missionGrowth: { value: 2.5, min: 1, max: 10, step: 0.1 },       // rewards grow this much with every chapter
   missionHoneyGrowth: { value: 3, min: 1, max: 10, step: 0.1 },    // honey and pollen goals grow this much with every chapter
   missionNectarGrowth: { value: 3, min: 1, max: 10, step: 0.1 },  // the nectar to collect grows this much with every chapter (as honey made does)

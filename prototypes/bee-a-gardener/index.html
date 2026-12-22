@@ -703,7 +703,9 @@ const MISSIONS = [
   { label: n => `Abrir ${n} canteiros`, prog: () => plotsOpen(), add: 4, limit: bedsReachable, reward: 'honey' },
   { label: n => `Fazer ${fmt(n)} de mel`, prog: () => state.gardenHoney, grow: 'missionHoneyGrowth', reward: 'pollen' },
   { label: n => `${n} tipos de flor`, prog: () => kindsPlanted(), add: 1, limit: () => Math.min(FLOWERS.filter(f => flowerOpen(f.id)).length, bedsReachable()), reward: 'pollen' },
+  { label: n => `Colocar ${n} decorações`, prog: () => state.chDecos, add: 1, limit: () => tune.mission11Max, reward: 'pollen', extra: true }, // extra: only some chapters, in a base mission's slot (decoMissionChance)
 ];
+const DECO_MISSION = MISSIONS.findIndex(m => m.extra);
 // Build missions (iteration 132): the missions walk the player through the buildings, in this order. ch: the first
 // chapter (0 = the first) that asks for it; n: how many Apiários. A chapter takes up to buildMissionsMax of them, each in
 // the slot of a base mission (MISSION_DROP, first first), so a chapter keeps ten. A structure can be built only once its
@@ -714,7 +716,7 @@ const BUILD_PLAN = [
   { id: 'fountain', ch: 2 }, { id: 'sundial', ch: 2 }, { id: 'apiary', n: 2, ch: 2 }, { id: 'comb', ch: 3 }, { id: 'cellar', ch: 4 },
 ];
 const MISSION_DROP = [2, 4, 1, 9]; // base missions that give up their slot: collect nectar, Armazém, deliver pollen, kinds of flower
-const BASE_IDS = MISSIONS.map((m, k) => k);
+const BASE_IDS = MISSIONS.map((m, k) => k).filter(k => !MISSIONS[k].extra); // the missions every chapter has (but those a build mission or the decoration one takes the slot of)
 const isHouse = id => id === 'lab' || id === 'nest';
 const planHave = p => isHouse(p.id) ? !!state.bought[p.id] : p.id === 'apiary' ? apiaries() >= p.n : !!structOf(p.id);
 const planLevel = p => isHouse(p.id) ? 0 : STRUCT_BY[p.id].level ? STRUCT_BY[p.id].level() : 0; // a house's level may come during the chapter; a structure's must be there when it starts
@@ -735,8 +737,9 @@ function chapterList() {
     if (take.length < tune.buildMissionsMax && state.level >= planLevel(p)) take.push(n);
   });
   take.forEach(n => { state.plan[n] = true; });
-  const drop = MISSION_DROP.slice(0, take.length);
-  return [...take.map(n => 'b' + n), ...BASE_IDS.filter(k => !drop.includes(k))];
+  const deco = state.swarms + 1 >= tune.decoMissionFrom && take.length < MISSION_DROP.length && rng() < tune.decoMissionChance ? [DECO_MISSION] : []; // some chapters ask for decorations
+  const drop = MISSION_DROP.slice(0, take.length + deco.length); // the chapter keeps ten
+  return [...take.map(n => 'b' + n), ...deco, ...BASE_IDS.filter(k => !drop.includes(k))];
 }
 function newMissions() {
   state.mList = chapterList(); state.missions = state.mList.map(() => false); state.mNote = state.mList.map(() => false); state.mDel = state.mList.map(() => 0);
@@ -953,7 +956,7 @@ function reset() {
     disp: { honey: tune.startHoney, nectar: 0, pollen: 0, xp: 0 },
     win: { honey: 0, pollen: 0, t: 0 }, rateHoney: 0, ratePollen: 0, rateNectar: 0, saveT: 0,
     res: Object.fromEntries(RES.map(r => [r.id, 0])), lab: null, nestRun: null, bldLv: { hive: 1, lab: 1, nest: 1 }, bldRun: { hive: null, lab: null, nest: null }, pinTip: null, labCat: 'flowers', labCd: 0, labPop: 0, nestCd: 0, nestPop: 0,
-    goods: { comb: 0, mead: 0 }, seals: 0, sealBees: 0, legend: {}, legendRun: {}, orders: [], orderDay: -1, swapDay: -1, party: 0,
+    goods: { comb: 0, mead: 0 }, seals: 0, sealBees: 0, legend: {}, legendRun: {}, orders: [], orderDay: -1, swapDay: -1, party: 0, chDecos: 0,
   };
   for (let k = 0; k < tune.startBees; k++) state.bees.push(newBee());
   newMissions();
@@ -1284,7 +1287,7 @@ function confirmPlace() {
   else {
     const c = decoCost(P.id);
     if (state.pollen < c) { toast('Falta pólen'); sfx.no(); return false; }
-    const before = decoBonus(); state.pollen -= c; state.decos.push({ id: P.id, i: P.i, j: P.j, paid: c, f: P.f ? 1 : 0 });
+    const before = decoBonus(); state.pollen -= c; state.decos.push({ id: P.id, i: P.i, j: P.j, paid: c, f: P.f ? 1 : 0 }); state.chDecos++; // placed in this chapter: the decoration mission
     if (decoBonus() > before) toast(`Decorações: néctar +${Math.round(decoBonus() * 100)}%`, '#2f7a12');
   }
   const p = iso(P.i, P.j); float(p.x, p.y - 50, P.from >= 0 ? 'No lugar novo!' : DECO_BY[P.id].name, '#2f7a12');
@@ -1674,7 +1677,7 @@ function nextChapter() {
   if (!state.goalDone) return false;
   const g = chapterJelly(); state.jelly += g; state.swarms++;
   newMissions();
-  state.gardenHoney = 0; state.gardenNectar = 0; state.goalDone = false; state.tab = 'missions';
+  state.gardenHoney = 0; state.gardenNectar = 0; state.chDecos = 0; state.goalDone = false; state.tab = 'missions';
   toast(`Capítulo ${state.swarms + 1}! +${g} Geleia Real`, '#2f7a12');
   sfx.level(); events.push({ type: 'chapter', chapter: state.swarms + 1, jelly: state.jelly }); save(); return true;
 }
@@ -1754,7 +1757,7 @@ function save() {
       swarms: s.swarms, xp: s.xp, level: s.level, beesBought: s.beesBought, bees: s.bees.length, up: s.up, flowerLv: s.flowerLv,
       plots: s.plots.map(p => [p.open ? 1 : 0, p.flower, p.built ? 1 : 0, p.i, p.j]), goalDone: s.goalDone, missions: s.missions, mDel: s.mDel, mList: s.mList, plan: s.plan, bought: s.bought, mv: 3, layout, bldLv: s.bldLv, bldRun: s.bldRun,
       rateHoney: s.rateHoney, ratePollen: s.ratePollen, muted, musicVol, sfxVol, res: s.res, lab: s.lab, nestRun: s.nestRun, lots: s.lots, avatar: s.avatar, structs: s.structs.map(t => [t.id, t.lv, t.i, t.j, Math.round(t.fuel), t.mode, t.auto ? 1 : 0, t.f ? 1 : 0, (t.jobs || []).map(j => [+j.left.toFixed(1), j.total, j.bees])]),
-      goods: s.goods, seals: s.seals, sealBees: s.sealBees, legend: Object.keys(s.legend), legendSt: s.legend, legendRun: s.legendRun, orders: s.orders, orderDay: s.orderDay, swapDay: s.swapDay, party: Math.round(s.party), decos: s.decos.map(d => [d.id, +d.i.toFixed(3), +d.j.toFixed(3), d.paid || 0, d.f ? 1 : 0]), fences: s.fences,
+      goods: s.goods, seals: s.seals, sealBees: s.sealBees, legend: Object.keys(s.legend), legendSt: s.legend, legendRun: s.legendRun, orders: s.orders, orderDay: s.orderDay, swapDay: s.swapDay, chDecos: s.chDecos, party: Math.round(s.party), decos: s.decos.map(d => [d.id, +d.i.toFixed(3), +d.j.toFixed(3), d.paid || 0, d.f ? 1 : 0]), fences: s.fences,
       bld: s.bld && Object.fromEntries(Object.entries(s.bld).map(([k, b]) => [k, [+b.i.toFixed(3), +b.j.toFixed(3), b.f ? 1 : 0]])),
     }));
   } catch (e) { /* private mode: play on without saving */ }
@@ -1783,7 +1786,7 @@ function load(src = null) { // src: a save object to show (the login garden) ins
     .map(v => ({ id: v[0], lv: Math.max(1, Math.min(structMax(v[0]), Math.floor(v[1]) || 1)), i: v[2], j: v[3], fuel: Math.max(0, +v[4] || 0), mode: [0, 1, 2].includes(v[5]) ? v[5] : 1, auto: v[6] !== 0, f: v[7] ? 1 : 0, pop: 0,
       jobs: Array.isArray(v[8]) ? v[8].filter(j => Array.isArray(j) && j.every(Number.isFinite)).map(j => ({ left: j[0], total: Math.max(1, j[1]), bees: v[0] === 'cellar' ? 0 : Math.max(1, Math.floor(j[2])) })) : [] }));
   if (d.goods) ['comb', 'mead'].forEach(g => { if (Number.isFinite(d.goods[g])) s.goods[g] = Math.max(0, Math.floor(d.goods[g])); });
-  ['seals', 'sealBees', 'orderDay', 'swapDay'].forEach(k => { if (Number.isFinite(d[k])) s[k] = Math.floor(d[k]); });
+  ['seals', 'sealBees', 'orderDay', 'swapDay', 'chDecos'].forEach(k => { if (Number.isFinite(d[k])) s[k] = Math.floor(d[k]); });
   s.sealBees = Math.max(0, Math.min(tune.sealBeeMax, s.sealBees)); s.seals = Math.max(0, s.seals);
   if (d.legendSt && typeof d.legendSt === 'object') Object.keys(d.legendSt).forEach(id => { const n = Math.floor(+d.legendSt[id]); if (FL(id)?.legend && n >= 1) s.legend[id] = Math.min(LEGEND_TOP, n); }); // the legendary flowers bought, at their stage
   else if (Array.isArray(d.legend)) d.legend.forEach(id => { if (FL(id)?.legend) s.legend[id] = LEGEND_TOP; }); // a save from before stages: they come grown
