@@ -814,3 +814,24 @@
   tool: "built by the person in the game's own editor (?edit=login on localhost) and written by tools/dev-server.mjs: the garden and camera shown behind the login screen; null until saved"
   date: 2026-12-19
   ships: true
+- path: assets/flower-royal_ph.png
+  origin: you
+  tool: "placeholder for the Orquídea-Real legendary: assets/flower-orchid.png with its petals hue-shifted by a PIL step (Claude Code); also embedded in assets/sprites.js. To be replaced by the person's own art"
+  source: {vendor: "the person", product: "flower-orchid.png", url: "assets/flower-orchid.png"}
+  date: 2026-12-21
+  placeholder: true
+  ships: true
+- path: assets/flower-iris_ph.png
+  origin: you
+  tool: "placeholder for the Íris-do-Orvalho legendary: assets/flower-bluebell.png with its petals hue-shifted by a PIL step (Claude Code); also embedded in assets/sprites.js. To be replaced by the person's own art"
+  source: {vendor: "the person", product: "flower-bluebell.png", url: "assets/flower-bluebell.png"}
+  date: 2026-12-21
+  placeholder: true
+  ships: true
+- path: assets/flower-amber_ph.png
+  origin: you
+  tool: "placeholder for the Flor-de-Âmbar legendary: assets/flower-hibiscus.png with its petals hue-shifted by a PIL step (Claude Code); also embedded in assets/sprites.js. To be replaced by the person's own art"
+  source: {vendor: "the person", product: "flower-hibiscus.png", url: "assets/flower-hibiscus.png"}
+  date: 2026-12-21
+  placeholder: true
+  ships: true

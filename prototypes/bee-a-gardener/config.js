@@ -349,6 +349,50 @@ window.CONFIG = {
   moonNight: { value: 2, min: 1, max: 5, step: 0.1 },            // its yield multiplier by night (device clock)
   moonFrom: { value: 18, min: 0, max: 23, step: 1 },             // night starts at this hour...
   moonTo: { value: 6, min: 0, max: 23, step: 1 },                // ...and ends at this one
+  royalNectar: { value: 900, min: 1, max: 6000, step: 1 },      // Orquídea-Real: the other flowers of its plot yield more
+  royalPollen: { value: 500, min: 0, max: 6000, step: 1 },
+  royalRecharge: { value: 10, min: 0.5, max: 60, step: 0.5 },
+  royalCost: { value: 5000000, min: 0, max: 50000000, step: 1000 },
+  royalLevel: { value: 1, min: 1, max: 40, step: 1 },
+  royalSeals: { value: 900, min: 1, max: 10000, step: 1 },
+  royalBoost: { value: 0.15, min: 0, max: 1, step: 0.01 },       // ...+this share of nectar for every other flower on the same plot (at its last stage)
+  irisNectar: { value: 1000, min: 1, max: 6000, step: 1 },      // Íris-do-Orvalho: the bee that visits it flies faster for a while
+  irisPollen: { value: 450, min: 0, max: 6000, step: 1 },
+  irisRecharge: { value: 8, min: 0.5, max: 60, step: 0.5 },
+  irisCost: { value: 8000000, min: 0, max: 80000000, step: 1000 },
+  irisLevel: { value: 1, min: 1, max: 40, step: 1 },
+  irisSeals: { value: 1200, min: 1, max: 10000, step: 1 },
+  irisSpeed: { value: 0.5, min: 0, max: 3, step: 0.05 },         // ...+this share of flying speed (at its last stage)
+  irisSeconds: { value: 20, min: 1, max: 120, step: 1 },         // ...for this many seconds after the visit
+  amberNectar: { value: 1500, min: 1, max: 6000, step: 1 },     // Flor-de-Âmbar: a visit sometimes brings back a Royal Jelly
+  amberPollen: { value: 700, min: 0, max: 6000, step: 1 },
+  amberRecharge: { value: 12, min: 0.5, max: 60, step: 0.5 },
+  amberCost: { value: 12000000, min: 0, max: 120000000, step: 1000 },
+  amberLevel: { value: 1, min: 1, max: 40, step: 1 },
+  amberSeals: { value: 1500, min: 1, max: 10000, step: 1 },
+  amberJelly: { value: 0.02, min: 0, max: 0.5, step: 0.005 },    // ...chance of 1 Royal Jelly per visit (at its last stage)
+  // Stages: a legendary flower is bought as a sprout (stage 1) and grows to stage 5, its full yield, with pollen and
+  // time (real time, also while away). The stage is the kind's: every bed of it grows together. Legendaries from a save
+  // made before stages come at stage 5. Stage n's yield is legendYield<n> of the full one; its special grows with it.
+  legendYield1: { value: 0.2, min: 0.05, max: 1, step: 0.05 },
+  legendYield2: { value: 0.35, min: 0.05, max: 1, step: 0.05 },
+  legendYield3: { value: 0.55, min: 0.05, max: 1, step: 0.05 },
+  legendYield4: { value: 0.75, min: 0.05, max: 1, step: 0.05 },
+  legendGrowPollen2: { value: 20000000, min: 0, max: 1e11, step: 1000 },  // pollen to grow into stage 2, times the flower's <id>Grow (x10 the first draft: by the first legendary, day 3 or so, ~4 billion pollen sits idle)
+  legendGrowPollen3: { value: 100000000, min: 0, max: 1e11, step: 1000 },
+  legendGrowPollen4: { value: 500000000, min: 0, max: 1e11, step: 1000 },
+  legendGrowPollen5: { value: 2500000000, min: 0, max: 1e12, step: 1000 },
+  legendGrowTime2: { value: 1800, min: 0, max: 172800, step: 60 },        // seconds it takes to grow into stage 2
+  legendGrowTime3: { value: 7200, min: 0, max: 172800, step: 60 },
+  legendGrowTime4: { value: 21600, min: 0, max: 172800, step: 60 },
+  legendGrowTime5: { value: 43200, min: 0, max: 172800, step: 60 },
+  lotusGrow: { value: 1, min: 0.1, max: 20, step: 0.1 },        // each legendary's share of the pollen above
+  crystalGrow: { value: 1.5, min: 0.1, max: 20, step: 0.1 },
+  moonGrow: { value: 2, min: 0.1, max: 20, step: 0.1 },
+  royalGrow: { value: 3, min: 0.1, max: 20, step: 0.1 },
+  irisGrow: { value: 4, min: 0.1, max: 20, step: 0.1 },
+  amberGrow: { value: 5, min: 0.1, max: 20, step: 0.1 },
+  legendSprout: { value: 0.6, min: 0.2, max: 1, step: 0.05 },    // drawn size at stage 1 (stage 5 is full size, the ones between in step)
   legendGlow: { value: 0.75, min: 0, max: 1, step: 0.05 },       // the golden halo behind a legendary flower (0: none)
   lotusSparks: { value: 9, min: 0, max: 30, step: 1 },           // golden sparks rising from a Lótus Dourada (0: none)
   lotusSparkSeconds: { value: 2.6, min: 0.8, max: 6, step: 0.1 }, // how long one spark lives, rising and fading
@@ -520,7 +564,7 @@ window.CONFIG = {
   orderHours: { value: 24, min: 0.05, max: 48, step: 0.05 },    // the period, in real hours (24: every local midnight)
   orderMaxItems: { value: 3, min: 1, max: 10, step: 1 },        // an order asks for 1 to this many Favos
   orderJellyPer: { value: 1, min: 0, max: 20, step: 1 },        // Royal Jelly paid for each Favo delivered
-  orderSealsPer: { value: 5, min: 0, max: 100, step: 1 },       // Selos paid for each Favo delivered
+  orderSealsPer: { value: 10, min: 0, max: 100, step: 1 },      // Selos paid for each Favo delivered (was 5: ~50 Selos a day at best, months for the legendaries)
   sealBeeCost: { value: 20, min: 1, max: 1000, step: 1 },       // Loja de Selos: +1 bee slot, the first one
   sealBeeGrowth: { value: 1.5, min: 1, max: 5, step: 0.1 },     // ...each next one costs this many times the last
   sealBeeMax: { value: 10, min: 0, max: 50, step: 1 },          // ...the most that can be bought
@@ -558,7 +602,7 @@ window.CONFIG = {
   orderMeadChance: { value: 0.35, min: 0, max: 1, step: 0.05 }, // share of new orders that ask for Hidromel
   orderMeadMax: { value: 2, min: 1, max: 10, step: 1 },         // ...1 to this many bottles
   orderMeadJellyPer: { value: 4, min: 0, max: 50, step: 1 },    // Royal Jelly paid for each Hidromel (a Favo pays orderJellyPer)
-  orderMeadSealsPer: { value: 20, min: 0, max: 500, step: 1 },  // Selos paid for each Hidromel (a Favo pays orderSealsPer)
+  orderMeadSealsPer: { value: 40, min: 0, max: 500, step: 1 },  // Selos paid for each Hidromel (a Favo pays orderSealsPer); was 20
   // Brinde: 1 Hidromel throws a Festa in the hive, more of everything for a while
   partyBoost: { value: 0.5, min: 0, max: 5, step: 0.05 },       // +this share of all production during the Festa (0.5: +50%)
   partySeconds: { value: 900, min: 10, max: 14400, step: 10 },  // seconds one Brinde adds to the Festa (also while away)
@@ -580,6 +624,10 @@ window.CONFIG = {
   adMeadMinutes: { value: 30, min: 1, max: 240, step: 1 },
   adMeadShare: { value: 0.5, min: 0, max: 1, step: 0.05 },
   adMeadWaitSeconds: { value: 300, min: 0, max: 3600, step: 30 },
+  // The same for a legendary flower growing into its next stage (then that flower waits adGrowWaitSeconds)
+  adGrowMinutes: { value: 30, min: 1, max: 240, step: 1 },
+  adGrowShare: { value: 0.5, min: 0, max: 1, step: 0.05 },
+  adGrowWaitSeconds: { value: 300, min: 0, max: 3600, step: 30 },
   adDailyMax: { value: 20, min: 1, max: 100, step: 1 },          // ads that pay a reward per day on one device (all places together), counted by the player's calendar day
   saveEvery: { value: 5, min: 1, max: 60, step: 1 },             // game seconds between autosaves
   cloudSyncSeconds: { value: 30, min: 5, max: 300, step: 5 },    // seconds between pushes of the save to the Google account (Firestore); also on closing

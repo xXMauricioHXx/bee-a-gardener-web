@@ -125,6 +125,7 @@ function card(x, y, w, h, r = 18, fill = '#fff7e6', edge = '#efd9ad') {
 
 // ---- Art: the Unity project's sprites (assets/, origin: you) ------------------------------
 const IMG = {};
+const PH_ART = new Set(['flower-royal', 'flower-iris', 'flower-amber']); // placeholders: their files end in _ph until the real art comes
 ['hive', 'plot', 'plot-locked', 'bee-strip', 'grass-tex', 'flower-daisy', 'flower-bluebell',
   'flower-lavender', 'flower-sunflower', 'flower-zinnia', 'flower-chamomile', 'flower-tulip',
   'flower-poppy', 'flower-clover', 'flower-cosmos', 'flower-marigold', 'flower-lily', 'flower-rose',
@@ -139,8 +140,8 @@ const IMG = {};
   'rock-heap', 'rock-stack', 'rock-moss', 'rock-mushroom', 'rock-ivy', 'rock-flowers', 'rock-mossslab', 'rock-crystal', 'rock-pool', 'rock-dolmen',
   'deco-tulips', 'deco-lavender', 'deco-sunflowers', 'deco-bluebells', 'deco-poppies', 'deco-marigolds',
   'deco-oxeye', 'deco-clover', 'deco-violet', 'deco-forgetmenot', 'deco-buttercup', 'deco-primrose',
-  'icon-mead', 'icon-fert-nectar', 'icon-fert-recharge', 'icon-fert-pollen', 'flower-lotus', 'flower-crystal', 'flower-moon', 'anthill'].forEach(n => {
-  const im = new Image(); im.src = (window.SPRITES && SPRITES[n]) || `assets/${n}.png`; IMG[n] = im;
+  'icon-mead', 'icon-fert-nectar', 'icon-fert-recharge', 'icon-fert-pollen', 'flower-lotus', 'flower-crystal', 'flower-moon', 'anthill', 'flower-royal', 'flower-iris', 'flower-amber'].forEach(n => {
+  const im = new Image(); im.src = (window.SPRITES && SPRITES[n]) || `assets/${PH_ART.has(n) ? n + '_ph' : n}.png`; IMG[n] = im;
 });
 /** Draws an icon in code once (128x128) and keeps it as an image, so icon() and buttons use it like the others. */
 function codeIcon(n, draw, w = 128, h = 128) {
@@ -401,6 +402,9 @@ const FLOWERS = [ // in the order the Flores tab lists them; res: found in the R
   { id: 'lotus', name: 'Lótus Dourada', legend: true, about: () => 'O néctar mais farto de todos' },
   { id: 'crystal', name: 'Rosa-de-Cristal', legend: true, about: () => `Recarrega em ${tune.crystalRecharge}s` },
   { id: 'moon', name: 'Flor-da-Lua', legend: true, about: () => `Rende ${tune.moonNight}x das ${tune.moonFrom}h às ${tune.moonTo}h` },
+  { id: 'royal', name: 'Orquídea-Real', legend: true, about: () => `+${pct(royalBoostNow())}% de néctar nas flores do terreno` },
+  { id: 'iris', name: 'Íris-do-Orvalho', legend: true, about: () => `Abelha voa +${pct(tune.irisSpeed * legendShare('iris'))}% por ${tune.irisSeconds}s` },
+  { id: 'amber', name: 'Flor-de-Âmbar', legend: true, about: () => `Às vezes a visita traz Geleia Real` },
 ];
 const FL = id => FLOWERS.find(f => f.id === id);
 const LEGENDS = () => FLOWERS.filter(f => f.legend);
@@ -615,7 +619,7 @@ function setVolume(kind, v) {
 }
 addEventListener('tune', () => setMuted(muted));
 function tone(freq, dur, type = 'sine', vol = 0.18, delay = 0) {
-  if (!audio || muted) return;
+  if (!audio || muted || catchingUp) return;
   const t = audio.ac.currentTime + delay, o = audio.ac.createOscillator(), g = audio.ac.createGain();
   o.type = type; o.frequency.value = freq;
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
@@ -633,7 +637,7 @@ function loadSounds() {
   }
 }
 function sample(n, secs, vol) { // the first secs of a sample, with a short fade so the cut doesn't click
-  if (!audio || muted || !audio.buf[n]) return;
+  if (!audio || muted || catchingUp || !audio.buf[n]) return;
   const t = audio.ac.currentTime, src = audio.ac.createBufferSource(), g = audio.ac.createGain(), end = Math.min(secs, audio.buf[n].duration);
   src.buffer = audio.buf[n];
   g.gain.setValueAtTime(vol, t); g.gain.setValueAtTime(vol, t + Math.max(0, end - 0.08)); g.gain.linearRampToValueAtTime(0.0001, t + end);
@@ -885,8 +889,38 @@ const collectTimeNow = () => tune.collectTime * Math.pow(1 - tune.techGather, rl
 const flowerOpen = id => state.level >= fv(id, 'Level') && (!FL(id).res || rl(id) >= 1) && (!FL(id).legend || !!state.legend[id]);
 /** True during the Flor-da-Lua's night, by the device's real hour (moonFrom to moonTo, across midnight or not). */
 const isNight = (h = new Date().getHours()) => tune.moonFrom > tune.moonTo ? h >= tune.moonFrom || h < tune.moonTo : h >= tune.moonFrom && h < tune.moonTo;
-/** A legendary flower's own yield multiplier now: the Flor-da-Lua's night; 1 for every other flower. */
-const legendMult = id => id === 'moon' && isNight() ? tune.moonNight : 1;
+/** A legendary flower's own yield multiplier now: its stage's share, and the Flor-da-Lua's night; 1 for every other flower. */
+const legendMult = id => (FL(id)?.legend ? legendShare(id) : 1) * (id === 'moon' && isNight() ? tune.moonNight : 1);
+// ---- Legendary stages: bought as a sprout (1), grown to LEGEND_TOP with pollen and time (real time, also while away) ----
+const LEGEND_TOP = 5;
+/** The stage of a legendary kind: 0 while not bought. */
+const legendSt = id => Math.max(0, Math.min(LEGEND_TOP, Math.floor(state.legend[id] || 0)));
+/** The share of its full yield the kind gives at its stage (a kind not bought: the full one, as the shop shows it). */
+const legendShare = id => { const n = legendSt(id); return n <= 0 || n >= LEGEND_TOP ? 1 : tune['legendYield' + n]; };
+/** Pollen and seconds to grow the kind into its next stage. */
+const legendGrowCost = id => Math.ceil(tune['legendGrowPollen' + (legendSt(id) + 1)] * fv(id, 'Grow'));
+const legendGrowTime = id => tune['legendGrowTime' + (legendSt(id) + 1)];
+/** Drawn size of the kind at its stage: legendSprout at stage 1, full at the top. */
+const legendSize = id => { const n = legendSt(id); return n <= 0 ? 1 : tune.legendSprout + (1 - tune.legendSprout) * (n - 1) / (LEGEND_TOP - 1); };
+const royalBoostNow = () => tune.royalBoost * legendShare('royal');
+/** Nectar multiplier for a bed: +royalBoost when another bed of the same plot holds an Orquídea-Real. */
+const royalAt = p => state.legend.royal && p.flower !== 'royal' && state.plots.some(q => q !== p && q.flower === 'royal' && q.lot === p.lot) ? 1 + royalBoostNow() : 1;
+/** Starts growing a legendary kind into its next stage: pays the pollen, the stage comes when the time ends. */
+function legendGrow(id, quiet = false) {
+  const s = state, f = FL(id), n = legendSt(id);
+  if (!f || !f.legend || n <= 0 || n >= LEGEND_TOP || s.legendRun[id]) return false;
+  const c = legendGrowCost(id); if (s.pollen < c) { if (!quiet) { toast('Falta pólen'); sfx.no(); } return false; }
+  const t = legendGrowTime(id); s.pollen -= c; s.legendRun[id] = { left: t, total: Math.max(1, t) };
+  if (t <= 0) return finishGrow(id);
+  if (!quiet) { toast(`${f.name} está crescendo...`, '#2f7a12'); sfx.buy(); }
+  events.push({ type: 'legendGrow', id, stage: n + 1 }); save(); return true;
+}
+function finishGrow(id, quiet = false) {
+  const s = state; delete s.legendRun[id]; s.legend[id] = Math.min(LEGEND_TOP, legendSt(id) + 1);
+  if (!quiet) { toast(`${FL(id).name} cresceu: estágio ${legendSt(id)} de ${LEGEND_TOP}!`, '#2f7a12'); sfx.level(); }
+  s.plots.forEach(p => { if (p.flower === id) p.pop = 1; });
+  events.push({ type: 'legendGrown', id, stage: legendSt(id) }); return true;
+}
 const houseOpen = h => state.level >= HOUSES[h].level() && !!state.bought[h]; // each house is bought, from a player level
 const labOpen = () => houseOpen('lab');
 function openHouse(h, cat) { // every way into a research house goes through here
@@ -919,7 +953,7 @@ function reset() {
     disp: { honey: tune.startHoney, nectar: 0, pollen: 0, xp: 0 },
     win: { honey: 0, pollen: 0, t: 0 }, rateHoney: 0, ratePollen: 0, rateNectar: 0, saveT: 0,
     res: Object.fromEntries(RES.map(r => [r.id, 0])), lab: null, nestRun: null, bldLv: { hive: 1, lab: 1, nest: 1 }, bldRun: { hive: null, lab: null, nest: null }, pinTip: null, labCat: 'flowers', labCd: 0, labPop: 0, nestCd: 0, nestPop: 0,
-    goods: { comb: 0, mead: 0 }, seals: 0, sealBees: 0, legend: {}, orders: [], orderDay: -1, swapDay: -1, party: 0,
+    goods: { comb: 0, mead: 0 }, seals: 0, sealBees: 0, legend: {}, legendRun: {}, orders: [], orderDay: -1, swapDay: -1, party: 0,
   };
   for (let k = 0; k < tune.startBees; k++) state.bees.push(newBee());
   newMissions();
@@ -1651,7 +1685,7 @@ function curve(a, b) {
   return { from: { x: a.x, y: a.y }, to: { x: b.x, y: b.y }, ctl: { x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) - 40 - d * 0.18 }, dur: Math.max(0.3, d * 1.15 / beeSpeedNow()) };
 }
 const bez = (c, t) => { const u = 1 - t; return { x: u * u * c.from.x + 2 * u * t * c.ctl.x + t * t * c.to.x, y: u * u * c.from.y + 2 * u * t * c.ctl.y + t * t * c.to.y }; };
-function fly(b, to, st) { const c = curve(b, to); Object.assign(b, c); b.st = st; b.t = 0; }
+function fly(b, to, st) { const c = curve(b, to); if (b.fastUntil > state.t) c.dur /= 1 + tune.irisSpeed * legendShare('iris'); Object.assign(b, c); b.st = st; b.t = 0; }
 function updateBee(b, dt) {
   const h = hiveBox();
   b.t += dt;
@@ -1689,7 +1723,9 @@ function updateBee(b, dt) {
     b.x = fp.x + Math.sin(b.t * 6) * 6; b.y = fp.y - 6 + Math.cos(b.t * 5) * 3;
     if (b.t >= collectTimeNow()) {
       if (p.flower) {
-        b.cargoN = yieldOf(p.flower, 'Nectar') * cargoMult(); b.cargoP = yieldOf(p.flower, 'Pollen') * cargoMult();
+        b.cargoN = yieldOf(p.flower, 'Nectar') * cargoMult() * royalAt(p); b.cargoP = yieldOf(p.flower, 'Pollen') * cargoMult();
+        if (p.flower === 'iris') b.fastUntil = state.t + tune.irisSeconds; // the Íris-do-Orvalho: this bee flies faster for a while
+        if (p.flower === 'amber' && rng() < tune.amberJelly * legendShare('amber')) { state.jelly++; const fp2 = flowerPoint(p); float(fp2.x, fp2.y - 40, '+1', '#b86a00', 'icon-jelly'); events.push({ type: 'amberJelly' }); }
         p.recharge = rechargeOf(p.flower);
       }
       p.reserved = false; b.p = -1; fly(b, h.door, 'back');
@@ -1718,7 +1754,7 @@ function save() {
       swarms: s.swarms, xp: s.xp, level: s.level, beesBought: s.beesBought, bees: s.bees.length, up: s.up, flowerLv: s.flowerLv,
       plots: s.plots.map(p => [p.open ? 1 : 0, p.flower, p.built ? 1 : 0, p.i, p.j]), goalDone: s.goalDone, missions: s.missions, mDel: s.mDel, mList: s.mList, plan: s.plan, bought: s.bought, mv: 3, layout, bldLv: s.bldLv, bldRun: s.bldRun,
       rateHoney: s.rateHoney, ratePollen: s.ratePollen, muted, musicVol, sfxVol, res: s.res, lab: s.lab, nestRun: s.nestRun, lots: s.lots, avatar: s.avatar, structs: s.structs.map(t => [t.id, t.lv, t.i, t.j, Math.round(t.fuel), t.mode, t.auto ? 1 : 0, t.f ? 1 : 0, (t.jobs || []).map(j => [+j.left.toFixed(1), j.total, j.bees])]),
-      goods: s.goods, seals: s.seals, sealBees: s.sealBees, legend: Object.keys(s.legend), orders: s.orders, orderDay: s.orderDay, swapDay: s.swapDay, party: Math.round(s.party), decos: s.decos.map(d => [d.id, +d.i.toFixed(3), +d.j.toFixed(3), d.paid || 0, d.f ? 1 : 0]), fences: s.fences,
+      goods: s.goods, seals: s.seals, sealBees: s.sealBees, legend: Object.keys(s.legend), legendSt: s.legend, legendRun: s.legendRun, orders: s.orders, orderDay: s.orderDay, swapDay: s.swapDay, party: Math.round(s.party), decos: s.decos.map(d => [d.id, +d.i.toFixed(3), +d.j.toFixed(3), d.paid || 0, d.f ? 1 : 0]), fences: s.fences,
       bld: s.bld && Object.fromEntries(Object.entries(s.bld).map(([k, b]) => [k, [+b.i.toFixed(3), +b.j.toFixed(3), b.f ? 1 : 0]])),
     }));
   } catch (e) { /* private mode: play on without saving */ }
@@ -1749,7 +1785,11 @@ function load(src = null) { // src: a save object to show (the login garden) ins
   if (d.goods) ['comb', 'mead'].forEach(g => { if (Number.isFinite(d.goods[g])) s.goods[g] = Math.max(0, Math.floor(d.goods[g])); });
   ['seals', 'sealBees', 'orderDay', 'swapDay'].forEach(k => { if (Number.isFinite(d[k])) s[k] = Math.floor(d[k]); });
   s.sealBees = Math.max(0, Math.min(tune.sealBeeMax, s.sealBees)); s.seals = Math.max(0, s.seals);
-  if (Array.isArray(d.legend)) d.legend.forEach(id => { if (FL(id)?.legend) s.legend[id] = 1; }); // the legendary flowers bought
+  if (d.legendSt && typeof d.legendSt === 'object') Object.keys(d.legendSt).forEach(id => { const n = Math.floor(+d.legendSt[id]); if (FL(id)?.legend && n >= 1) s.legend[id] = Math.min(LEGEND_TOP, n); }); // the legendary flowers bought, at their stage
+  else if (Array.isArray(d.legend)) d.legend.forEach(id => { if (FL(id)?.legend) s.legend[id] = LEGEND_TOP; }); // a save from before stages: they come grown
+  if (d.legendRun && typeof d.legendRun === 'object') { const away = Math.max(0, (Date.now() - (d.at || Date.now())) / 1000); // they kept growing while you were away
+    Object.keys(d.legendRun).forEach(id => { const v = d.legendRun[id]; if (!v || !Number.isFinite(v.left) || !s.legend[id] || legendSt(id) >= LEGEND_TOP) return;
+      s.legendRun[id] = { left: v.left - away, total: Number.isFinite(v.total) ? v.total : v.left }; if (s.legendRun[id].left <= 0) finishGrow(id, true); }); }
   if (Array.isArray(d.orders)) s.orders = d.orders.filter(o => o && [o.n, o.jelly, o.seals].every(Number.isFinite) && o.n >= 1).map(o => ({ n: o.n, jelly: o.jelly, seals: o.seals, ...(o.kind === 'mead' ? { kind: 'mead' } : {}) })).slice(0, tune.ordersPerDay);
   s.structs.forEach(t => { if (!tank(t) && t.fuel > 0) { s.pollen += t.fuel; t.fuel = 0; } }); // an Apiário from an older save: its tank comes back as pollen
   if (Array.isArray(d.plots)) d.plots.forEach((v, k) => {
@@ -1850,7 +1890,30 @@ function drawLoginEditBar() {
   text('Editando o fundo do login', 1135, 657, 13, '#8a5a00', 'center', 600);
   btn(1022, 670, 226, 32, { label: LOGIN_EDIT.t > 0 ? LOGIN_EDIT.msg : 'Salvar fundo do login', fn: saveLoginGarden, size: 14 });
 }
-addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && scene !== 'title' && scene !== 'figures') { save(); cloudPush(true); } });
+// While the page is hidden (alt+tab, minimised, the app in the background) the browser stops the loop. Coming back,
+// the time away counts: a short gap runs the garden on at full speed, silently; a long one is as if the game had
+// been closed and opened again (the save made on hiding, read back: timers, tanks and the welcome-back earnings).
+let hiddenAt = 0, catchingUp = false;
+function resumeFromHidden() {
+  const gap = hiddenAt ? (Date.now() - hiddenAt) / 1000 : 0; hiddenAt = 0;
+  if (gap < 1 || !saveReady || (scene !== 'play' && scene !== 'pause')) return;
+  if (gap >= tune.offlineMinSeconds && !ads.busy) {
+    const keep = { x: cam.x, y: cam.y, z: cam.z }, prev = state.modal && state.modal.kind === 'away' && !state.modal.adEnd ? state.modal : null;
+    reset(); load(); fitStructs(); Object.assign(cam, keep, { to: null });
+    const m = state.modal; // a welcome-back still unpaid adds up with the new one
+    if (prev && m && m.kind === 'away') { m.secs += prev.secs; m.honey += prev.honey; m.pollen += prev.pollen; m.sun = (m.sun || 0) + (prev.sun || 0); m.res = m.res || prev.res; }
+    else if (prev && !m) state.modal = prev;
+    scene = 'play';
+  } else {
+    catchingUp = true; // no burst of every sound the gap would have made
+    try { for (let n = Math.floor(Math.min(gap, tune.offlineMinSeconds) / STEP); n > 0; n--) update(STEP); } finally { catchingUp = false; }
+  }
+  last = clock.now(); acc = 0;
+}
+addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { if (scene !== 'title' && scene !== 'figures') { hiddenAt = Date.now(); save(); cloudPush(true); } }
+  else resumeFromHidden();
+});
 addEventListener('pagehide', () => { if (scene !== 'title' && scene !== 'figures') { save(); cloudPush(true); } });
 
 // ---- Cloud save: Google login (Firebase Auth) and the garden in Firestore (saves/<uid>, over REST) ----
@@ -2096,6 +2159,16 @@ function adResearch(h) { // an ad speeds up the house's running research
     toast(`Pesquisa adiantada em ${fmtTime(k)}!`, '#2f7a12'); events.push({ type: 'adResearch', house: h, secs: k }); save();
   });
 }
+const adGrowSkip = run => Math.min(run.left, Math.max(tune.adGrowMinutes * 60, run.left * tune.adGrowShare)); // seconds one ad takes off a growing legendary
+const adGrowOk = id => ads.on && !!state.legendRun[id] && adsLeftToday() > 0 && adWaitLeft('grow-' + id, tune.adGrowWaitSeconds) <= 0;
+function adGrow(id) { // an ad speeds up a legendary flower growing into its next stage
+  if (!state.legendRun[id] || adWaitLeft('grow-' + id, tune.adGrowWaitSeconds) > 0) return false;
+  return showAd(() => {
+    const r = state.legendRun[id]; if (!r) return;
+    const k = adGrowSkip(r); r.left -= k; adStamp('grow-' + id);
+    toast(r.left <= 0 ? `${FL(id).name} cresce já já!` : `Crescimento adiantado em ${fmtTime(k)}!`, '#2f7a12'); events.push({ type: 'adGrow', id, secs: k }); save();
+  });
+}
 // The login screen: the Google button, the wait, or the two gardens to choose from.
 const LOGIN = { btn: null, t: 0, held: false };
 const onLoginBtn = e => { const p = logical(e), b = LOGIN.btn; return scene === 'login' && !!b && p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h; };
@@ -2166,6 +2239,7 @@ function update(dt) {
   burnStructs(dt); for (const t of s.structs) t.pop = Math.max(0, (t.pop || 0) - dt * 2.5);
   for (const h of Object.keys(HOUSES)) { const run = runOf(h); if (run) { run.left -= dt; if (run.left <= 0) finishResearch(h); } }
   for (const b of Object.keys(BLD_LV)) { const run = s.bldRun[b]; if (run) { run.left -= dt; if (run.left <= 0) finishBld(b); } }
+  for (const id of Object.keys(s.legendRun)) { const run = s.legendRun[id]; if (run) { run.left -= dt; if (run.left <= 0) finishGrow(id); } }
   { const t = structOf('comb'); if (t) for (const j of t.jobs.slice()) { j.left -= dt; if (j.left <= 0) finishComb(t, j); } }
   { const t = structOf('cellar'); if (t) for (const j of t.jobs.slice()) { j.left -= dt; if (j.left <= 0) finishMead(t, j); } }
   if (s.party > 0) { s.party = Math.max(0, s.party - dt); if (s.party <= 0 && scene === 'play') toast('A festa acabou', '#7a5a35'); }
@@ -2761,7 +2835,7 @@ function drawPlotBed(p) { // the wooden bed alone
 }
 /** A planted flower's sprite box from its foot (c.x, c.y + 12), and its sway and growth. */
 function plotFlower(p, k) {
-  const f = 'flower-' + p.flower, fh = 84, rech = p.recharge > 0, im2 = IMG[f], fw = ok(im2) ? fh * im2.naturalWidth / im2.naturalHeight : fh;
+  const f = 'flower-' + p.flower, fh = 84 * (FL(p.flower)?.legend ? legendSize(p.flower) : 1), rech = p.recharge > 0, im2 = IMG[f], fw = ok(im2) ? fh * im2.naturalWidth / im2.naturalHeight : fh;
   return { f, fw, fh, rech, sway: rech ? 0 : Math.sin(state.t * 2 + k) * 0.025, grow: 1 + Math.sin(p.pop * Math.PI) * 0.18 - (rech ? 0.1 : 0) };
 }
 function drawPlot(p, k) { // the bed, its selection, price and flower
@@ -2792,6 +2866,13 @@ function drawPlot(p, k) { // the bed, its selection, price and flower
     if (p.flower === 'lotus') lotusSparks(c.x, c.y + 12, fw, fh * grow, k);
     if (p.flower === 'crystal') crystalShards(c.x, c.y + 12, fw, fh * grow, k);
     if (p.flower === 'moon') moonBits(c.x, c.y + 12, fw, fh * grow, k);
+    const gr = state.legendRun[p.flower];
+    if (gr && state.plots.findIndex(q => q.flower === p.flower) === k) { // a legendary growing: a gold ring filling, over its first bed
+      const r = Math.min(1, 1 - gr.left / gr.total), x = c.x - 30, y = c.y - 58 - fh * 0.3;
+      ctx.beginPath(); ctx.arc(x, y, 14, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,247,230,0.95)'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#e8b020'; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, 10, -Math.PI / 2, -Math.PI / 2 + r * Math.PI * 2); ctx.closePath(); ctx.fillStyle = '#f5a512'; ctx.fill();
+      icon('icon-clock', x, y, 14);
+    }
     if (rech) { // a small clock ring while the flower refills
       const r = Math.max(0, 1 - p.recharge / rechargeOf(p.flower)), x = c.x + 30, y = c.y - 58;
       ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,247,230,0.95)'; ctx.fill();
@@ -3551,7 +3632,8 @@ const sheetMode = () => viewScale * panelScale() < (tune.panelSheetBelow ?? 0.8)
 const SHEETS = {
   missions: { title: () => 'MISSÕES', sub: () => `Capítulo ${state.swarms + 1} · complete todas para avançar`, body: sheetMissions },
   flowers: { title: () => 'FLORES', sub: flowersSub, res: () => [['icon-honey', state.honey]], body: sheetFlowers },
-  flower: { title: () => FL(state.flowerSel).name.toUpperCase(), sub: () => `Nível ${state.flowerLv[state.flowerSel]}`, maxW: 820, res: () => [['icon-honey', state.honey]], body: sheetFlower },
+  flower: { title: () => FL(state.flowerSel).name.toUpperCase(), sub: () => `Nível ${state.flowerLv[state.flowerSel]}` + (FL(state.flowerSel).legend && legendSt(state.flowerSel) ? ` · Estágio ${legendSt(state.flowerSel)} de ${LEGEND_TOP}` : ''), maxW: 820, res: () => [['icon-honey', state.honey]], body: sheetFlower },
+  grow: { title: () => FL(state.flowerSel).name.toUpperCase(), sub: () => `Estágio ${legendSt(state.flowerSel)} de ${LEGEND_TOP}`, maxW: 860, res: () => [['icon-pollen', state.pollen]], body: sheetGrow },
   struct: { when: () => !!sheetStruct(), title: () => sheetStruct().d.name.toUpperCase(), sub: () => { const { t, d } = sheetStruct(); return d.multi ? d.what : `Nível ${t.lv} de ${structMax(d.id)}` + (d.noTank ? '' : ` · ${d.what}`); },
     res: () => { const d = sheetStruct().d; return d.id === 'cellar' ? [['icon-honey', state.honey], ['icon-comb', state.goods.comb], ['icon-mead', state.goods.mead]] : d.prod ? [['icon-honey', state.honey], ['icon-comb', state.goods.comb]] : d.multi || d.noTank ? [['icon-jelly', state.jelly]] : [['icon-pollen', state.pollen], ['icon-jelly', state.jelly]]; },
     body: b => { const d = sheetStruct().d; (d.prod ? sheetProd : d.multi ? sheetApiary : d.noTank ? sheetSundial : sheetTank)(b); } },
@@ -3662,10 +3744,16 @@ function sheetFlower(b) {
   rr(lx, top, lw, bot - top, 18); ctx.fillStyle = '#fff4d6'; ctx.fill();
   const g = ctx.createRadialGradient(cx, cy, 10, cx, cy, lw * 0.45); g.addColorStop(0, 'rgba(255,214,90,0.7)'); g.addColorStop(1, 'rgba(255,214,90,0)');
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, lw * 0.45, 0, Math.PI * 2); ctx.fill();
-  const im = IMG['flower-' + id], fh = Math.min(lw * 0.62, bot - top - 80), fw = ok(im) ? fh * im.naturalWidth / im.naturalHeight : fh;
-  img('flower-' + id, cx - fw / 2, cy - fh / 2, fw, fh);
   const planted = s.plots.filter(p => p.flower === id).length;
-  text(planted === 1 ? 'Vale para 1 canteiro' : `Vale para ${planted} canteiros`, cx, bot - 22, 16, '#5a3a1a', 'center', 600);
+  if (f.legend && legendSt(id)) { // a legendary: drawn at its stage, with the way to grow it under
+    const gb = 50, gy = bot - gb - 10; legendArt(id, cx, gy - 34, Math.min(lw * 0.62, gy - top - 60)); legendPips(id, cx, gy - 18, 24, 10, 6);
+    const run = s.legendRun[id], st = legendSt(id);
+    btn(lx + 12, gy, lw - 24, gb, { label: st >= LEGEND_TOP ? 'Estágio máximo' : run ? `Crescendo · ${fmtTime(run.left)}` : `Crescer · estágio ${st + 1}`, fn: () => { s.tab = 'grow'; sfx.tap(); }, size: 19, color: '#ffc43a', mid: '#f5a512', dark: '#c97a00' });
+  } else {
+    const im = IMG['flower-' + id], fh = Math.min(lw * 0.62, bot - top - 80), fw = ok(im) ? fh * im.naturalWidth / im.naturalHeight : fh;
+    img('flower-' + id, cx - fw / 2, cy - fh / 2, fw, fh);
+    text(planted === 1 ? 'Vale para 1 canteiro' : `Vale para ${planted} canteiros`, cx, bot - 22, 16, '#5a3a1a', 'center', 600);
+  }
   const rx = lx + lw + 20, rw = b.x + b.w - 18 - rx, nextMult = 1 + tune.flowerYieldPerLevel * (lv - 1 + Math.max(1, q.n)), now = flowerMult(id);
   const rh = Math.min(48, (bot - top) * 0.13), gap = 8;
   const row = (y, ic, label, a, nb, col) => {
@@ -3687,6 +3775,64 @@ function sheetFlower(b) {
   else if (capped) btn(rx, by, rw, bh, { label: `Precisa Estufa Nv ${bLv('lab') + 1}`, on: false, fn: () => buyFlowerUp(id), size: 21 });
   else btn(rx, by, rw, bh, { parts: [[null, `Melhorar +${q.n}`], ['icon-honey', fmt(q.cost)]], on: s.honey >= q.cost, fn: () => buyFlowerUp(id), size: 24 });
   if (canRemove) btn(rx, bot - rmH, rw, rmH, { label: 'Remover deste canteiro', fn: () => { s.modal = { kind: 'remove', plot: s.flowerPlot }; sfx.tap(); }, size: 18, color: '#efe5d2', mid: '#e2d6bf', dark: '#c4b59a', fg: '#5a3a1a' });
+}
+/** A legendary kind's stage marks: LEGEND_TOP rounded bars centred on cx, the grown ones gold. */
+function legendPips(id, cx, cy, pw, ph, gap) {
+  const n = legendSt(id), x0 = cx - (LEGEND_TOP * pw + (LEGEND_TOP - 1) * gap) / 2;
+  for (let k = 0; k < LEGEND_TOP; k++) { rr(x0 + k * (pw + gap), cy - ph / 2, pw, ph, ph / 2); ctx.fillStyle = k < n ? '#f5a512' : '#e6dcc8'; ctx.fill(); }
+}
+/** The legendary flower at its stage's size, standing on the line y (it grows up from there), with its halo. */
+function legendArt(id, cx, y, full) {
+  const fh = full * legendSize(id), im = IMG['flower-' + id], fw = ok(im) ? fh * im.naturalWidth / im.naturalHeight : fh;
+  legendGlow(cx, y - fh * 0.5, fh * 0.75); img('flower-' + id, cx - fw / 2, y - fh, fw, fh);
+}
+/** What growing gives: [now, next] of the stage's yield share, or null at the top. */
+const legendNext = id => { const n = legendSt(id); return n >= LEGEND_TOP ? null : n + 1 >= LEGEND_TOP ? 1 : tune['legendYield' + (n + 1)]; };
+/** The grow button (or its bar while it grows) in a box. */
+function legendGrowBtn(id, x, y, w, h, sz) {
+  const s = state, n = legendSt(id), run = s.legendRun[id];
+  if (n >= LEGEND_TOP) { rr(x, y, w, h, h / 2); ctx.fillStyle = '#5cbf2a'; ctx.fill(); text('Crescida!', x + w / 2, y + h / 2 + 1, sz, '#fff'); return; }
+  if (run) { const k = Math.min(1, 1 - run.left / run.total);
+    rr(x, y, w, h, h / 2); ctx.fillStyle = '#efe5d2'; ctx.fill(); if (k > 0.03) { rr(x, y, w * k, h, h / 2); ctx.fillStyle = '#9ad46a'; ctx.fill(); }
+    const t = `Crescendo · ${fmtTime(run.left)}`; text(t, x + w / 2, y + h / 2 + 1, fitSize(t, w - 16, sz, 11), '#2f5a10', 'center'); return; }
+  const c = legendGrowCost(id);
+  btn(x, y, w, h, { parts: [[null, 'Crescer'], ['icon-pollen', fmt(c)]], on: s.pollen >= c, fn: () => legendGrow(id), size: sz, color: '#ffc43a', mid: '#f5a512', dark: '#c97a00' });
+}
+/** The ad chip that speeds up the growing (the Android app only); its wait or the day's limit when it can't. */
+function legendAdBtn(id, x, y, w, h, sz) {
+  const run = state.legendRun[id]; if (!run || !ads.on) return false;
+  if (adsLeftToday() <= 0) { text('Anúncios de hoje acabaram', x + w / 2, y + h / 2, sz - 2, '#9a8a70', 'center', 600); return true; }
+  const wait = adWaitLeft('grow-' + id, tune.adGrowWaitSeconds);
+  if (wait > 0) { text(`Próximo anúncio em ${fmtTime(wait)}`, x + w / 2, y + h / 2, sz - 2, '#9a8a70', 'center', 600); return true; }
+  btn(x, y, w, h, { parts: [[null, 'Anúncio'], ['icon-clock', `-${fmtTime(adGrowSkip(run))}`]], on: !ads.busy, fn: () => adGrow(id), size: sz, color: '#67c832', mid: '#52b026', dark: '#3e9418', fg: '#fff' });
+  return true;
+}
+/** Crescer: a legendary flower at its stage on the left, with its marks and the grow button; what the next stage brings on the right. */
+function sheetGrow(b) {
+  const s = state, id = s.flowerSel, f = FL(id), n = legendSt(id), nx = legendNext(id), share = legendShare(id);
+  if (!f || !f.legend || !n) { s.tab = 'legends'; return; }
+  const c = sheetCols(b, 340), cx = c.lx + c.lw / 2, bh = 56, by = c.bot - bh - 12, py = by - 26;
+  rr(c.lx, c.top, c.lw, c.bot - c.top, 18); ctx.fillStyle = '#fff4cc'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#e8b020'; ctx.stroke();
+  const ground = py - 24, full = Math.min(c.lw * 0.8, ground - c.top - 20);
+  legendArt(id, cx, ground, full);
+  legendPips(id, cx, py, Math.min(40, (c.lw - 60) / LEGEND_TOP - 8), 14, 8);
+  legendGrowBtn(id, c.lx + 12, by, c.lw - 24, bh, 22);
+  rr(c.rx, c.top, c.rw, c.bot - c.top, 18); ctx.fillStyle = '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#efd9ad'; ctx.stroke();
+  const rh = Math.min(48, (c.bot - c.top) * 0.13), gap = 8, rx = c.rx + 14, rw = c.rw - 28; let y = c.top + 14;
+  const row = (ic, label, a, nb, col) => {
+    rr(rx, y, rw, rh, 14); ctx.fillStyle = '#fff8e8'; ctx.fill();
+    icon(ic, rx + 24, y + rh / 2, 28); text(label, rx + 46, y + rh / 2 + 1, fitSize(label, rw * 0.45, 18, 13), '#5a3a1a', 'left', 600);
+    const v = nb == null ? a : `${a} → ${nb}`; text(v, rx + rw - 14, y + rh / 2 + 1, fitSize(v, rw * 0.5, 21, 13), col, 'right'); y += rh + gap;
+  };
+  const yN = yieldOf(id, 'Nectar'), yP = yieldOf(id, 'Pollen');
+  row('icon-nectar', 'Néctar por visita', fmt(yN), nx && fmt(yN / share * nx), '#7a3a9a');
+  row('icon-pollen', 'Pólen por visita', fmt(yP), nx && fmt(yP / share * nx), '#8a6000');
+  if (nx) row('icon-clock', 'Tempo para crescer', fmtTime(s.legendRun[id] ? s.legendRun[id].total : legendGrowTime(id)), null, '#5a3a1a');
+  const about = f.about(), lines = [[about, 18, '#7a5a35', 600], [nx ? `Cada estágio deixa a flor mais forte. No ${LEGEND_TOP}º ela rende tudo.` : 'No estágio máximo: rende tudo.', 16, '#8a6a45', 600]];
+  const ah = 52, ay = c.bot - ah - 12, hasAd = s.legendRun[id] && ads.on;
+  sheetLines(rx, rw, y, hasAd ? ay - 8 : c.bot - 70, lines);
+  if (hasAd) legendAdBtn(id, rx, ay, rw, ah, 20);
+  else btn(rx, c.bot - 60, rw, 48, { label: `Nível da flor (${s.flowerLv[id]})`, fn: () => { s.tab = 'flower'; sfx.tap(); }, size: 18, color: '#efe5d2', mid: '#e2d6bf', dark: '#c4b59a', fg: '#5a3a1a' });
 }
 /** The selected structure, when it is one the sheet draws (the Adega or the Casa do Favo). */
 function sheetStruct() { const t = selStruct(), d = t && STRUCT_BY[t.id]; return d ? { t, d } : null; }
@@ -4132,15 +4278,27 @@ function sheetSeals(b) {
     btn(x + w - 240, y, 240, h, { parts: [['icon-seal', 'Encomendas']], fn: () => { s.tab = 'orders'; sfx.tap(); }, size: 20 });
   });
 }
-/** Flores Lendárias: the three, side by side, each bought once with Selos and then planted with honey. */
+/** What a legendary's card button does: buy it with Selos; once yours, grow it (or plant it, once grown). */
+function legendCardBtn(f, sz) {
+  const s = state, st = legendSt(f.id), c = fv(f.id, 'Seals');
+  if (!st) return { parts: [['icon-seal', `${c}`]], on: s.seals >= c, fn: () => buyLegend(f.id), size: sz };
+  if (st >= LEGEND_TOP) return { label: 'Plantar', fn: () => { s.sel = -1; s.tab = 'flowers'; sfx.tap(); }, size: sz - 2 };
+  return { label: s.legendRun[f.id] ? 'Crescendo' : 'Crescer', fn: () => { s.flowerSel = f.id; s.tab = 'grow'; sfx.tap(); }, size: sz - 2, color: '#ffc43a', mid: '#f5a512', dark: '#c97a00' };
+}
+/** Flores Lendárias: three at a time, side by side, each bought once with Selos, grown with pollen and planted with honey. */
 function sheetLegends(b) {
-  const s = state;
-  sheetTallCards(b, LEGENDS().map(f => { const own = !!s.legend[f.id], c = fv(f.id, 'Seals');
+  const s = state, per = 3, all = LEGENDS(), np = Math.ceil(all.length / per), pg = pages.legendSheet = Math.max(0, Math.min(np - 1, pages.legendSheet || 0));
+  sheetTallCards(b, all.slice(pg * per, pg * per + per).map(f => { const st = legendSt(f.id);
     return { art: (x, y, z) => { legendGlow(x, y, z * 0.6); icon('flower-' + f.id, x, y, z); }, name: f.name, bg: '#fff4cc', edge: '#e8b020',
-      lines: [[f.about(), 17, '#7a5a35'], [`néctar ${fmt(yieldOf(f.id, 'Nectar'))} · pólen ${fmt(yieldOf(f.id, 'Pollen'))} por visita`, 16, '#7a3a9a', 700]],
-      btn: own ? { label: 'Sua · plantar', fn: () => { s.sel = -1; s.tab = 'flowers'; sfx.tap(); }, size: 20 } : { parts: [['icon-seal', `${c}`]], on: s.seals >= c, fn: () => buyLegend(f.id), size: 22 } }; }),
+      lines: [[f.about(), 17, '#7a5a35'], st ? [`Estágio ${st} de ${LEGEND_TOP}`, 17, '#8a5a00', 700] : [`néctar ${fmt(yieldOf(f.id, 'Nectar'))} · pólen ${fmt(yieldOf(f.id, 'Pollen'))} por visita`, 16, '#7a3a9a', 700]],
+      btn: legendCardBtn(f, 22) }; }),
   (x, y, w, h) => {
-    text('Compre uma vez com Selos; plante com mel como as outras', x + 4, y + h / 2 + 1, fitSize('Compre uma vez com Selos; plante com mel como as outras', w - 260, 17, 11), '#7a5a35', 'left', 600);
+    if (np > 1) [[-1, x], [1, x + 150]].forEach(([d, bx]) => { const on = pg + d >= 0 && pg + d < np;
+      btn(bx, y, 64, h, { label: ' ', on, fn: () => { if (on) { pages.legendSheet = pg + d; sfx.tap(); } }, size: 20 });
+      const cx = bx + 32, cy = y + h / 2 - 1; ctx.beginPath(); ctx.moveTo(cx - 7 * d, cy - 10); ctx.lineTo(cx + 8 * d, cy); ctx.lineTo(cx - 7 * d, cy + 10); ctx.closePath(); ctx.fillStyle = on ? '#5a3300' : '#c4b59a'; ctx.fill(); });
+    if (np > 1) text(`${pg + 1}/${np}`, x + 107, y + h / 2 + 1, 20, '#7a5a35');
+    const tip = 'Compre com Selos; cresça com pólen; plante com mel', tx = np > 1 ? x + 230 : x + 4;
+    text(tip, tx, y + h / 2 + 1, fitSize(tip, x + w - 260 - tx, 17, 11), '#7a5a35', 'left', 600);
     btn(x + w - 240, y, 240, h, { parts: [['icon-seal', 'Loja de Selos']], fn: () => { s.tab = 'seals'; sfx.tap(); }, size: 20, color: '#ffc43a', mid: '#f5a512', dark: '#c97a00' });
   });
 }
@@ -4465,15 +4623,16 @@ function drawPanelBody(tab) {
   } else if (tab === 'legends') { // the legendary flowers: bought once with Selos, then planted with honey
     panelTitle('FLORES LENDÁRIAS');
     icon('icon-seal', 1090, 164, 28); text(`${s.seals} selos`, 1108, 165, 18, '#c42a1c', 'left');
-    LEGENDS().forEach((f, k) => {
-      const y = 190 + k * 92, own = !!s.legend[f.id], c = fv(f.id, 'Seals');
+    const per = 3, pg = pager('legends', LEGENDS().length, per, 462);
+    LEGENDS().slice(pg * per, pg * per + per).forEach((f, k) => {
+      const y = 190 + k * 92, own = !!s.legend[f.id], c = fv(f.id, 'Seals'), st = legendSt(f.id);
       rr(1004, y, 244, 84, 12); ctx.fillStyle = '#fff4cc'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#e8b020'; ctx.stroke();
       legendGlow(1034, y + 42, 32); icon('flower-' + f.id, 1034, y + 42, 54);
       text(f.name, 1066, y + 20, 15, '#4a2f14', 'left');
       text(f.about(), 1066, y + 41, 12, '#7a5a35', 'left', 600);
       icon('icon-nectar', 1072, y + 64, 15); text(fmt(yieldOf(f.id, 'Nectar')), 1082, y + 65, 13, '#7a3a9a', 'left');
       icon('icon-pollen', 1122, y + 64, 15); text(fmt(yieldOf(f.id, 'Pollen')), 1132, y + 65, 13, '#8a6000', 'left');
-      if (own) { rr(1180, y + 50, 62, 28, 14); ctx.fillStyle = '#5cbf2a'; ctx.fill(); text('Sua', 1211, y + 65, 14, '#fff'); }
+      if (own) btn(1176, y + 46, 66, 32, { ...legendCardBtn(f, 14), label: st >= LEGEND_TOP ? 'Plantar' : 'Crescer' });
       else btn(1176, y + 46, 66, 32, { parts: [['icon-seal', `${c}`]], on: s.seals >= c, fn: () => buyLegend(f.id), size: 13 });
     });
     btn(1012, 500, 228, 44, { parts: [['icon-seal', 'Loja de Selos']], fn: () => { s.tab = 'seals'; sfx.tap(); }, size: 17 });
@@ -4521,10 +4680,31 @@ function drawPanelBody(tab) {
     if (maxed) btn(1012, 480, 228, 54, { label: 'MÁX', on: false, fn: () => {}, size: 19 });
     else if (capped) btn(1012, 480, 228, 54, { label: `Precisa Estufa Nv ${bLv('lab') + 1}`, on: false, fn: () => buyFlowerUp(id), size: 18 });
     else btn(1012, 480, 228, 54, { parts: [[null, `+${q.n}`], ['icon-honey', fmt(q.cost)]], on: s.honey >= q.cost, fn: () => buyFlowerUp(id), size: 21 });
-    const planted = s.plots.filter(p => p.flower === id).length;
-    text(planted === 1 ? `Vale para o 1 canteiro de ${f.name}` : `Vale para os ${planted} canteiros de ${f.name}`, 1126, 552, 14, '#5a3a1a', 'center', 600);
+    const planted = s.plots.filter(p => p.flower === id).length, st = f.legend ? legendSt(id) : 0;
+    if (st) { const run = s.legendRun[id]; // a legendary: its stage, and the way to grow it
+      btn(1012, 540, 228, 26, { label: st >= LEGEND_TOP ? `Estágio ${st} de ${LEGEND_TOP} · máximo` : run ? `Crescendo · ${fmtTime(run.left)}` : `Estágio ${st} de ${LEGEND_TOP} · Crescer`, fn: () => { s.tab = 'grow'; sfx.tap(); }, size: 13, color: '#ffc43a', mid: '#f5a512', dark: '#c97a00' }); }
+    else text(planted === 1 ? `Vale para o 1 canteiro de ${f.name}` : `Vale para os ${planted} canteiros de ${f.name}`, 1126, 552, 14, '#5a3a1a', 'center', 600);
     const fp = s.plots[s.flowerPlot];
     if (fp && fp.flower === id) btn(1012, 568, 228, 40, { label: 'Remover deste canteiro', fn: () => { s.modal = { kind: 'remove', plot: s.flowerPlot }; sfx.tap(); }, size: 16, color: '#efe5d2', mid: '#e2d6bf', dark: '#c4b59a', fg: '#5a3a1a' });
+  } else if (tab === 'grow') { // a legendary flower's stages: pollen and time grow it
+    const id = s.flowerSel, f = FL(id), n = legendSt(id), nx = legendNext(id), share = legendShare(id);
+    if (!f || !f.legend || !n) { s.tab = 'legends'; return; }
+    panelTitle(f.name.toUpperCase());
+    text(`Estágio ${n} de ${LEGEND_TOP}`, 1126, 160, 16, '#8a6a45', 'center', 600);
+    legendArt(id, 1126, 296, 116); legendPips(id, 1126, 312, 30, 10, 8);
+    const row = (y, ic, label, a, b, col) => {
+      rr(1004, y - 17, 244, 34, 12); ctx.fillStyle = '#fffdf6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#efd9ad'; ctx.stroke();
+      icon(ic, 1024, y, 22); text(label, 1042, y, 15, '#5a3a1a', 'left', 600);
+      text(b == null ? a : `${a} → ${b}`, 1238, y + 1, 15, col, 'right');
+    };
+    const yN = yieldOf(id, 'Nectar'), yP = yieldOf(id, 'Pollen');
+    row(346, 'icon-nectar', 'Néctar', fmt(yN), nx && fmt(yN / share * nx), '#7a3a9a');
+    row(386, 'icon-pollen', 'Pólen', fmt(yP), nx && fmt(yP / share * nx), '#8a6000');
+    if (nx) row(426, 'icon-clock', 'Tempo', fmtTime(s.legendRun[id] ? s.legendRun[id].total : legendGrowTime(id)), null, '#5a3a1a');
+    text(f.about(), 1126, 462, fitSize(f.about(), 236, 13, 10), '#7a5a35', 'center', 600);
+    legendGrowBtn(id, 1012, 480, 228, 50, 18);
+    legendAdBtn(id, 1012, 538, 228, 34, 15);
+    btn(1012, 578, 228, 32, { label: `Nível da flor (${s.flowerLv[id]})`, fn: () => { s.tab = 'flower'; sfx.tap(); }, size: 14, color: '#efe5d2', mid: '#e2d6bf', dark: '#c4b59a', fg: '#5a3a1a' });
   } else if (tab === 'lab' || tab === 'nest') { // a research house: the Estufa (plants) or the Ninho (bees)
     const h = tab, H = HOUSES[h], run = runOf(h);
     if (!houseOpen(h)) { s.tab = null; return; } // an old tab state never shows a closed house
